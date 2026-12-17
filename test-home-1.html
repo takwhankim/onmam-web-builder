@@ -19,6 +19,11 @@
 .review-tag{position:absolute;right:12px;bottom:12px;background:#fff;color:#14335e;padding:2px 8px;font-size:10px;line-height:1.5;opacity:.85}
 .feature .caption,.feature p{font-size:18px;line-height:27.9px}.feature .caption{color:#fff}.feature p{color:rgba(255,255,255,.82)}.feature h2{font-size:34px;line-height:44.2px;letter-spacing:0;font-weight:600;margin:18px 0 7px}.feature .btn{height:44px;min-width:91px;padding:11px 20px;letter-spacing:.35px;line-height:18.9px;color:rgba(255,255,255,.92)}.promo.reading{padding:18px 23px}.promo.reading strong{font-size:22px}.promo.story{align-items:flex-start}.promo.story .story-cta{margin-top:12px}.promo.prayer{padding:28px 20px}.promo.morning{padding:12px 17px}
 @media(max-width:540px){.wordmark{width:58px;height:48px;font-size:21px}.wordmark small{font-size:5.5px}.hero .kicker{top:16%}.hero h1{top:26%;transform:translateX(-50%)}.hero-copy>p:nth-child(3){top:53.5%}.cta{top:71%}.feature h2{font-size:25px;line-height:1.35}.feature .caption,.feature p{font-size:14px;line-height:1.55}.promo.reading,.promo.morning,.promo.prayer{padding:12px}.promo.reading strong{font-size:17px}}
+
+.hero .oncare-lockup {width:44.4%;top:25%;transform:translateX(-56.2%);color:white}
+.hero .oncare-lockup>svg {position:static;inset:auto;width:100%;height:auto}
+.hero .cta>.cta-arrow {position:static;inset:auto;flex:none;width:clamp(8px,1.27cqw,15px);height:clamp(12px,1.53cqw,18px);max-width:none}
+@media(max-width:540px){.hero .oncare-lockup{width:66%;top:27%;transform:translateX(-53%)}.hero-copy>p:nth-child(3){font-size:clamp(11px,3.2cqw,13px)}}
 </style>
 </head>
 <body id="top">
@@ -34,9 +39,15 @@
 <section class="stage" aria-label="메인 배너"><div class="wrap hero">
 <svg aria-hidden="true" viewBox="0 0 1180 546" preserveAspectRatio="none"><defs><linearGradient id="hero-blue" x2="0" y2="1"><stop stop-color="#073369"/><stop offset="1" stop-color="#041e46"/></linearGradient><radialGradient id="hero-light"><stop stop-color="#1c5593" stop-opacity=".19"/><stop offset="1" stop-color="#092659" stop-opacity="0"/></radialGradient></defs><path fill="url(#hero-blue)" d="M0 0h1180v546H0z"/><ellipse cx="590" cy="240" rx="600" ry="400" fill="url(#hero-light)"/></svg>
 <div class="hero-copy"><p class="kicker">성도 한사람, 나아가 공동체 케어를 ON</p>
-<h1 aria-label="ON-Care">ON-Care</h1>
-<p>온누리교회 성도님을 위한<br>온라인 통합 행정 서비스입니다.</p>
-<a class="cta" href="https://event.onnuri.org/oncare/"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2" d="m5 2 6 6-6 6"/></svg>자세히 보기</a></div><span class="review-tag">TEST 01 · 비공식 검수본</span>
+<h1 aria-label="ON-care" class="oncare-lockup">
+<svg aria-hidden="true" viewBox="0 0 524 101" width="524" height="101">
+  <path fill="currentColor" fill-rule="evenodd" d="M48 4C19 4 4 20 4 47s15 43 44 43 44-16 44-43S77 4 48 4Zm0 14c18 0 28 10 28 29S66 76 48 76 20 66 20 47s10-29 28-29Z"/>
+  <circle fill="currentColor" cx="91" cy="88" r="6"/>
+  <path fill="currentColor" d="M105 88V9h15l46 55V9h16v79h-14l-47-56v56zm88-39h59v11h-59z"/>
+  <text x="264" y="88" fill="currentColor" font-family="Trebuchet MS,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-5" textLength="254" lengthAdjust="spacingAndGlyphs">care</text>
+</svg></h1>
+<p>온케어는 온누리교회 성도님들을 위해 새롭게 개발된<br>온라인 통합 행정 서비스 플랫폼입니다.</p>
+<a class="cta" href="https://event.onnuri.org/oncare/"><svg class="cta-arrow" aria-hidden="true" width="15" height="18" viewBox="0 0 15 18"><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="m4 3 6 6-6 6"/></svg><span>자세히 보기</span></a></div><span class="review-tag">TEST 01 · 비공식 검수본</span>
 </div></section>
 <div class="preview"><div class="wrap layout">
 <section class="feature cover" id="sunday">
