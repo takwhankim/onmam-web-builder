@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>교회 홈페이지 관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:#111827;background:#fff;line-height:1.6}
+a{color:#2563eb;text-decoration:none}button,input,textarea,select{font:inherit}
+.top{height:64px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:16px;padding:0 28px;position:sticky;top:0;background:#fff;z-index:5}
+.logo{font-weight:800;font-size:18px}.church{color:#6b7280}.sp{flex:1}
+.btn{border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600}
+.btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.wrap{max-width:1120px;margin:0 auto;padding:44px 28px 80px}
+h1{font-size:32px;line-height:1.3;margin:0 0 8px;letter-spacing:-.02em}.sub{color:#6b7280;margin:0 0 36px}
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:40px}
+.card{border:1px solid #e5e7eb;border-radius:16px;padding:22px;background:#fff}
+.card b{font-size:28px;display:block;line-height:1.2}.card span{color:#6b7280;font-size:14px}
+h2{font-size:20px;margin:0 0 16px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:44px}
+.quick button{text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:16px;padding:24px;cursor:pointer}
+.quick button:hover,.quick button.on{border-color:#2563eb}
+.quick strong{font-size:18px;display:block;margin-bottom:4px}.quick span{color:#6b7280;font-size:14px}
+.panel{border:1px solid #e5e7eb;border-radius:16px;padding:28px;margin-bottom:44px;display:none}.panel.on{display:block}
+.panel h3{margin:0 0 6px;font-size:20px}.panel p{color:#6b7280;margin:0 0 20px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+input,textarea,select{width:100%;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;background:#fff}
+textarea{min-height:110px;resize:vertical}.row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+details{border-top:1px solid #e5e7eb;padding:20px 4px}details:last-child{border-bottom:1px solid #e5e7eb}
+summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none}summary::-webkit-details-marker{display:none}
+summary::after{content:"+";float:right;color:#2563eb;font-weight:400}
+details[open] summary::after{content:"−"}
+.menu{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.menu a{border:1px solid #e5e7eb;border-radius:999px;padding:8px 16px;color:#111827;font-size:14px;font-weight:600}
+.note{color:#6b7280;font-size:14px;margin-top:28px}
+@media(max-width:760px){.today,.quick{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}.top{padding:0 20px}.church{display:none}h1{font-size:27px}}
+</style></head><body>
+<header class="top"><div class="logo">온맘</div><div class="church">은혜교회 홈페이지 관리</div><div class="sp"></div>
+<button class="btn" onclick="alert('홈페이지 미리보기가 열립니다.')">미리보기</button>
+<button class="btn primary" onclick="alert('게시되었습니다.')">게시하기</button></header>
+
+<main class="wrap">
+<h1>오늘 무엇을 하시겠어요?</h1>
+<p class="sub">자주 쓰는 것만 앞에 두었습니다. 나머지는 아래에 접어 두었습니다.</p>
+
+<section class="today" aria-label="오늘 확인할 것">
+<div class="card"><b>3</b><span>새가족 신청</span></div>
+<div class="card"><b>2</b><span>답변할 문의</span></div>
+<div class="card"><b>일요일</b><span>다음 주보 올릴 날</span></div>
+</section>
+
+<h2>자주 쓰는 일</h2>
+<section class="quick">
+<button class="on" data-p="notice"><strong>공지 올리기</strong><span>교회 소식을 첫 화면에</span></button>
+<button data-p="sermon"><strong>설교 올리기</strong><span>영상 주소만 넣으면 됩니다</span></button>
+<button data-p="bulletin"><strong>주보 올리기</strong><span>이번 주 주보 파일</span></button>
+<button data-p="photo"><strong>사진 올리기</strong><span>교회 사진첩에 추가</span></button>
+<button data-p="people"><strong>새가족·문의 확인</strong><span>신청한 분들 보기</span></button>
+<button data-p="popup"><strong>팝업 바꾸기</strong><span>첫 화면 안내 창</span></button>
+</section>
+
+<section class="panel on" id="notice"><h3>공지 올리기</h3><p>제목과 내용만 쓰면 첫 화면에 바로 나옵니다.</p>
+<label>제목</label><input placeholder="예: 성탄절 예배 안내">
+<label>내용</label><textarea placeholder="예배 시간과 장소를 적어 주세요."></textarea>
+<div class="row"><button class="btn">임시 저장</button><button class="btn primary" onclick="done(this)">공지 올리기</button></div></section>
+
+<section class="panel" id="sermon"><h3>설교 올리기</h3><p>유튜브 주소와 제목만 넣으면 됩니다.</p>
+<label>설교 제목</label><input placeholder="예: 은혜로 사는 삶">
+<label>영상 주소</label><input placeholder="유튜브 주소를 붙여 넣어 주세요">
+<div class="row"><button class="btn primary" onclick="done(this)">설교 올리기</button></div></section>
+
+<section class="panel" id="bulletin"><h3>주보 올리기</h3><p>주보 파일을 고르면 날짜별로 보관됩니다.</p>
+<label>주보 파일</label><input type="file">
+<div class="row"><button class="btn primary" onclick="done(this)">주보 올리기</button></div></section>
+
+<section class="panel" id="photo"><h3>사진 올리기</h3><p>사진을 고르면 교회 사진첩에 들어갑니다.</p>
+<label>사진 파일</label><input type="file" accept="image/*" multiple>
+<div class="row"><button class="btn primary" onclick="done(this)">사진 올리기</button></div></section>
+
+<section class="panel" id="people"><h3>새가족·문의 확인</h3><p>새가족 신청 3건, 답변할 문의 2건이 있습니다.</p>
+<div class="menu"><a href="#">새가족 신청 보기</a><a href="#">문의 보기</a><a href="#">기도 요청 보기</a></div></section>
+
+<section class="panel" id="popup"><h3>팝업 바꾸기</h3><p>첫 화면에 뜨는 안내 창입니다. 기간이 지나면 자동으로 사라집니다.</p>
+<label>제목</label><input placeholder="예: 성탄절 예배 안내">
+<label>보여 줄 기간</label><input type="date">
+<div class="row"><button class="btn">끄기</button><button class="btn primary" onclick="done(this)">팝업 켜기</button></div></section>
+
+<h2>가끔 쓰는 일</h2>
+<details><summary>홈페이지 꾸미기</summary><div class="menu">
+<a href="#">첫 화면 큰 사진</a><a href="#">페이지 위쪽 사진</a><a href="#">스타일 10종 고르기</a><a href="#">메뉴 순서 바꾸기</a><a href="#">새 페이지 만들기</a></div></details>
+<details><summary>글과 게시판</summary><div class="menu">
+<a href="#">일반게시판</a><a href="#">사진게시판</a><a href="#">영상게시판</a><a href="#">일정</a><a href="#">자료실</a><a href="#">오늘의 말씀 묵상</a><a href="#">교우 소식</a></div></details>
+<details><summary>교회 정보</summary><div class="menu">
+<a href="#">예배 시간</a><a href="#">교회 소개</a><a href="#">오시는 길·주차</a><a href="#">헌금 안내</a><a href="#">생방송 주소</a></div></details>
+<details><summary>회원과 신청</summary><div class="menu">
+<a href="#">회원 목록</a><a href="#">회원 등급</a><a href="#">교육·행사 신청</a><a href="#">새가족 등록 단계</a></div></details>
+<details><summary>설정</summary><div class="menu">
+<a href="#">검색에서 찾기 쉽게</a><a href="#">휴지통</a><a href="#">통계</a><a href="#">도메인</a></div></details>
+
+<p class="note">이 화면은 검토용 시안입니다. 입력한 내용은 아직 저장되지 않습니다.</p>
+</main>
+<script>
+document.querySelectorAll('.quick button').forEach(function(b){b.addEventListener('click',function(){
+document.querySelectorAll('.quick button').forEach(function(x){x.classList.remove('on')});
+document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('on')});
+b.classList.add('on');document.getElementById(b.dataset.p).classList.add('on');
+document.getElementById(b.dataset.p).scrollIntoView({behavior:'smooth',block:'nearest'});});});
+function done(b){var t=b.textContent;b.textContent='올렸습니다';setTimeout(function(){b.textContent=t},1600);}
+</script></body></html>
