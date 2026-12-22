@@ -349,3 +349,55 @@
  .layout--wide #w-news .news-preview-title { line-height:22px !important; }
  .layout--wide #w-news .news-preview-deck { line-height:19px !important; }
 }
+
+/* 12/23 approved headline treatment: first article only, shared by news and Kohelet. */
+[data-page="news"] .layout .editorial-headline,
+[data-page="kohelet"] .layout .editorial-headline {
+ box-sizing:border-box; display:grid !important;
+ grid-template-columns:minmax(0,44fr) minmax(0,56fr) !important;
+ grid-template-rows:auto !important; align-items:center !important;
+ align-content:start; gap:clamp(20px,2.5vw,36px) !important;
+ padding:0 0 24px !important; border-bottom:1px solid #e6e6ea;
+ min-width:0;
+}
+[data-page="news"] .layout .editorial-headline > .editorial-headline__media,
+[data-page="kohelet"] .layout .editorial-headline > .editorial-headline__media {
+ box-sizing:border-box; display:grid; place-items:center; grid-row:auto !important;
+ width:100% !important; max-width:100% !important; height:auto !important;
+ min-height:0 !important; aspect-ratio:16 / 9 !important;
+ border-radius:0; background:#f1f1f3; border:1px solid #dedee3;
+ color:#6e6e78; font-size:14px; text-align:center;
+}
+[data-page="news"] .layout .editorial-headline__copy,
+[data-page="kohelet"] .layout .editorial-headline__copy {
+ display:flex; flex-direction:column; align-items:flex-start;
+ gap:10px !important; min-width:0;
+}
+.editorial-headline__tag { align-self:flex-start; font-size:13px; line-height:20px; }
+[data-page="news"] .layout .editorial-headline__title,
+[data-page="kohelet"] .layout .editorial-headline__title {
+ display:block; font-size:32px !important; line-height:1.32 !important;
+ font-weight:800 !important; color:#1a1a1f; word-break:keep-all; overflow-wrap:anywhere;
+}
+[data-page="news"] .layout .editorial-headline__summary,
+[data-page="kohelet"] .layout .editorial-headline__summary {
+ display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:4;
+ overflow:hidden; text-overflow:ellipsis; white-space:normal !important;
+ font-size:16px !important; line-height:26px !important;
+ min-height:78px; color:#5c5c66; margin:0 !important; max-width:100%;
+}
+.editorial-headline__meta { font-size:13px; line-height:20px; }
+[data-page="kohelet"] .layout .kohelet-headline { padding-top:18px !important; }
+@media (max-width:1279.98px) {
+ [data-page="news"] .layout .editorial-headline__title,
+ [data-page="kohelet"] .layout .editorial-headline__title { font-size:28px !important; }
+}
+@media (max-width:1023.98px) {
+ [data-page="news"] .layout .editorial-headline,
+ [data-page="kohelet"] .layout .editorial-headline {
+  grid-template-columns:minmax(0,1fr) !important; gap:16px !important;
+  align-items:start !important;
+ }
+ [data-page="news"] .layout .editorial-headline__copy,
+ [data-page="kohelet"] .layout .editorial-headline__copy { gap:9px !important; }
+}
