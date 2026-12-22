@@ -265,3 +265,6 @@
  .layout--wide #w-news > .news-preview-main-list { border-bottom:0 !important; }
  .layout--wide #w-news > .news-preview-main-list > li:last-child { border-bottom:1px solid #e6e6ea; }
 }
+
+/* Editorial curly quotation marks: serif glyphs only, all body text stays Pretendard. */
+.quote-mark { font-family: Georgia, "Times New Roman", serif !important; font-size:inherit; font-weight:inherit; line-height:inherit; letter-spacing:normal; }

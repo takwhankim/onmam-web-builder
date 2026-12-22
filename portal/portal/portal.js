@@ -34,7 +34,18 @@
   ]);
   const article = p.get('article');
   if (page === 'news-summary' && sampleTitles.has(article)) {
-    for (const h1 of document.querySelectorAll('main h1')) h1.textContent = article;
+    for (const h1 of document.querySelectorAll('main h1')) {
+      if (article.startsWith('"') && article.endsWith('"')) {
+        const open = document.createElement('span');
+        const close = document.createElement('span');
+        open.className = close.className = 'quote-mark';
+        open.textContent = '“';
+        close.textContent = '”';
+        h1.replaceChildren(open, document.createTextNode(article.slice(1, -1)), close);
+      } else {
+        h1.textContent = article;
+      }
+    }
   }
 
   const choices = {};
