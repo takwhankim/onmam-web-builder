@@ -193,3 +193,23 @@
 @media (640px <= width < 1024px) {
  .layout--compact #n-stories .story-side-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px; }
 }
+
+/* 22:58 approved compact thumbnail scale. Keep every editorial row the same photo size. */
+.news-preview-thumb { width:100px !important; height:75px !important; }
+.layout--wide .news-preview-row--feature .news-preview-thumb--feature,
+.layout--wide .news-preview-feature .news-preview-feature-thumb { width:100px !important; height:75px !important; }
+.news-preview-row { padding:5px 0 !important; gap:12px !important; }
+.layout--wide #w-news > ol > li.news-preview-row { padding:5px 0 !important; }
+.layout--wide #w-news > ol > li.news-preview-row--feature { gap:12px !important; }
+.layout--wide .news-preview-feature { grid-template-columns:100px minmax(0,1fr); gap:3px 12px !important; padding-bottom:5px; }
+/* 100px photos give enough copy room to return the ranked sidebar to side-by-side rows. */
+.layout--wide .news-preview-row:has(> b.news-preview-rank) {
+ display:flex !important; gap:10px !important; align-items:center !important;
+}
+@media (width < 1024px) {
+ .news-preview-thumb,
+ .layout--compact .news-preview-row--feature .news-preview-thumb--feature,
+ .layout--compact .news-preview-feature .news-preview-feature-thumb { width:80px !important; height:60px !important; }
+ .news-preview-row { padding:5px 0 !important; gap:10px !important; }
+ .layout--compact .news-preview-feature { grid-template-columns:80px minmax(0,1fr); gap:2px 10px !important; padding-bottom:5px; }
+}
