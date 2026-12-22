@@ -268,3 +268,18 @@
 
 /* Editorial curly quotation marks: serif glyphs only, all body text stays Pretendard. */
 .quote-mark { font-family: Georgia, "Times New Roman", serif !important; font-size:inherit; font-weight:inherit; line-height:inherit; letter-spacing:normal; }
+
+/* 23:38: align desktop ads to the column they belong to, never float to its right.
+   300×250 creative placeholder scales at 6:5; stand-alone 300px rails stay 300×250. */
+@media (min-width:1024px) {
+ .layout--wide .ad-preview--side {
+   box-sizing:border-box; width:100%; max-width:none;
+   height:auto; min-height:0; aspect-ratio:6 / 5;
+   margin-inline:0; align-self:start;
+ }
+ .layout--wide .ad-preview--tower {
+   box-sizing:border-box; width:100%; max-width:none;
+   height:auto; min-height:0; aspect-ratio:1 / 2;
+   margin-inline:0; align-self:start;
+ }
+}
