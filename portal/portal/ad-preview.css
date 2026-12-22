@@ -401,3 +401,64 @@
  [data-page="news"] .layout .editorial-headline__copy,
  [data-page="kohelet"] .layout .editorial-headline__copy { gap:9px !important; }
 }
+
+/* Kohelet lead article now sits above the two-column list and ad rail. */
+[data-page="kohelet"] .layout--wide .kohelet-top-headline {
+ width:100%; margin:24px 0 0 !important;
+}
+[data-page="kohelet"] .layout--wide .kohelet-top-headline .kohelet-headline {
+ padding-top:0 !important;
+}
+
+/* Event promotion: a paid-placement preview only; no ad network or payment. */
+.event-promo {
+ box-sizing:border-box; position:relative; display:flex; flex-direction:column;
+ width:100%; min-width:0; height:clamp(320px,28vw,400px);
+ margin:0 0 28px; overflow:hidden; border:1px solid #dedee3;
+ border-radius:0; background:#faf8f9; color:#1a1a1f;
+}
+.event-promo__stage { flex:1; min-height:0; }
+.event-promo__slide {
+ display:grid; grid-template-columns:minmax(0,44fr) minmax(0,56fr);
+ align-items:stretch; height:100%; min-width:0;
+}
+.event-promo__slide[hidden] { display:none !important; }
+.event-promo__body {
+ display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+ gap:14px; min-width:0; padding:24px clamp(24px,4vw,56px);
+}
+.event-promo__kicker { display:flex; gap:9px; align-items:center; font-size:13px; font-weight:600; color:#6e6e78; }
+.event-promo__ad { background:#e40e64; color:#fff; padding:3px 8px; font-size:12px; font-weight:700; }
+.event-promo__body h2 { margin:0; font-size:clamp(28px,3vw,42px); line-height:1.24; font-weight:800; overflow-wrap:anywhere; word-break:keep-all; }
+.event-promo__facts { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0; font-size:15px; line-height:24px; color:#5c5c66; }
+.event-promo__facts b { color:#1a1a1f; margin-right:3px; }
+.event-promo__detail { border:0; background:#e40e64; color:#fff; padding:10px 18px; font:600 15px/24px Pretendard,sans-serif; display:flex; align-items:center; gap:16px; cursor:pointer; }
+.event-promo__image { display:grid; place-items:center; padding:16px; background:#efeff1; border-left:1px solid #dedee3; color:#6e6e78; font-size:14px; text-align:center; min-width:0; }
+.event-promo__controls { display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; padding:3px 12px; box-sizing:border-box; background:#fff; border-top:1px solid #dedee3; }
+.event-promo__controls button { font:inherit; cursor:pointer; }
+.event-promo__arrow { display:grid; place-items:center; width:44px; height:44px; border:1px solid #d8d8dd; background:#fff; color:#1a1a1f; border-radius:0; }
+.event-promo__arrow span { font-size:28px; line-height:1; }
+.event-promo__dots { display:flex; gap:0; }
+.event-promo__dot { display:grid; place-items:center; background:transparent; border:0; width:26px; height:44px; padding:0; }
+.event-promo__dot span { display:block; width:9px; height:9px; border-radius:50%; background:#b8b8bf; }
+.event-promo__dot[aria-current="true"] span { background:#e40e64; width:12px; height:12px; }
+.event-promo__toggle { min-height:44px; padding:0 8px; border:0; background:#fff; font-size:13px !important; color:#5c5c66; white-space:nowrap; }
+.event-promo__count { font-size:12px; color:#5c5c66; white-space:nowrap; }
+.event-promo button:focus-visible { outline:2px solid #e40e64; outline-offset:2px; }
+@media (min-width:640px) and (max-width:1023.98px) {
+ .layout--compact .event-promo { width:100%; margin:0 0 20px; }
+}
+@media (max-width:639.98px) {
+ .layout--compact .event-promo { width:100%; height:auto; margin:0 0 20px; }
+ .event-promo__slide { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; }
+ .event-promo__image { grid-row:1; box-sizing:border-box; min-height:104px; padding:12px; border-left:0; border-bottom:1px solid #dedee3; }
+ .event-promo__body { padding:16px; gap:9px; }
+ .event-promo__body h2 { font-size:28px; }
+ .event-promo__facts { font-size:13px; line-height:20px; gap:2px 12px; }
+ .event-promo__detail { padding:8px 14px; }
+ .event-promo__controls { gap:4px; padding-inline:5px; }
+ .event-promo__arrow { width:36px; height:44px; }
+ .event-promo__dot { width:24px; }
+ .event-promo__toggle { padding:0 5px; }
+}
+@media (max-width:359.98px) { .event-promo__count { display:none; } }
