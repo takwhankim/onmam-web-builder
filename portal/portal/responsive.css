@@ -59,14 +59,14 @@ dialog h2 { margin: 0; font-size: 22px; }
 dialog p { margin: 12px 0 20px; line-height: 1.55; }
 dialog button { cursor: pointer; }
 
-@media (1024px <= width < 1280px) {
+@media (min-width:1024px) and (max-width:1279.98px) {
   .layout--wide .masthead { gap: 24px !important; }
   .layout--wide .primary-nav { gap: clamp(14px, 2vw, 24px) !important; }
   .layout--wide .hero-grid, .section-news, .section-campus, .section-stories { gap: 32px !important; }
   .layout--wide .hero-detail { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) !important; gap: 16px !important; }
   .layout--wide .campus-row { grid-template-columns: 36px minmax(0,1fr) 105px 105px 90px !important; gap: 10px !important; }
 }
-@media (width < 1024px) {
+@media (max-width:1023.98px) {
   .layout--wide { display: none; }
   .layout--compact { display: block; }
   .layout--compact .masthead { padding-inline: var(--gutter) calc(var(--gutter) - 8px) !important; }
@@ -83,7 +83,7 @@ dialog button { cursor: pointer; }
   .layout--compact .section-media > a { display: flex; width: 100%; }
   .layout--compact .account-layout > div:first-child img { width: 100%; }
 }
-@media (640px <= width < 1024px) {
+@media (min-width:640px) and (max-width:1023.98px) {
   .layout--compact { --gutter: 24px; }
   .layout--compact .section-hero img { aspect-ratio: 16 / 9 !important; }
   .layout--compact .section-media img { max-inline-size: 100%; }
@@ -94,7 +94,7 @@ dialog button { cursor: pointer; }
   .layout--compact .tablet-extra { display: flex !important; }
   .layout--compact .tablet-stories { display: grid !important; gap: 16px; margin-top: 16px; }
 }
-@media (1280px <= width < 1344px) {
+@media (min-width:1280px) and (max-width:1343.98px) {
   .layout--wide .section-boards > div:nth-child(2) { margin-inline: 0 !important; }
   .layout--wide .section-boards > div:nth-child(2) > div:first-child { padding-left: 0 !important; }
   .layout--wide .section-boards > div:nth-child(2) > div:last-child { padding-right: 0 !important; }

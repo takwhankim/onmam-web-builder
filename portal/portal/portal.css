@@ -59,13 +59,13 @@ a.menu-trigger:hover { color: #c20a54; }
   content: ""; display:block; width:100%; height:1px; background:#e6e6ea;
   position:absolute; left:0; bottom:0;
 }
-@media (1024px <= width < 1280px) {
+@media (min-width:1024px) and (max-width:1279.98px) {
   .portal-content .job-list > li, .portal-content .job-columns {
     grid-template-columns: 80px 85px minmax(0, 1fr) 135px 100px 105px !important;
   }
   .menu-wide { gap: 16px !important; grid-template-columns: repeat(7,minmax(0,1fr)) 140px !important; }
 }
-@media (width < 1024px) {
+@media (max-width:1023.98px) {
   .layout--compact .portal-content { margin-inline: auto; padding-inline: var(--gutter) !important; }
   .layout--compact .portal-content:has(>.list-bottom-action)>div, .layout--compact .portal-content:has(>.list-bottom-action)>ul,
   [data-page="campus"] .layout--compact .portal-content > :is(section,div,ul),
@@ -80,7 +80,7 @@ a.menu-trigger:hover { color: #c20a54; }
   [data-page="search"] .layout--compact .portal-content > p:last-child { margin: 0; }
   .menu-mobile > header img { display: block; width: auto; max-inline-size: 100%; }
 }
-@media (640px <= width < 1024px) {
+@media (min-width:640px) and (max-width:1023.98px) {
   [data-page="sale"] .layout--compact main > ul, [data-page="campus"] .layout--compact main > ul {
     display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px;
   }
