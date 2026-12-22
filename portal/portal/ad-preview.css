@@ -94,3 +94,38 @@
  .layout--compact .news-preview-feature-thumb { width:100%; height:auto; aspect-ratio:4 / 3 !important; min-height:0 !important; }
  .layout--compact .news-preview-feature-title { font-size:22px !important; line-height:30px !important; }
 }
+
+/* Approved larger editorial photography: ordinary news 200 × 150 / 120 × 90. */
+.news-preview-thumb { width:200px !important; height:150px !important; }
+.news-preview-row { padding:8px 0 !important; gap:14px !important; }
+.layout--wide #w-news > ol > li.news-preview-row { padding:8px 0 !important; }
+/* Article 01 spans its complete list column rather than using a small side thumb. */
+.news-preview-row--feature { flex-direction:column; align-items:stretch !important; gap:12px !important; }
+.news-preview-row--feature .news-preview-thumb--feature {
+  width:100% !important; height:auto !important; aspect-ratio:4 / 3 !important;
+  flex:none !important;
+}
+.news-preview-row--feature .news-preview-copy { width:100%; flex:none; }
+.layout--wide .news-preview-feature {
+  display:flex !important; flex-direction:column; gap:10px !important; align-items:stretch;
+}
+.news-preview-feature .news-preview-feature-thumb {
+  width:100% !important; height:auto !important; aspect-ratio:4 / 3 !important; min-height:0 !important;
+  flex:none;
+}
+/* On narrow desktop, keep 200px photo size without squeezing ranked items to a few letters. */
+@media (1024px <= width < 1280px) {
+ .layout--wide .news-preview-row:has(> b.news-preview-rank) {
+   display:grid !important; grid-template-columns:20px minmax(0,1fr);
+   grid-template-areas:"rank photo" "rank copy"; align-items:start !important; gap:8px !important;
+ }
+ .layout--wide .news-preview-row > b.news-preview-rank { grid-area:rank; }
+ .layout--wide .news-preview-row:has(> b.news-preview-rank) > .news-preview-thumb { grid-area:photo; justify-self:start; }
+ .layout--wide .news-preview-row:has(> b.news-preview-rank) > .news-preview-copy { grid-area:copy; min-width:0; }
+}
+@media (width < 1024px) {
+ .news-preview-thumb { width:120px !important; height:90px !important; }
+ .news-preview-row { gap:10px !important; padding:7px 0 !important; }
+}
+
+.layout--wide .news-preview-row--feature .news-preview-thumb--feature { width:100% !important; height:auto !important; }
