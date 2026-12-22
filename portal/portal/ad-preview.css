@@ -238,3 +238,30 @@
  [data-page="news-partner"] .layout--compact main li > .slot,
  [data-page="news-summary"] .layout--compact main li > .slot { order:-1; }
 }
+
+/* 23:13 approval. Desktop six-row news column aligns to the actual 300×600 ad. */
+@media (min-width:1024px) {
+ .layout--wide #w-news > .news-preview-main-list {
+   box-sizing:border-box; display:grid !important; grid-template-rows:repeat(6,minmax(0,1fr));
+   height:600px; align-self:start !important; margin:0 !important;
+ }
+ .layout--wide #w-news > .news-preview-main-list > li.news-preview-row {
+   box-sizing:border-box; min-height:0; padding:6px 0 !important; align-items:center !important;
+ }
+ .layout--wide #w-news > .news-preview-main-list .news-preview-thumb,
+ .layout--wide #w-news > .news-preview-main-list .news-preview-thumb--feature {
+   width:112px !important; height:84px !important; aspect-ratio:4 / 3;
+ }
+ /* Match the top of the adjacent list/card's first content line, not the page header.
+    Long service lists must keep every item; the 300×250 positions remain fixed-size. */
+ .ad-preview-grid--jobs > .ad-preview--side,
+ .ad-preview-grid--events > .ad-preview--side { margin-top:32px; }
+ .ad-preview-grid--sale > .ad-preview--side,
+ .ad-preview-grid--campus > .ad-preview--side { margin-top:24px; }
+ .ad-preview-grid--empty > .ad-preview--side { margin-top:0; }
+}
+
+@media (min-width:1024px) {
+ .layout--wide #w-news > .news-preview-main-list { border-bottom:0 !important; }
+ .layout--wide #w-news > .news-preview-main-list > li:last-child { border-bottom:1px solid #e6e6ea; }
+}
