@@ -283,3 +283,69 @@
    margin-inline:0; align-self:start;
  }
 }
+
+/* Mobile tower becomes a compact 320:100 horizontal slot; tablet and desktop stay 300×600. */
+.ad-tower-size--horizontal { display:none; }
+@media (max-width:639.98px) {
+ .ad-preview--tower {
+   width:min(320px,100%); max-width:100%; height:auto; min-height:0;
+   aspect-ratio:16 / 5; margin-inline:auto;
+ }
+ .ad-tower-size--vertical { display:none; }
+ .ad-tower-size--horizontal { display:inline; }
+}
+
+/* Editorial rhythm: more breathing room without enlarging photo placeholders. */
+.news-preview-row { padding:10px 0 !important; gap:14px !important; }
+.news-preview-copy { gap:6px !important; }
+.news-preview-title { line-height:1.5 !important; }
+.news-preview-deck { line-height:1.55 !important; }
+.news-preview-row .tag,.news-preview-row .m { line-height:1.55 !important; }
+.layout--wide .news-preview-feature,.layout--compact .news-preview-feature {
+ gap:6px 14px !important; padding-bottom:14px;
+}
+.news-preview-feature-title { line-height:1.45 !important; }
+.news-preview-feature > .m,.news-preview-feature > .tag { line-height:1.55; }
+[data-page="news"] main div:has(> h2.h3) { padding-bottom:14px !important; }
+[data-page="news"] main section:has(> .news-preview-feature) { row-gap:18px !important; }
+.layout--compact #n-news > .k-sec-head { margin-bottom:6px; }
+.story-side-list > a { padding:16px 0 !important; }
+.story-side-list > a > span,.story-side-copy { gap:7px !important; }
+.section-stories .k-sec-head,.section-culture .k-sec-head { padding-bottom:16px !important; }
+.section-culture li,.section-stories li { padding-block:14px !important; }
+.section-kohelet li { padding-block:14px !important; }
+
+/* Related and ranked article lists. Keep the actual article body and three-line summary intact. */
+[data-page="news-partner"] main section:has(> ul > li.li) > ul > li.li,
+[data-page="news-summary"] main section:has(> ul > li.li) > ul > li.li { padding:18px 0 !important; }
+[data-page="news-partner"] main section:has(> ul > li.li) > ul > li.li > span,
+[data-page="news-summary"] main section:has(> ul > li.li) > ul > li.li > span { gap:7px !important; }
+[data-page="news-partner"] main div:has(> h2.h3),
+[data-page="news-summary"] main div:has(> h2.h3),
+[data-page="news-partner"] main section > h2.h3,
+[data-page="news-summary"] main section > h2.h3 { padding-bottom:14px !important; }
+[data-page="news-partner"] main ol:has(> li > b) > li,
+[data-page="news-summary"] main ol:has(> li > b) > li { padding-block:16px !important; }
+[data-page="news-partner"] .layout--wide main a:has(> .slot),
+[data-page="news-summary"] .layout--wide main a:has(> .slot) { gap:7px 10px !important; }
+
+/* Search results and theme columns use the same title, summary and source spacing. */
+[data-page="search"] main section > ul > li.li { padding-block:22px !important; }
+[data-page="search"] main section > ul > li.li > span { display:block; margin-top:6px !important; line-height:1.55 !important; }
+[data-page="search"] main section > ul > li.li > a { line-height:1.55 !important; }
+[data-page="search"] main section > div:has(> h2) { padding-bottom:14px !important; }
+[data-page="kohelet"] main ul:has(> li > span > .m) > li { padding-block:28px !important; }
+[data-page="kohelet"] main ul > li > span:has(> .m) { gap:8px !important; }
+[data-page="kohelet"] .layout--compact main ul > li.li { padding-block:22px !important; gap:7px !important; }
+@media (max-width:1023.98px) {
+ .news-preview-row { gap:10px !important; }
+ .story-side-list > a { padding:12px 0 !important; }
+ [data-page="search"] .layout--compact main section > ul > li.li { padding-block:18px !important; }
+}
+/* Six desktop main-news rows remain exactly 100px high beside the 600px tower. */
+@media (min-width:1024px) {
+ .layout--wide #w-news > ol > li.news-preview-row { padding:6px 0 !important; gap:12px !important; }
+ .layout--wide #w-news .news-preview-copy { gap:4px !important; }
+ .layout--wide #w-news .news-preview-title { line-height:22px !important; }
+ .layout--wide #w-news .news-preview-deck { line-height:19px !important; }
+}
