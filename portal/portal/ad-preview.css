@@ -1,0 +1,57 @@
+/* Neutral ad placeholders only. No network, tracking, link or executable advertising. */
+.ad-preview {
+  box-sizing: border-box;
+  position: relative;
+  display: grid; place-items: center;
+  flex: none; min-width: 0;
+  border: 1px solid #d8d8dd; border-radius: 0;
+  background: #f1f1f3; color: #5c5c66;
+  font: 500 14px/1.45 Pretendard, 'Apple SD Gothic Neo', sans-serif;
+}
+.ad-preview__label {
+  position: absolute; top: 8px; left: 10px;
+  padding: 2px 7px; background: #e1e1e5; color: #44444c;
+  font-size: 11px; line-height: 16px;
+}
+.ad-preview__size { font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+.ad-preview--top, .ad-preview--strip { width: min(970px, calc(100% - 2 * var(--gutter, 16px))); height: 90px; margin-inline: auto; }
+.ad-preview--top { margin-block: 18px 4px; }
+.ad-preview--strip { margin-block: 40px 0; }
+.ad-preview--side { width: min(300px, 100%); height: 250px; margin-inline: auto 0; align-self: start; }
+.ad-preview--tower { width: min(300px, 100%); height: 600px; align-self: start; margin-inline: auto 0; }
+.ad-preview__tablet { display: none; }
+.layout--wide #w-news { grid-template-columns: minmax(136px, .85fr) minmax(0, 2fr) 300px !important; gap: clamp(20px, 2.5vw, 36px) !important; align-items: start; }
+.ad-preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 28px; }
+.ad-preview-grid > .ad-preview--side { margin-top: 24px; }
+.ad-preview-primary { min-width: 0; }
+.ad-preview-grid--empty .ad-preview-primary { display: flex; flex-direction: column; gap: 32px; }
+.ad-preview-grid--jobs .job-list > li, .ad-preview-grid--jobs .job-columns {
+  grid-template-columns: minmax(48px,.55fr) minmax(52px,.65fr) minmax(0,1.6fr) minmax(76px,1.2fr) minmax(58px,.8fr) minmax(78px,.9fr) !important;
+  gap: 10px !important;
+}
+.ad-preview-grid--campus .ad-preview-primary > div { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+.layout--wide .portal-content .ad-preview--side + * { margin-top: 20px; }
+@media (1024px <= width < 1280px) {
+  .ad-preview-grid { gap: 20px; }
+  .ad-preview-grid--sale .ad-preview-primary > div,
+  .ad-preview-grid--campus .ad-preview-primary > div { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .ad-preview-grid--events .ad-preview-primary > div { grid-template-columns: minmax(0,1fr) !important; }
+  .ad-preview-grid--events .ad-preview-primary > div > div { grid-column: auto !important; }
+}
+@media (width < 1024px) {
+  .layout--compact .ad-preview--top, .layout--compact .ad-preview--strip {
+    width: min(320px, calc(100% - 32px)); height: 100px; margin-inline: auto;
+  }
+  .layout--compact .ad-preview--top { margin-block: 16px 0; }
+  .layout--compact .ad-preview--strip { margin-block: 28px 0; }
+  .layout--compact .ad-preview--tower { margin: 24px auto 0; }
+}
+@media (768px <= width < 1024px) {
+  .layout--compact .ad-preview--top, .layout--compact .ad-preview--strip { width: min(728px, calc(100% - 32px)); height: 90px; }
+  .ad-preview__mobile { display: none; }
+  .ad-preview__tablet { display: inline; }
+}
+
+/* Align the editorial list with the 600px right rail rather than leaving an empty lower half. */
+.layout--wide #w-news > ol { align-self: stretch; display: flex; flex-direction: column; }
+.layout--wide #w-news > ol > li { flex: 1; align-items: center !important; }
