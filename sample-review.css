@@ -1,0 +1,35 @@
+/* Review bridge: isolated selectors; existing portal and 10-theme CSS unchanged. */
+#sample-review{min-width:0;display:grid;gap:12px;overflow-wrap:anywhere}
+.review-ticker{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:12px;padding:9px 14px;background:white;border:1px solid #d5dbe3;min-width:0}
+.review-ticker-label{white-space:nowrap;font-size:14px;color:#111827}
+.review-pause{display:inline-flex!important;align-items:center;gap:5px;white-space:nowrap;font-size:13px;margin:0!important}
+.review-pause input{width:auto!important;margin:0!important}
+.review-ticker-window{min-width:0;overflow:hidden;white-space:nowrap;container-type:inline-size}
+.review-ticker-track{display:inline-flex;gap:24px;min-width:100%;animation:review-ticker 32s linear infinite}
+.review-ticker-track a{display:inline-flex;min-height:44px;align-items:center;white-space:nowrap;color:#174ca0;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.review-ticker:has(#review-ticker-pause:checked) .review-ticker-track,.review-ticker:focus-within .review-ticker-track,.review-ticker:hover .review-ticker-track{animation:none}
+.review-ticker:has(#review-ticker-pause:checked) .review-ticker-window,.review-ticker:focus-within .review-ticker-window,.review-ticker:hover .review-ticker-window{overflow-x:auto}
+@keyframes review-ticker{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(-100% + 100cqw))}}
+@media(prefers-reduced-motion:reduce){.review-ticker-track{animation:none}.review-ticker-window{overflow-x:auto}}
+.review-notice{background:white;border:1px solid #d5dbe3;padding:16px}.review-notice h2{margin:0 0 8px;font-size:20px}.review-notice p{margin:6px 0;color:#525c6b;font-size:14px}
+.sample-editor{border:1px solid #d5dbe3;padding:clamp(14px,2vw,24px);background:#fff;min-width:0}
+.sample-editor h2{margin:0 0 8px;font-size:clamp(22px,3vw,28px)}.sample-editor h3{margin:18px 0 8px}.sample-note{font-size:14px;color:#536070}
+.sample-tabs,.sample-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sample-tabs button[aria-pressed=true]{background:#2563eb;color:#fff}
+.sample-editor button{min-height:44px;max-width:100%;white-space:normal}
+.sample-editor .sample-open{display:inline-block;margin:0 0 10px;color:#174ca0;text-decoration:underline}
+.sample-menu-list{display:grid;gap:8px;min-width:0}.sample-menu-row{min-width:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto auto auto;align-items:center;gap:8px}
+.sample-menu-row input,.sample-menu-row select{min-width:0;width:100%;margin:0!important}.sample-menu-row label{display:flex!important;align-items:center;gap:4px;font-size:13px;white-space:nowrap;margin:0}.sample-menu-row label input{width:auto!important}
+.sample-editor > form > label{display:block;margin:10px 0;font-size:14px}.sample-editor > form > label input,.sample-editor textarea{display:block;width:min(100%,600px);max-width:100%}
+.sample-editor img{display:block;max-width:100%;max-height:180px;object-fit:contain}.sample-editor img[hidden]{display:none}.sample-save{background:#2563eb;color:white}.sample-status{color:#174ca0;min-height:1.6em}
+.sample-cms-back{display:block;text-align:center;text-decoration:underline;padding:16px 0;font-size:14px}
+.hero.sample-banner-edited>svg{display:none!important}.sample-hero-image{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;z-index:-1;opacity:.75}.hero .sample-hero-title{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(25px,5vw,64px)!important;line-height:1.15!important}
+body[data-sample-review="A"] .hero .sample-hero-title{width:85%;transform:translateX(-50%)!important}
+body[data-sample-review="B"] .hero .sample-hero-title{max-width:85%;font-size:clamp(25px,4vw,52px)!important}
+body[data-sample-review="A"] .sample-menu-edited>a{font-size:clamp(12px,1.05vw,16px);padding-inline:clamp(4px,.8vw,12px);white-space:normal;text-align:center;max-width:130px}
+body[data-sample-review="B"] .nav.sample-menu-edited>a{font-size:clamp(11px,1.1vw,16px);padding-inline:clamp(4px,.8vw,13px);max-width:105px;white-space:normal;text-align:center}
+@media(max-width:700px){.sample-menu-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.sample-menu-row button{min-width:44px}.review-ticker{gap:6px;padding:5px 8px}.review-ticker-label{font-size:12px}.review-pause{font-size:11px}.review-ticker-track a{font-size:13px}}
+@media(max-width:850px){body[data-sample-review="A"] .nav .sample-menu-edited>a{display:none}body[data-sample-review="A"] .nav .sample-menu-edited>.mobile{display:block;position:relative;z-index:4}body[data-sample-review="A"] .nav .sample-menu-edited>.mobile aside{position:absolute;right:0;top:100%;width:185px;background:#eae7e0}body[data-sample-review="A"] .nav .sample-menu-edited>.mobile aside a{display:block;padding:8px 14px;white-space:normal;text-align:left}}
+/* Existing CMS grid can otherwise expand to the intrinsic width of the old table on mobile. */
+main:has(>#sample-review){grid-template-columns:minmax(0,1fr)}
+main:has(>#sample-review)>*{min-width:0;max-width:100%}
+main:has(>#sample-review) .table-wrap{max-width:100%;overflow-x:auto}

@@ -6,17 +6,18 @@
 <title>온맘 교회 홈페이지 관리 — 검토용</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
-</head>
+<link rel="stylesheet" href="sample-review.css?v=20261223"></head>
 <body>
 <header class="topbar">
   <div>
     <h1>교회 홈페이지 관리</h1>
-    <p>온맘닷컴이 교회 홈페이지를 어떻게 관리하게 되는지 보여 주는 검토용 화면입니다. 실제 교회 자료는 아직 연결되지 않았습니다.</p>
+    <p>공개 검수용 화면입니다. 실제 교회 자료·회원·운영 DB는 연결되지 않았습니다. 개인정보를 입력하지 마세요.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost" href="test-home-1.html" style="text-decoration:none">테스트 홈페이지 1</a><a class="ghost" href="test-home-2.html" style="text-decoration:none">테스트 홈페이지 2</a><button id="resetBtn" class="ghost" type="button">처음 상태로 되돌리기</button></div>
 </header>
 
 <main>
+<section id="sample-review" aria-label="샘플 홈페이지 검수 및 온맘 공지"></section>
 <nav class="main-nav" aria-label="큰 갈래">
   <button type="button" data-view="overview" class="active">전체 현황</button>
   <button type="button" data-view="design">홈페이지 꾸미기</button>
@@ -37,7 +38,7 @@
 
 
   <section class="panel" id="lynxPanel">
-    <div class="panel-head"><h2>지금 관리자 화면을 이렇게 바꿉니다</h2><span class="hint">홈페이지 목록, 워드프레스 교회 옮기기, 저장 공간, 메인 화면, 회원, 통계를 모아 놓았습니다. 숫자는 검토용 예시입니다.</span></div>
+    <div class="panel-head"><h2>이전 관리자 화면 모의 검토 (이력)</h2><span class="hint">과거 모의 UI입니다. 기존 LYNX와 연결되지 않으며 새로운 본사 어드민 개발 범위가 아닙니다.</span></div>
     <div id="lynxSummary" class="lynx-summary"></div>
     <h3>홈페이지 목록</h3>
     <div class="inline-form">
@@ -323,5 +324,6 @@
   </section>
 </main>
 <script src="app.js"></script>
+<script src="sample-review.js?v=20261223"></script>
 </body>
 </html>
