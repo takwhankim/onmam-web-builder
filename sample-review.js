@@ -13,16 +13,20 @@ const clone=v=>JSON.parse(JSON.stringify(v));
 const imageOK=v=>typeof v==="string"&&v.length<=600000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 const cleanText=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const titleSizes=[20,24,28,32,36,40,48,56,64],bodySizes=[12,14,16,18,20,24,28,32],styleDefaults={titleColor:"#ffffff",titleSize:40,bodyColor:"#ffffff",bodySize:18};
+const layoutDefaults={width:"original",heightPc:null,heightMobile:null};
+const validHeight=(v,min)=>v===null||Number.isInteger(v)&&v>=min&&v<=1000;
 const colorOK=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
-const defaults=site=>({menu:defs[site].menu.map(([label,href])=>({label,href,visible:true})),banner:{title:"",body:"",image:"",...styleDefaults}});
+const defaults=site=>({menu:defs[site].menu.map(([label,href])=>({label,href,visible:true})),banner:{title:"",body:"",image:"",...styleDefaults,...layoutDefaults}});
 function validate(site,obj){
  if(!obj||!Array.isArray(obj.menu)||obj.menu.length>defs[site].limit||!obj.banner||typeof obj.banner!=="object")return null;
  const menu=[];for(const row of obj.menu){if(!row||typeof row.label!=="string"||row.label.length>24||!row.label.trim()||!Object.hasOwn(defs[site].sections,row.href)||typeof row.visible!=="boolean")return null;menu.push({label:row.label.trim(),href:row.href,visible:row.visible});}
  const {title,body,image}=obj.banner;
  if(typeof title!=="string"||title.length>60||typeof body!=="string"||body.length>140||typeof image!=="string"||image&&!imageOK(image))return null;
  const {titleColor=styleDefaults.titleColor,titleSize=styleDefaults.titleSize,bodyColor=styleDefaults.bodyColor,bodySize=styleDefaults.bodySize}=obj.banner;
+ const {width=layoutDefaults.width,heightPc=layoutDefaults.heightPc,heightMobile=layoutDefaults.heightMobile}=obj.banner;
+ if(!["original","full","body"].includes(width)||!validHeight(heightPc,180)||!validHeight(heightMobile,150))return null;
  if(!colorOK(titleColor)||!colorOK(bodyColor)||!titleSizes.includes(titleSize)||!bodySizes.includes(bodySize))return null;
- return {menu,banner:{title,body,image,titleColor:titleColor.toLowerCase(),titleSize,bodyColor:bodyColor.toLowerCase(),bodySize}};
+ return {menu,banner:{title,body,image,titleColor:titleColor.toLowerCase(),titleSize,bodyColor:bodyColor.toLowerCase(),bodySize,width,heightPc,heightMobile}};
 }
 function read(site){try{const raw=localStorage.getItem(keys[site]);return raw?validate(site,JSON.parse(raw)):null}catch{return null}}
 function save(site,value){const valid=validate(site,value);if(!valid)throw Error("허용된 메뉴와 배너 입력인지 확인해 주세요.");localStorage.setItem(keys[site],JSON.stringify(valid));return valid}
@@ -44,6 +48,9 @@ function editor(mount){
  const bannerTitle=el("h3","첫 화면 배너 편집"),title=el("input");title.maxLength=60;const body=el("textarea");body.maxLength=140;body.rows=3;
  const tc=el("input"),bc=el("input"),ts=el("select"),bs=el("select");tc.type=bc.type="color";tc.id="sample-title-color";bc.id="sample-body-color";ts.id="sample-title-size";bs.id="sample-body-size";
  for(const [select,sizes] of [[ts,titleSizes],[bs,bodySizes]])for(const px of sizes){const o=el("option",px+" px");o.value=String(px);select.append(o)}
+ const bw=el("select"),hp=el("input"),hm=el("input");bw.id="sample-banner-width";hp.id="sample-height-pc";hm.id="sample-height-mobile";
+ for(const [value,label] of [["original","원본 폭 유지"],["full","가로 전체 (풀)"],["body","홈페이지 본문 폭"]]){const o=el("option",label);o.value=value;bw.append(o)}
+ for(const [field,min] of [[hp,180],[hm,150]]){field.type="number";field.min=String(min);field.max="1000";field.step="1";field.placeholder="원본 높이";field.inputMode="numeric"}
  const file=el("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";const thumb=el("img");thumb.alt="배너 이미지 검수 미리보기";thumb.hidden=true;
  const remove=el("button","배너 이미지 지우기");remove.type="button";const importOld=el("button","기존 CMS의 선택 메뉴·배너 초안 가져오기");importOld.type="button";
  const submit=el("button","선택한 샘플에 저장·반영");submit.type="submit";submit.className="sample-save";
@@ -51,7 +58,8 @@ function editor(mount){
  const labeled=(name,input)=>{const l=el("label",name);l.append(input);return l};
  const controls=el("div",undefined,"sample-controls");controls.append(submit,restore,importOld);
  const titleStyle=el("div",undefined,"sample-text-controls"),bodyStyle=el("div",undefined,"sample-text-controls");titleStyle.append(labeled("제목 글자 색",tc),labeled("제목 글자 크기",ts));bodyStyle.append(labeled("설명 글자 색",bc),labeled("설명 글자 크기",bs));
- form.append(head,menuTitle,list,add,bannerTitle,el("p","배너에 기본 문구는 없습니다. 제목·설명을 비우면 원본 이미지 또는 새 이미지만 표시됩니다. 입력한 글자 색과 크기는 저장한 값 그대로 적용하며 휴대폰에서는 줄바꿈됩니다.","sample-note"),labeled("배너 제목 (선택)",title),titleStyle,labeled("배너 설명 (선택)",body),bodyStyle,labeled("합성 이미지 선택 (JPEG/PNG/WebP)",file),thumb,remove,controls,status);
+ const layout=el("div",undefined,"sample-layout-controls");layout.append(labeled("배너 가로 폭",bw),labeled("PC 높이 (px)",hp),labeled("모바일·작은 태블릿 높이 (px)",hm));
+ form.append(head,menuTitle,list,add,bannerTitle,el("p","배너에 기본 문구는 없습니다. 제목·설명을 비우면 원본 이미지 또는 새 이미지만 표시됩니다. 입력한 글자 색과 크기는 저장한 값 그대로 적용하며 휴대폰에서는 줄바꿈됩니다.","sample-note"),labeled("배너 제목 (선택)",title),titleStyle,labeled("배너 설명 (선택)",body),bodyStyle,layout,el("p","높이를 비우면 원본 높이를 유지합니다. PC 180–1000px, 780px 이하 모바일·작은 태블릿 150–1000px. 글이 길면 잘리지 않게 필요한 만큼 높이가 늘어날 수 있습니다. 높이와 폭은 첫 배너에만 적용됩니다.","sample-note"),labeled("합성 이미지 선택 (JPEG/PNG/WebP)",file),thumb,remove,controls,status);
  box.append(h,desc,tabs,form);mount.append(box);
  function showImage(){thumb.hidden=!loadedImage;if(loadedImage)thumb.src=loadedImage;else thumb.removeAttribute("src")}
  function renderRows(){
@@ -67,13 +75,13 @@ function editor(mount){
    });add.disabled=draft.menu.length>=defs[site].limit
  }
  function load(next){
-   site=next;draft=clone(read(site)||defaults(site));title.value=draft.banner.title;body.value=draft.banner.body;loadedImage=draft.banner.image;tc.value=draft.banner.titleColor;ts.value=String(draft.banner.titleSize);bc.value=draft.banner.bodyColor;bs.value=String(draft.banner.bodySize);file.value="";showImage();dirty=false;
+   site=next;draft=clone(read(site)||defaults(site));title.value=draft.banner.title;body.value=draft.banner.body;loadedImage=draft.banner.image;tc.value=draft.banner.titleColor;ts.value=String(draft.banner.titleSize);bc.value=draft.banner.bodyColor;bs.value=String(draft.banner.bodySize);bw.value=draft.banner.width;hp.value=draft.banner.heightPc??"";hm.value=draft.banner.heightMobile??"";file.value="";showImage();dirty=false;
    head.href=defs[site].url;head.textContent=defs[site].name+" 새 탭";tabA.setAttribute("aria-pressed",String(site==="A"));tabB.setAttribute("aria-pressed",String(site==="B"));renderRows();status.textContent=read(site)?"이 브라우저에 저장된 내용입니다.":"기존 샘플 이미지와 빈 배너 문구 상태입니다."
  }
  function switchTo(next){if(next===site)return;if(dirty&&!confirm("저장하지 않은 샘플 편집을 버릴까요?"))return;load(next)}
  tabA.onclick=()=>switchTo("A");tabB.onclick=()=>switchTo("B");
  add.onclick=()=>{if(draft.menu.length<defs[site].limit){draft.menu.push({label:"새 메뉴",href:Object.keys(defs[site].sections)[0],visible:true});dirty=true;renderRows()}};
- title.oninput=body.oninput=tc.oninput=bc.oninput=ts.onchange=bs.onchange=()=>{dirty=true};
+ title.oninput=body.oninput=tc.oninput=bc.oninput=ts.onchange=bs.onchange=bw.onchange=hp.oninput=hm.oninput=()=>{dirty=true};
  file.onchange=async()=>{const chosen=file.files[0];if(!chosen)return;const siteAtStart=site;try{
    if(!["image/jpeg","image/png","image/webp"].includes(chosen.type)||chosen.size>5000000)throw Error("5MB 이하 JPEG/PNG/WebP만 가능합니다.");
    const bitmap=await createImageBitmap(chosen),scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
@@ -84,7 +92,7 @@ function editor(mount){
    const legacyMenu=(c.pages||[]).filter(p=>p.visible!==false&&typeof p.name==="string"&&p.name.trim()).slice(0,defs[site].limit).map((p,i)=>({label:cleanText(p.name,24),href:defs[site].menu[i%defs[site].menu.length][1],visible:true}));
    if(legacyMenu.length)draft.menu=legacyMenu;if(imageOK(c.heroImage))loadedImage=c.heroImage;showImage();renderRows();dirty=true;status.textContent="기존 CMS 메뉴를 초안으로 가져왔습니다. 샘플 내 연결 위치를 확인하고 저장하세요. 외부 이미지는 가져오지 않습니다."
  }catch(e){status.textContent=e.message}};
- form.onsubmit=e=>{e.preventDefault();try{draft.banner={title:title.value.trim(),body:body.value.trim(),image:loadedImage,titleColor:tc.value,titleSize:Number(ts.value),bodyColor:bc.value,bodySize:Number(bs.value)};draft=save(site,draft);dirty=false;status.textContent="저장했습니다. 해당 샘플의 같은 브라우저 탭과 새로고침에 반영됩니다."}catch(err){status.textContent=err?.message||"로컬 저장 실패"}};
+ form.onsubmit=e=>{e.preventDefault();try{draft.banner={title:title.value.trim(),body:body.value.trim(),image:loadedImage,titleColor:tc.value,titleSize:Number(ts.value),bodyColor:bc.value,bodySize:Number(bs.value),width:bw.value,heightPc:hp.value===""?null:Number(hp.value),heightMobile:hm.value===""?null:Number(hm.value)};draft=save(site,draft);dirty=false;status.textContent="저장했습니다. 해당 샘플의 같은 브라우저 탭과 새로고침에 반영됩니다."}catch(err){status.textContent=err?.message||"로컬 저장 실패"}};
  restore.onclick=()=>{if(!confirm("선택한 샘플의 검수 편집 내용만 삭제하고 원본으로 되돌릴까요?"))return;try{localStorage.removeItem(keys[site]);load(site);status.textContent="선택한 샘플만 원본으로 복원했습니다."}catch(e){status.textContent="복원 실패"}};
  window.addEventListener("storage",e=>{if(e.key===keys[site]&&!dirty)load(site)});load("A")
 }
@@ -101,6 +109,8 @@ function applySample(site){
    for(const a of nodes){a.addEventListener("click",()=>{if(site==="A"){const m=q(".mobile");if(m)m.open=false}else{mainNav.classList.remove("open");q(".head > .toggle")?.setAttribute("aria-expanded","false");aux.hidden=true;q(".desktop-menu")?.setAttribute("aria-expanded","false")}});parent.insertBefore(a,before)}
  }
  function applyBanner(conf){
+   function clearLayout(){hero.classList.remove("sample-width-full","sample-width-body","sample-height-pc","sample-height-mobile");hero.style.removeProperty("--sample-height-pc");hero.style.removeProperty("--sample-height-mobile")}
+   clearLayout();
    // The first hero uses only explicitly entered copy, regardless of image replacement.
    function clearTextStyles(node){node.classList.remove("sample-hero-title","sample-hero-text-hidden");node.style.removeProperty("font-size");node.style.removeProperty("color")}
    if(site==="B"&&q('[data-slide="0"]')?.getAttribute("aria-pressed")!=="true"){
@@ -119,6 +129,9 @@ function applySample(site){
    if(image){image.remove();image=null}
    if(hasImage){image=el("img");image.className="sample-hero-image";image.src=banner.image;image.alt="브라우저 검수용 배너";hero.prepend(image)}
    hero.classList.add("sample-first-hero");
+   if(banner.width!=="original")hero.classList.add("sample-width-"+banner.width);
+   if(banner.heightPc!==null){hero.classList.add("sample-height-pc");hero.style.setProperty("--sample-height-pc",banner.heightPc+"px")}
+   if(banner.heightMobile!==null){hero.classList.add("sample-height-mobile");hero.style.setProperty("--sample-height-mobile",banner.heightMobile+"px")}
    hero.classList.toggle("sample-has-copy",!!(customTitle||customBody));
    hero.classList.toggle("sample-banner-edited",hasImage)
  }
