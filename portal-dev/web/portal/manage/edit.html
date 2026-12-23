@@ -1,0 +1,116 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;font-src 'self';connect-src 'self';form-action 'none';base-uri 'none';"><title>글쓰기 · 온맘닷컴 로컬 검수</title><link rel="stylesheet" href="../assets/local-fonts.css"><link rel="stylesheet" href="../assets/detail-admin.css"><style>@media(min-width:1024px){
+body{margin:0}
+a{color:#1a1a1f;text-decoration:none}
+.card{background:#ffffff;border:1px solid #e6e6ea;border-radius:16px;padding:24px;box-sizing:border-box}
+.m{font-size:13px;line-height:20px;font-weight:500;color:#6e6e78}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid #e6e6ea;background:#ffffff;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.pri{background:#e40e64;border-color:#e40e64;color:#ffffff}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.dr{background:#f6f6f8;color:#5c5c66}
+.fl{display:flex;flex-direction:column;gap:4px}
+.lb{font-size:13px;line-height:20px;font-weight:600;color:#5c5c66}
+.in{height:44px;padding:0 12px;border:1px solid #e6e6ea;border-radius:8px;background:#ffffff;font:inherit;font-size:15px;color:#1a1a1f;box-sizing:border-box;width:100%}
+.slot{background:#f6f6f8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:20px;color:#6e6e78;flex:none}
+.th{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #e6e6ea;font-size:15px;font-weight:600;color:#5c5c66;cursor:pointer}
+.tb{height:44px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;cursor:pointer}
+.p{margin:0;font-size:16px;line-height:28px}
+.sec{display:flex;flex-direction:column;gap:12px;padding-top:24px;border-top:1px solid #e6e6ea}
+.sec h2{margin:0;font-size:16px;line-height:26px;font-weight:700}
+
+
+body{margin:0}
+}
+@media(max-width:1023px){
+body{margin:0}
+a{color:#1a1a1f;text-decoration:none}
+.card{background:#ffffff;border:1px solid #e6e6ea;border-radius:16px;padding:24px;box-sizing:border-box}
+.m{font-size:13px;line-height:20px;font-weight:500;color:#6e6e78}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid #e6e6ea;background:#ffffff;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.pri{background:#e40e64;border-color:#e40e64;color:#ffffff}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.dr{background:#f6f6f8;color:#5c5c66}
+.fl{display:flex;flex-direction:column;gap:4px}
+.lb{font-size:13px;line-height:20px;font-weight:600;color:#5c5c66}
+.in{height:44px;padding:0 12px;border:1px solid #e6e6ea;border-radius:8px;background:#ffffff;font:inherit;font-size:15px;color:#1a1a1f;box-sizing:border-box;width:100%}
+.slot{background:#f6f6f8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:20px;color:#6e6e78;flex:none}
+.th{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #e6e6ea;font-size:15px;font-weight:600;color:#5c5c66;cursor:pointer}
+.tb{height:44px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;cursor:pointer}
+.p{margin:0;font-size:16px;line-height:28px}
+.sec{display:flex;flex-direction:column;gap:12px;padding-top:24px;border-top:1px solid #e6e6ea}
+.sec h2{margin:0;font-size:16px;line-height:26px;font-weight:700}
+
+
+body{margin:0}
+}</style><script src="../assets/admin.js" defer></script></head><body data-kind="P" data-page="edit"><div class="local-wide">
+<div style="display: flex; min-height: 2100px; background: #f6f6f8; font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; color: #1a1a1f; font-size: 15px; line-height: 24px">
+<div style="flex: none; align-self: stretch; background: #1f1a2e">
+<nav aria-label="관리 메뉴" style="font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; width: 240px; min-height: 1000px; height: 100%; box-sizing: border-box; background: #1f1a2e; color: #b4b4be; padding: 24px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px 24px"><span style="font-size: 18px; line-height: 28px; font-weight: 800; color: #ffffff">온맘 포털 관리</span><span style="font-size: 13px; line-height: 20px; font-weight: 500">직원 전용 · 교회 홈피 CMS와 별개</span></div>
+<span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">관리 홈</span><a href="dashboard.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>대시보드</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">AI 자동 수집</span><a href="inbox.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>수집함</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">12</span></a><a href="collect.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>자동 수집 설정</span></a><a href="shorts.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>크리스천 쇼츠</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">콘텐츠</span><a href="list.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>콘텐츠 목록</span></a><a href="edit.html?category=kohelet" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;background:#ffffff;color:#1a1a1f"><span>코헬렛 글쓰기</span></a><a href="edit.html?category=campus" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>온맘캠퍼스 글쓰기</span></a><a href="video.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>보고듣기 등록</span></a><a href="review.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>검수·승인</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">7</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">노출</span><a href="main.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>메인 화면 관리</span></a><a href="headline.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>헤드라인·슬라이드</span></a><a href="ads.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>배너·광고 자리</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">수익·운영</span><a href="promo.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>유료 행사 홍보</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">3</span></a><a href="category.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>분류·테마</span></a><a href="stats.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>통계</span></a>
+<span style="margin-top: auto; padding: 24px 12px 0; font-size: 13px; line-height: 20px; font-weight: 500">[직원 이름] · 편집자</span>
+</nav>
+</div>
+<main style="flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px"><h1 class="local-admin-title">코헬렛 글쓰기</h1><section class="local-live" data-live-panel="edit"><h2>로컬 기능 검수 · 합성 데이터</h2></section><details class="approved-reference"><summary>승인 시안 원본 펼치기 · 샘플·미연결</summary>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div class="fl"><h1 style="margin: 0; font-size: 28px; line-height: 38px; font-weight: 700">코헬렛 글쓰기</h1><span class="m">코헬렛과 온맘캠퍼스는 직원이 직접 씁니다. 같은 편집기에서 온맘캠퍼스 강좌(본문·이미지·영상 첨부)를 씁니다.</span></div>
+<span class="m">자동 저장 <b style="font-weight: 700; color: #1a1a1f">14:32</b></span>
+</div>
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start">
+<div class="card" style="display: flex; flex-direction: column; gap: 24px">
+<div aria-label="테마" class="fl" role="radiogroup" style="gap: 8px"><span class="lb">테마</span><span style="display: flex; gap: 8px; flex-wrap: wrap"><span aria-checked="false" class="th" role="radio">이슈</span><span aria-checked="false" class="th" role="radio">신학</span><span aria-checked="false" class="th" role="radio">문화</span><span aria-checked="false" class="th" role="radio">에세이</span><span aria-checked="true" class="th" role="radio" style="background: #1a1a1f; border-color: #1a1a1f; color: #ffffff">북리뷰</span></span></div>
+<label class="fl"><span class="lb">제목</span><input class="in" data-sample-control="1" disabled="" style="height: 56px; font-size: 22px; font-weight: 700" value="다시 읽는 고백록, 오늘의 교회에 묻다"/></label>
+<label class="fl"><span class="lb">부제 (회색 한 줄)</span><input class="in" data-sample-control="1" disabled="" style="color: #6e6e78" value="오래된 고전이 오늘 교회에 건네는 세 가지 질문을 짚습니다."/></label>
+<div style="border: 1px solid #e6e6ea; border-radius: 12px; overflow: clip">
+<div aria-label="본문 서식" role="toolbar" style="display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: #f6f6f8; border-bottom: 1px solid #e6e6ea">
+<button aria-label="굵게" class="tb" data-sample-control="1" style="font-weight: 800">B</button><button aria-label="기울임" class="tb" data-sample-control="1" style="font-style: italic">I</button><button class="tb" data-sample-control="1">제목</button><button class="tb" data-sample-control="1">인용</button><button class="tb" data-sample-control="1">성경 구절</button><button class="tb" data-sample-control="1">링크</button>
+<span style="width: 1px; margin: 8px 4px; background: #e6e6ea"></span>
+<button class="tb" data-sample-control="1" style="display: inline-flex; align-items: center; gap: 6px"><svg aria-hidden="true" fill="none" height="18" stroke="#1a1a1f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="18"><rect height="14" rx="2" width="18" x="3" y="5"></rect><circle cx="9" cy="10" r="1.5"></circle><path d="M21 16l-5-5-9 8"></path></svg>이미지 넣기</button>
+</div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 16px; min-height: 480px">
+<p class="p">[샘플 본문] 고백록은 한 사람의 회심 이야기이면서, 하나님 앞에서 자신을 정직하게 보는 연습입니다. 이 책을 다시 펼친 이유를 먼저 적습니다.</p>
+<blockquote style="margin: 0; padding: 4px 0 4px 16px; border-left: 3px solid #1a1a1f; font-size: 16px; line-height: 28px; color: #5c5c66">[성경 구절] 본문 인용 자리입니다. 장·절은 [내용 필요]</blockquote>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 2px solid #1a1a1f; border-radius: 12px">
+<div class="slot" style="width: 100%; aspect-ratio: 2 / 1">본문 이미지 1</div>
+<label class="fl"><span class="lb">이미지 설명 (캡션)</span><input class="in" data-sample-control="1" disabled="" value="책을 읽는 모임 풍경 · 사진 [직원 이름]"/></label>
+</figure>
+<p class="p">[샘플 본문] 첫째 질문은 기억입니다. 우리는 무엇을 기억하며 예배하는가. 둘째와 셋째 질문은 소제목으로 나누어 씁니다.</p>
+</div>
+</div>
+<div class="sec"><h2>이미지 첨부</h2>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; border: 2px dashed #b4b4be; border-radius: 12px; background: #f6f6f8; text-align: center"><svg aria-hidden="true" fill="none" height="24" stroke="#5c5c66" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><span style="font-weight: 600">이미지를 끌어다 놓거나 <a data-sample-control="1" href="#" style="color: #c20a54; text-decoration: underline">파일 선택</a></span><span class="m">JPG·PNG, 장당 [내용 필요]MB까지</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div class="fl" style="gap: 8px"><div class="slot" style="width: 100%; aspect-ratio: 4 / 3">첨부 1</div><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600"><input checked="" data-sample-control="1" disabled="" name="rep" style="width: 20px; height: 20px; margin: 0" type="radio"/>대표 이미지</label><label class="fl"><span class="lb">대체 텍스트</span><input class="in" data-sample-control="1" disabled="" value="책을 읽는 모임 풍경"/></label></div>
+<div class="fl" style="gap: 8px"><div class="slot" style="width: 100%; aspect-ratio: 4 / 3">첨부 2</div><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600"><input data-sample-control="1" disabled="" name="rep" style="width: 20px; height: 20px; margin: 0" type="radio"/>대표 이미지</label><label class="fl"><span class="lb">대체 텍스트</span><input class="in" data-sample-control="1" disabled="" placeholder="이미지를 짧게 설명하세요"/></label></div>
+<div class="fl" style="gap: 8px"><div class="slot" style="width: 100%; aspect-ratio: 4 / 3">첨부 3</div><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600"><input data-sample-control="1" disabled="" name="rep" style="width: 20px; height: 20px; margin: 0" type="radio"/>대표 이미지</label><label class="fl"><span class="lb">대체 텍스트</span><input class="in" data-sample-control="1" disabled="" placeholder="이미지를 짧게 설명하세요"/></label></div>
+</div>
+</div>
+<div class="sec"><h2>북리뷰 정보 <span class="m" style="font-weight: 500">테마가 북리뷰일 때 보입니다</span></h2>
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div class="fl" style="gap: 8px"><div class="slot" style="width: 160px; height: 232px">책 표지</div><button class="btn" data-sample-control="1">표지 올리기</button></div>
+<div style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+<label class="fl" style="grid-column: 1 / 3"><span class="lb">책 제목</span><input class="in" data-sample-control="1" disabled="" value="고백록"/></label>
+<label class="fl"><span class="lb">저자</span><input class="in" data-sample-control="1" disabled="" value="[저자명]"/></label>
+<label class="fl"><span class="lb">출판사</span><input class="in" data-sample-control="1" disabled="" value="[출판사명]"/></label>
+<label class="fl"><span class="lb">출간일</span><input class="in" data-sample-control="1" disabled="" type="date"/></label>
+<label class="fl"><span class="lb">ISBN</span><input class="in" data-sample-control="1" disabled="" placeholder="[내용 필요]"/></label>
+</div>
+</div>
+</div>
+</div>
+<aside class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="lb">상태</span><span class="chip dr">초안</span></div>
+<label class="fl"><span class="lb">필자</span><select class="in" data-sample-control="1" disabled=""><option>[직원 이름]</option><option>[외부 필자 이름]</option></select></label>
+<label class="fl"><span class="lb">검수자</span><select class="in" data-sample-control="1" disabled=""><option>[직원 이름] · 편집장</option></select></label>
+<div class="fl"><span class="lb">발행 예약</span><span style="display: grid; grid-template-columns: 1fr 112px; gap: 8px"><input aria-label="발행 날짜" class="in" data-sample-control="1" disabled="" type="date"/><input aria-label="발행 시각" class="in" data-sample-control="1" disabled="" type="time"/></span><span class="m">비워 두면 승인 즉시 발행합니다.</span></div>
+<label class="fl"><span class="lb">태그</span><input class="in" data-sample-control="1" disabled="" placeholder="태그 입력 후 Enter"/></label>
+<span style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: -8px"><span class="chip dr">#고백록</span><span class="chip dr">#고전읽기</span><span class="chip dr">#북리뷰</span></span>
+<div class="fl" style="gap: 8px"><span class="lb">대표 이미지</span><div class="slot" style="width: 100%; aspect-ratio: 16 / 9">첨부 1 · 대표</div></div>
+<div class="fl" style="gap: 8px"><span class="lb">썸네일 미리보기</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end"><span class="fl"><span class="slot" style="width: 200px; height: 150px">PC</span><span class="m">PC <b style="font-weight: 700">200×150</b></span></span><span class="fl"><span class="slot" style="width: 120px; height: 90px">모바일</span><span class="m">모바일 <b style="font-weight: 700">120×90</b></span></span></div></div>
+<label class="fl"><span class="lb">SEO 요약</span><textarea data-sample-control="1" disabled="" rows="3" style="padding: 12px; border: 1px solid #e6e6ea; border-radius: 8px; font: inherit; font-size: 15px; resize: vertical">고백록을 다시 읽으며 오늘의 교회가 붙들 질문 세 가지를 정리했습니다.</textarea><span class="m"><b style="font-weight: 700">38</b> / 120자</span></label>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid #e6e6ea"><span style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><button class="btn" data-sample-control="1">임시 저장</button><button class="btn" data-sample-control="1">미리보기</button></span><button class="btn pri" data-sample-control="1" style="width: 100%">검수 요청</button></div>
+</aside>
+</section>
+</details></main>
+</div>
+</div><div class="local-compact"><main class="mobile-cms"><h1>글쓰기</h1><p>승인 전달서 기준 PC 전용 화면입니다.</p><a href="dashboard.html">모바일 대시보드</a><a href="review.html">모바일 검수·승인</a><a href="../index.html">포털로 돌아가기</a></main></div><dialog id="local-dialog"><h2>로컬 검수</h2><p></p><button type="button">닫기</button></dialog></body></html>

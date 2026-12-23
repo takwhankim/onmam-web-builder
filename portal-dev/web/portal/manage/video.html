@@ -1,0 +1,117 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;font-src 'self';connect-src 'self';form-action 'none';base-uri 'none';"><title>보고듣기 등록 · 온맘닷컴 로컬 검수</title><link rel="stylesheet" href="../assets/local-fonts.css"><link rel="stylesheet" href="../assets/detail-admin.css"><style>@media(min-width:1024px){
+body{margin:0}
+a{color:#1a1a1f;text-decoration:none}
+.card{background:#ffffff;border:1px solid #e6e6ea;border-radius:16px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.h2{margin:0;font-size:18px;line-height:28px;font-weight:700}
+.m{font-size:13px;line-height:20px;font-weight:500;color:#6e6e78}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 16px;border-radius:8px;border:1px solid #e6e6ea;background:#ffffff;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.pri{background:#e40e64;border-color:#e40e64;color:#ffffff}
+.dk{background:#1a1a1f;border-color:#1a1a1f;color:#ffffff}
+.fl{display:flex;flex-direction:column;gap:4px}
+.lb{font-size:13px;line-height:20px;font-weight:600;color:#5c5c66}
+.in{height:44px;padding:0 12px;border:1px solid #e6e6ea;border-radius:8px;background:#ffffff;font:inherit;font-size:15px;color:#1a1a1f;box-sizing:border-box;width:100%}
+.slot{background:#f6f6f8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:20px;color:#6e6e78;flex:none}
+.op{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #e6e6ea;font-size:15px;font-weight:600;color:#5c5c66;cursor:pointer}
+.on{background:#1a1a1f;border-color:#1a1a1f;color:#ffffff}
+.tab{display:inline-flex;align-items:center;height:44px;padding:0 16px;font-size:15px;font-weight:600;color:#5c5c66}
+.step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:#1a1a1f;color:#ffffff;font-size:13px;line-height:20px;font-weight:700;flex:none}
+.play{width:56px;height:56px;border-radius:999px;background:#ffffff;display:flex;align-items:center;justify-content:center}
+
+
+body{margin:0}
+}
+@media(max-width:1023px){
+body{margin:0}
+a{color:#1a1a1f;text-decoration:none}
+.card{background:#ffffff;border:1px solid #e6e6ea;border-radius:16px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.h2{margin:0;font-size:18px;line-height:28px;font-weight:700}
+.m{font-size:13px;line-height:20px;font-weight:500;color:#6e6e78}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 16px;border-radius:8px;border:1px solid #e6e6ea;background:#ffffff;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.pri{background:#e40e64;border-color:#e40e64;color:#ffffff}
+.dk{background:#1a1a1f;border-color:#1a1a1f;color:#ffffff}
+.fl{display:flex;flex-direction:column;gap:4px}
+.lb{font-size:13px;line-height:20px;font-weight:600;color:#5c5c66}
+.in{height:44px;padding:0 12px;border:1px solid #e6e6ea;border-radius:8px;background:#ffffff;font:inherit;font-size:15px;color:#1a1a1f;box-sizing:border-box;width:100%}
+.slot{background:#f6f6f8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:20px;color:#6e6e78;flex:none}
+.op{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #e6e6ea;font-size:15px;font-weight:600;color:#5c5c66;cursor:pointer}
+.on{background:#1a1a1f;border-color:#1a1a1f;color:#ffffff}
+.tab{display:inline-flex;align-items:center;height:44px;padding:0 16px;font-size:15px;font-weight:600;color:#5c5c66}
+.step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:#1a1a1f;color:#ffffff;font-size:13px;line-height:20px;font-weight:700;flex:none}
+.play{width:56px;height:56px;border-radius:999px;background:#ffffff;display:flex;align-items:center;justify-content:center}
+
+
+body{margin:0}
+}</style><script src="../assets/admin.js" defer></script></head><body data-kind="P" data-page="video"><div class="local-wide">
+<div style="display: flex; min-height: 1540px; background: #f6f6f8; font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; color: #1a1a1f; font-size: 15px; line-height: 24px">
+<div style="flex: none; align-self: stretch; background: #1f1a2e">
+<nav aria-label="관리 메뉴" style="font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; width: 240px; min-height: 1000px; height: 100%; box-sizing: border-box; background: #1f1a2e; color: #b4b4be; padding: 24px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px 24px"><span style="font-size: 18px; line-height: 28px; font-weight: 800; color: #ffffff">온맘 포털 관리</span><span style="font-size: 13px; line-height: 20px; font-weight: 500">직원 전용 · 교회 홈피 CMS와 별개</span></div>
+<span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">관리 홈</span><a href="dashboard.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>대시보드</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">AI 자동 수집</span><a href="inbox.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>수집함</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">12</span></a><a href="collect.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>자동 수집 설정</span></a><a href="shorts.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>크리스천 쇼츠</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">콘텐츠</span><a href="list.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>콘텐츠 목록</span></a><a href="edit.html?category=kohelet" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>코헬렛 글쓰기</span></a><a href="edit.html?category=campus" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>온맘캠퍼스 글쓰기</span></a><a href="video.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;background:#ffffff;color:#1a1a1f"><span>보고듣기 등록</span></a><a href="review.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>검수·승인</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">7</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">노출</span><a href="main.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>메인 화면 관리</span></a><a href="headline.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>헤드라인·슬라이드</span></a><a href="ads.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>배너·광고 자리</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">수익·운영</span><a href="promo.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>유료 행사 홍보</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">3</span></a><a href="category.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>분류·테마</span></a><a href="stats.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>통계</span></a>
+<span style="margin-top: auto; padding: 24px 12px 0; font-size: 13px; line-height: 20px; font-weight: 500">[직원 이름] · 편집자</span>
+</nav>
+</div>
+<main style="flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 16px"><h1 class="local-admin-title">보고듣기 등록</h1><section class="local-live" data-live-panel="video"><h2>로컬 기능 검수 · 합성 데이터</h2></section><details class="approved-reference"><summary>승인 시안 원본 펼치기 · 샘플·미연결</summary>
+<div class="fl"><h1 style="margin: 0; font-size: 28px; line-height: 38px; font-weight: 700">보고듣기 등록</h1><span class="m">대부분은 YouTube 영상을 링크로 가져와 소개합니다. 온맘이 만든 영상만 직접 올립니다.</span></div>
+<nav aria-label="등록 방식" style="display: flex; border-bottom: 1px solid #e6e6ea"><a aria-current="page" class="tab" data-sample-control="1" href="#" style="color: #1a1a1f; box-shadow: inset 0 -2px 0 #1a1a1f">YouTube 링크 소개</a><a class="tab" data-sample-control="1" href="#">직접 올리기 (온맘 자체 영상)</a></nav>
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div class="card">
+<h2 class="h2" style="display: flex; gap: 8px; align-items: center"><span class="step">1</span>YouTube 주소 붙여넣기</h2>
+<label class="fl"><span class="lb">영상 주소</span><span style="display: flex; gap: 8px"><input class="in" data-sample-control="1" disabled="" value="https://www.youtube.com/watch?v=[영상 ID]"/><button class="btn dk" data-sample-control="1">정보 불러오기</button></span></label>
+<div style="display: flex; gap: 24px; padding: 16px; border-radius: 12px; background: #f6f6f8">
+<div class="slot" style="width: 320px; height: 180px; background: #e6e6ea; color: #5c5c66">YouTube 썸네일 16:9</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<label class="fl"><span class="lb">제목 (자동, 고칠 수 있음)</span><input class="in" data-sample-control="1" disabled="" value="성탄 칸타타 실황 · 기쁜 소식"/></label>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px">
+<label class="fl"><span class="lb">채널명</span><input class="in" data-sample-control="1" disabled="" value="[채널명]"/></label>
+<label class="fl"><span class="lb">길이</span><input class="in" data-sample-control="1" disabled="" style="font-weight: 700" value="42:15"/></label>
+<label class="fl"><span class="lb">업로드일</span><input class="in" data-sample-control="1" disabled="" value="2026.12.20"/></label>
+</div>
+<span class="m">불러온 정보는 고칠 수 있습니다. 출처 채널 표시는 지울 수 없습니다.</span>
+</div>
+</div>
+</div>
+<div class="card">
+<h2 class="h2" style="display: flex; gap: 8px; align-items: center"><span class="step">2</span>소개와 노출 정하기</h2>
+<label class="fl"><span class="lb">직원 소개글 (2~3줄)</span><textarea data-sample-control="1" disabled="" rows="3" style="padding: 12px; border: 1px solid #e6e6ea; border-radius: 8px; font: inherit; font-size: 15px; line-height: 24px; resize: vertical">[샘플] 성탄을 앞두고 [교회명] 성가대가 준비한 칸타타 실황입니다. 가족과 함께 보기 좋은 영상으로 골랐습니다.</textarea><span class="m"><b style="font-weight: 700">62</b> / 150자</span></label>
+<div aria-label="분류" class="fl" role="radiogroup" style="gap: 8px"><span class="lb">분류</span><span style="display: flex; gap: 8px; flex-wrap: wrap"><span aria-checked="false" class="op" role="radio">설교</span><span aria-checked="true" class="op on" role="radio">찬양</span><span aria-checked="false" class="op" role="radio">강의</span><span aria-checked="false" class="op" role="radio">간증</span><span aria-checked="false" class="op" role="radio">뉴스 영상</span></span></div>
+<div aria-label="노출 위치" class="fl" role="radiogroup" style="gap: 8px"><span class="lb">노출 위치</span><span style="display: flex; gap: 8px; flex-wrap: wrap"><span aria-checked="true" class="op on" role="radio">메인 보고듣기 섹션</span><span aria-checked="false" class="op" role="radio">목록만</span></span></div>
+<div class="fl" style="gap: 8px"><span class="lb">썸네일 선택</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 2px solid #1a1a1f; border-radius: 12px"><span class="slot" style="width: 100%; aspect-ratio: 16 / 9">YouTube 기본</span><span style="display: flex; align-items: center; gap: 8px; min-height: 28px; font-weight: 600"><input checked="" data-sample-control="1" disabled="" name="th" style="width: 20px; height: 20px; margin: 0" type="radio"/>기본 썸네일</span></label>
+<label style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid #e6e6ea; border-radius: 12px"><span class="slot" style="width: 100%; aspect-ratio: 16 / 9">장면 2</span><span style="display: flex; align-items: center; gap: 8px; min-height: 28px; font-weight: 600"><input data-sample-control="1" disabled="" name="th" style="width: 20px; height: 20px; margin: 0" type="radio"/>YouTube 장면</span></label>
+<label style="display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px dashed #b4b4be; border-radius: 12px"><span class="slot" style="width: 100%; aspect-ratio: 16 / 9">이미지 올리기</span><span style="display: flex; align-items: center; gap: 8px; min-height: 28px; font-weight: 600"><input data-sample-control="1" disabled="" name="th" style="width: 20px; height: 20px; margin: 0" type="radio"/>직접 만든 썸네일</span></label>
+</div></div>
+<div style="display: flex; gap: 12px; padding: 16px; border-radius: 12px; background: #f6f6f8"><svg aria-hidden="true" fill="none" height="20" stroke="#5c5c66" stroke-linecap="round" stroke-width="2" style="flex: none; margin-top: 2px" viewbox="0 0 24 24" width="20"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M12 11v5"></path></svg><span style="color: #5c5c66"><b style="font-weight: 700; color: #1a1a1f">저작권 안내</b> 공식 YouTube 플레이어로 보여 주고 채널 링크를 붙입니다. 영상 파일을 내려받아 다시 올리지 않습니다.</span></div>
+</div>
+<div class="card" style="padding: 20px 24px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2" style="font-size: 16px; line-height: 26px">직접 올리기 (온맘 자체 영상)</h2><span class="m">다른 탭에서 엽니다</span></div>
+<div style="display: flex; align-items: center; gap: 16px; padding: 16px; border: 2px dashed #b4b4be; border-radius: 12px; background: #f6f6f8"><svg aria-hidden="true" fill="none" height="24" stroke="#5c5c66" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><span style="flex: 1"><b style="font-weight: 600">온맘이 직접 만든 영상 파일을 끌어다 놓으세요</b><span class="m" style="display: block">MP4, 파일당 [내용 필요]GB까지 · 온맘 플레이어로 재생합니다</span></span><button class="btn" data-sample-control="1">파일 선택</button></div>
+</div>
+</div>
+<aside style="display: flex; flex-direction: column; gap: 16px">
+<div class="card">
+<h2 class="h2" style="font-size: 16px; line-height: 26px">메인 보고듣기 섹션 미리보기</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="position: relative"><div class="slot" style="width: 100%; aspect-ratio: 16 / 9">썸네일</div><span style="position: absolute; right: 8px; bottom: 8px; padding: 0 6px; border-radius: 4px; background: #1a1a1f; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700">42:15</span></div>
+<span style="display: flex; gap: 8px; align-items: center"><span class="m" style="font-weight: 700; color: #c20a54">찬양</span><span class="m">[채널명]</span></span>
+<b style="font-size: 16px; line-height: 26px; font-weight: 700">성탄 칸타타 실황 · 기쁜 소식</b>
+</div>
+</div>
+<div class="card">
+<h2 class="h2" style="font-size: 16px; line-height: 26px">상세 페이지 미리보기</h2>
+<div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #1f1a2e; display: flex; align-items: center; justify-content: center"><span class="play"><svg aria-hidden="true" fill="#1a1a1f" height="22" viewbox="0 0 24 24" width="22"><path d="M8 5v14l11-7z"></path></svg></span><span style="position: absolute; left: 12px; bottom: 8px; font-size: 13px; line-height: 20px; font-weight: 700; color: #ffffff">YouTube</span></div>
+<b style="font-size: 18px; line-height: 28px; font-weight: 700">성탄 칸타타 실황 · 기쁜 소식</b>
+<p style="margin: 0; color: #5c5c66">[샘플] 성탄을 앞두고 [교회명] 성가대가 준비한 칸타타 실황입니다.</p>
+<span class="m">[채널명] · 길이 <b style="font-weight: 700; color: #1a1a1f">42:15</b> · 업로드 <b style="font-weight: 700; color: #1a1a1f">2026.12.20</b></span>
+<span style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><a class="btn" data-sample-control="1" href="#">YouTube에서 보기</a><a class="btn" data-sample-control="1" href="#">채널 바로가기</a></span>
+</div>
+<div class="card" style="padding: 16px 24px">
+<span style="display: flex; justify-content: space-between; align-items: center"><span class="lb">상태</span><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: #f6f6f8; color: #5c5c66; font-size: 13px; line-height: 20px; font-weight: 600">초안</span></span>
+<span style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px"><button class="btn" data-sample-control="1">임시 저장</button><button class="btn pri" data-sample-control="1">검수 요청</button></span>
+</div>
+</aside>
+</section>
+</details></main>
+</div>
+</div><div class="local-compact"><main class="mobile-cms"><h1>보고듣기 등록</h1><p>승인 전달서 기준 PC 전용 화면입니다.</p><a href="dashboard.html">모바일 대시보드</a><a href="review.html">모바일 검수·승인</a><a href="../index.html">포털로 돌아가기</a></main></div><dialog id="local-dialog"><h2>로컬 검수</h2><p></p><button type="button">닫기</button></dialog></body></html>

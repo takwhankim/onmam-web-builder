@@ -1,0 +1,370 @@
+{
+  "name": "온맘닷컴",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "light",
+        "name": "Light"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "brand",
+        "value": "#e40e64",
+        "usage": "온맘 핑크. 공식 로고 색(2026-12-22 통일). 상단 메뉴 바, 주요 버튼(Primary), 순위 1~3위 배지, 링크 강조. 흰 글자(on-brand)와 4.62:1."
+      },
+      {
+        "name": "brand-strong",
+        "value": "#c20a54",
+        "usage": "버튼 누름(pressed)·마우스 올림(hover) 상태, brand-soft 위의 핑크 글자. 흰 바탕 6.06:1, brand-soft 바탕 5.33:1."
+      },
+      {
+        "name": "brand-soft",
+        "value": "#fdecf3",
+        "usage": "연한 핑크 바탕. 배지, 선택된 탭, 섹션 강조 띠. 이 위의 핑크 글자는 brand-strong."
+      },
+      {
+        "name": "on-brand",
+        "value": "#ffffff",
+        "usage": "brand, brand-strong, deep 위의 글자와 아이콘."
+      },
+      {
+        "name": "ink",
+        "value": "#1a1a1f",
+        "usage": "본문·제목 기본 글자색. surface와 surface-alt 위 16:1 이상."
+      },
+      {
+        "name": "ink-muted",
+        "value": "#5c5c66",
+        "usage": "보조 글자(요약문, 메타 정보). surface 위 6.61:1."
+      },
+      {
+        "name": "ink-subtle",
+        "value": "#6e6e78",
+        "usage": "가장 약한 글자(날짜, 캡션). surface 5.04:1, surface-alt 4.67:1. 이보다 연한 회색 글자는 쓰지 않음."
+      },
+      {
+        "name": "surface",
+        "value": "#ffffff",
+        "usage": "페이지와 카드의 기본 바탕."
+      },
+      {
+        "name": "surface-alt",
+        "value": "#f6f6f8",
+        "usage": "섹션 구분 바탕, 카드 머리, 입력칸 바탕."
+      },
+      {
+        "name": "line",
+        "value": "#e6e6ea",
+        "usage": "카드 테두리, 목록 구분선, 4~10위 순위 배지 바탕."
+      },
+      {
+        "name": "deep",
+        "value": "#1f1a2e",
+        "usage": "어두운 면(푸터, 강조 배너). 위의 글자는 on-brand, 보조 글자는 deep-muted."
+      },
+      {
+        "name": "deep-muted",
+        "value": "#b4b4be",
+        "usage": "deep 위의 보조 글자. 8.2:1."
+      },
+      {
+        "name": "warning",
+        "value": "#9a5200",
+        "usage": "경고·주의 상태. '일정 변경' 표시의 글자·테두리, '취소' 표시의 바탕. 흰 바탕 5.86:1, warning-soft 바탕 5.34:1. 브랜드 핑크와 섞어 쓰지 않음."
+      },
+      {
+        "name": "warning-soft",
+        "value": "#fff3dc",
+        "usage": "경고 상태의 연한 바탕. '일정 변경' 배지 바탕, 주의 안내 띠. 위의 글자는 warning."
+      },
+      {
+        "name": "on-warning",
+        "value": "#ffffff",
+        "usage": "warning 바탕 위의 글자('취소' 배지)."
+      },
+      {
+        "name": "focus",
+        "value": "#c20a54",
+        "usage": "키보드 포커스 링. 2px 바깥 간격 뒤 2px 실선."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [
+      {
+        "family": "Pretendard",
+        "file": "fonts/Pretendard-Regular.woff2",
+        "weight": "400"
+      },
+      {
+        "family": "Pretendard",
+        "file": "fonts/Pretendard-Medium.woff2",
+        "weight": "500"
+      },
+      {
+        "family": "Pretendard",
+        "file": "fonts/Pretendard-SemiBold.woff2",
+        "weight": "600"
+      },
+      {
+        "family": "Pretendard",
+        "file": "fonts/Pretendard-Bold.woff2",
+        "weight": "700"
+      },
+      {
+        "family": "Pretendard",
+        "file": "fonts/Pretendard-ExtraBold.woff2",
+        "weight": "800"
+      }
+    ],
+    "families": {
+      "sans": "Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+    },
+    "groups": [
+      {
+        "name": "Heading",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "display",
+            "fontSize": "48px",
+            "lineHeight": "60px",
+            "fontWeight": 800,
+            "letterSpacing": "-0.02em",
+            "sample": "교회 홈페이지, 1분이면 충분합니다",
+            "usage": "PC 메인 배너 제목 1개. 모바일에서는 h2(28px)로 내림."
+          },
+          {
+            "name": "h1",
+            "fontSize": "36px",
+            "lineHeight": "48px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.02em",
+            "sample": "또 하나의 땅끝",
+            "usage": "PC 큰 제목. 모바일에서는 h3(22px)."
+          },
+          {
+            "name": "h2",
+            "fontSize": "28px",
+            "lineHeight": "38px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.01em",
+            "sample": "기독교 뉴스",
+            "usage": "PC 섹션 제목, 모바일 배너 제목."
+          },
+          {
+            "name": "h3",
+            "fontSize": "22px",
+            "lineHeight": "32px",
+            "fontWeight": 700,
+            "sample": "홈피순위",
+            "usage": "카드 제목, 모바일 섹션 제목."
+          },
+          {
+            "name": "title",
+            "fontSize": "18px",
+            "lineHeight": "28px",
+            "fontWeight": 600,
+            "sample": "'진짜 성도' 키우는 작은 교회 목회자 격려",
+            "usage": "목록 첫 기사 제목, 카드 안 소제목."
+          }
+        ]
+      },
+      {
+        "name": "Body",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "body-lg",
+            "fontSize": "16px",
+            "lineHeight": "26px",
+            "fontWeight": 400,
+            "sample": "홈페이지와 모바일웹을 한 번에 만듭니다.",
+            "usage": "배너 설명, 모바일 본문 기본."
+          },
+          {
+            "name": "body",
+            "fontSize": "15px",
+            "lineHeight": "24px",
+            "fontWeight": 400,
+            "sample": "쇠락하던 유럽 기독교, 회복의 조짐 보인다",
+            "usage": "PC 본문 기본, 뉴스 목록."
+          },
+          {
+            "name": "body-strong",
+            "fontSize": "15px",
+            "lineHeight": "24px",
+            "fontWeight": 600,
+            "sample": "전체보기",
+            "usage": "메뉴, 버튼 글자, 목록 강조."
+          },
+          {
+            "name": "caption",
+            "fontSize": "13px",
+            "lineHeight": "20px",
+            "fontWeight": 500,
+            "sample": "평일 9:00~18:00",
+            "usage": "날짜, 출처, 회사 정보. 이 크기보다 작은 글자는 쓰지 않음."
+          }
+        ]
+      },
+      {
+        "name": "Number",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "num-xl",
+            "fontSize": "48px",
+            "lineHeight": "56px",
+            "fontWeight": 800,
+            "letterSpacing": "-0.02em",
+            "sample": "1.1만",
+            "usage": "대표 수치. 숫자는 항상 700 이상."
+          },
+          {
+            "name": "num-lg",
+            "fontSize": "28px",
+            "lineHeight": "36px",
+            "fontWeight": 800,
+            "sample": "[내용 필요]",
+            "usage": "고객센터 전화번호, 모바일 대표 수치."
+          },
+          {
+            "name": "num-md",
+            "fontSize": "18px",
+            "lineHeight": "28px",
+            "fontWeight": 700,
+            "sample": "10",
+            "usage": "순위 번호, 카운트."
+          },
+          {
+            "name": "num-sm",
+            "fontSize": "13px",
+            "lineHeight": "20px",
+            "fontWeight": 700,
+            "sample": "2026.12.18",
+            "usage": "날짜·배지 안 숫자."
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "아이콘과 글자 사이."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "배지 안쪽, 촘촘한 목록 간격."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "목록 행 위아래, 버튼 사이."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "모바일 좌우 여백, 카드 안쪽(모바일)."
+      },
+      {
+        "name": "space-5",
+        "value": "24px",
+        "usage": "카드 안쪽(PC), 카드 사이 간격."
+      },
+      {
+        "name": "space-6",
+        "value": "32px",
+        "usage": "섹션 제목과 내용 사이(PC)."
+      },
+      {
+        "name": "space-7",
+        "value": "48px",
+        "usage": "모바일 섹션 사이."
+      },
+      {
+        "name": "space-8",
+        "value": "80px",
+        "usage": "PC 섹션 사이."
+      }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {
+        "name": "radius-sm",
+        "value": "4px",
+        "usage": "순위 배지, 작은 태그."
+      },
+      {
+        "name": "radius-md",
+        "value": "8px",
+        "usage": "버튼, 입력칸, 썸네일."
+      },
+      {
+        "name": "radius-lg",
+        "value": "16px",
+        "usage": "카드, 배너, CTA 띠."
+      },
+      {
+        "name": "radius-pill",
+        "value": "999px",
+        "usage": "알약 모양 태그, 카테고리 칩."
+      }
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgba(26,26,31,0.06), 0 4px 16px rgba(26,26,31,0.06)",
+        "usage": "떠 있는 카드(배너 위 카드, 고정 헤더). 일반 카드는 테두리(line)만."
+      }
+    ]
+  },
+  "layout": {
+    "tokens": [
+      {
+        "name": "container-pc",
+        "value": "1200px",
+        "usage": "PC 콘텐츠 최대 폭. 좌우 여백 auto."
+      },
+      {
+        "name": "grid-gutter",
+        "value": "24px",
+        "usage": "PC 12단 그리드 단 사이."
+      },
+      {
+        "name": "bp-tablet",
+        "value": "1024px",
+        "usage": "이 폭 미만에서 2단 → 1단, 메뉴는 햄버거."
+      },
+      {
+        "name": "bp-mobile",
+        "value": "640px",
+        "usage": "이 폭 미만은 모바일 글자 단계 적용."
+      },
+      {
+        "name": "header-pc",
+        "value": "72px",
+        "usage": "PC 헤더 높이(로고 줄)."
+      },
+      {
+        "name": "header-mobile",
+        "value": "56px",
+        "usage": "모바일 헤더 높이."
+      },
+      {
+        "name": "touch-min",
+        "value": "44px",
+        "usage": "모바일 터치 영역 최소 높이."
+      }
+    ]
+  }
+}

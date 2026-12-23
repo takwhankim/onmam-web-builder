@@ -1,0 +1,29 @@
+'use strict';
+window.renderCampusDetail=(item,feed,ads)=>{
+const E=(t,x,c)=>{let n=document.createElement(t);if(x!==undefined)n.textContent=x;if(c)n.className=c;return n},A=(t,h,c)=>{let a=E('a',t,c);a.href=h;return a},B=t=>{let b=E('button',t,'detail-action');b.type='button';return b};
+const f=item.fields||{},get=k=>f[k]||'[내용 필요]',fmt=x=>x?Math.floor(Number(x)/60)+'시간 '+Number(x)%60+'분 (합성)':'[내용 필요] 시간',others=feed.filter(r=>r.category==='campus'&&r.id!==item.id);
+const ad=i=>{let n=E('div',undefined,'dynamic-ad');n.dataset.adSlot=String(i);n.append(E('span','광고'),E('b',ads.find(x=>x.slot===i)?.title||'[내용 필요] 광고 자리'));return n};
+function saveInterest(){try{localStorage.setItem('onmam-campus-fixture:'+item.id,'1');return true}catch(e){return false}}
+function hasInterest(){try{return localStorage.getItem('onmam-campus-fixture:'+item.id)==='1'}catch(e){return false}}
+for(let main of document.querySelectorAll('.local-wide main,.local-compact main')){
+ if(main.closest('.local-compact')){
+  const before=main.previousElementSibling,after=main.nextElementSibling;
+  if(before?.classList.contains('slot'))before.remove();
+  if(after?.textContent.includes('수강 문의')&&after?.style.position==='sticky')after.remove();
+ }
+ main.replaceChildren();main.classList.add('dynamic-detail','campus-detail-live');main.append(E('p','로컬 직원 편집 · 합성 강의. 실제 영상, 수강 신청, 문의 접수, 결제·수료증 연결 없음.','local-detail-note'));
+ let crumb=E('nav',undefined,'dynamic-breadcrumb');crumb.append(A('온맘캠퍼스','../campus.html'),E('span','› '+get('campus_topic')));main.append(crumb);
+ let head=E('section',undefined,'campus-detail-head'),pic=E('div','[내용 필요] 강좌 표지 이미지 16:9','dynamic-media');pic.setAttribute('role','img');pic.setAttribute('aria-label',get('image_alt'));let summary=E('article',undefined,'campus-detail-summary');summary.dataset.itemId=item.id;summary.append(E('span',get('campus_topic')+' · 온맘캠퍼스 직접 제작 · 합성','dynamic-tag'),E('h1',item.title),E('p',item.summary,'dynamic-sub'),E('p',get('image_caption'),'campus-meta'));
+ let facts=E('dl',undefined,'campus-facts');for(let[t,v]of [['강사',get('campus_instructor')+' · '+get('campus_affiliation')],['대상',get('campus_target')],['난이도',get('campus_difficulty')],['구성',get('campus_format')],['차시',f.campus_sessions?f.campus_sessions+'강 (합성)':'[내용 필요]'],['강의 시간',fmt(f.campus_minutes)]])facts.append(E('dt',t),E('dd',v));summary.append(facts);
+ let acts=E('div',undefined,'dynamic-actions'),interest=B(hasInterest()?'관심 등록됨 · 로컬':'관심 등록'),inquiry=B('수강 문의 안내'),status=E('p',hasInterest()?'이 브라우저에 관심 상태만 저장했습니다.':'관심 등록은 로컬 상태만 저장합니다.','campus-interest-status');status.setAttribute('role','status');status.dataset.interestStatus='1';interest.onclick=e=>{e.stopPropagation();let ok=saveInterest();document.querySelectorAll('[data-interest-status]').forEach(n=>n.textContent=ok?'이 브라우저에 관심 상태만 저장했습니다. 실제 알림·수강 등록 없음.':'로컬 저장 실패');document.querySelectorAll('[data-interest-button]').forEach(n=>n.textContent=ok?'관심 등록됨 · 로컬':'관심 등록')};interest.dataset.interestButton='1';inquiry.onclick=e=>{e.stopPropagation();document.querySelectorAll('[data-interest-status]').forEach(n=>n.textContent='수강 문의 안내 · 실제 문의는 접수되지 않았습니다.')};acts.append(interest,inquiry);summary.append(acts,status);head.append(pic,summary);main.append(head);
+ let grid=E('section',undefined,'dynamic-grid'),article=E('article',undefined,'dynamic-article');let tablist=E('div',undefined,'campus-tabs');tablist.setAttribute('role','tablist');tablist.setAttribute('aria-label','강의 상세');let panels=E('div',undefined,'campus-panels'),tabs=[],ps=[],prefix=main.closest('.local-wide')?'wide':'compact';
+ for(let [i,t] of ['강좌 소개','커리큘럼','강사 소개','자료'].entries()){let tab=B(t);tab.id=prefix+'-campus-tab-'+i;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',prefix+'-campus-panel-'+i);let panel=E('section',undefined,'campus-panel');panel.id=prefix+'-campus-panel-'+i;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;tablist.append(tab);panels.append(panel);tabs.push(tab);ps.push(panel);tab.onclick=e=>{e.stopPropagation();select(i)};tab.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let q=e.key==='Home'?0:e.key==='End'?3:(i+(e.key==='ArrowRight'?1:3))%4;select(q);tabs[q].focus()}}
+ function select(i){tabs.forEach((t,k)=>{t.setAttribute('aria-selected',String(k===i));t.tabIndex=k===i?0:-1;ps[k].hidden=k!==i});}select(0);
+ ps[0].append(E('h2','강좌 소개'),E('p',item.body||'[내용 필요] 강의 소개','dynamic-body'),E('h2','첫 강의 미리보기'),E('p',get('campus_first_lesson')),E('div','[내용 필요] 온맘 플레이어 자리 · 실제 영상 미연결','dynamic-media'),E('p','영상 주소 자리: '+get('youtube_url')+' · 실제 재생/외부 이동 없음.','dynamic-rights'));
+ ps[1].append(E('h2','커리큘럼'),E('p',(f.campus_sessions?f.campus_sessions+'강 (합성)':'[내용 필요] 차시')+' · '+fmt(f.campus_minutes)));let list=E('ol',undefined,'campus-curriculum');for(let t of (f.campus_curriculum||'[내용 필요]').split(/\n+/))list.append(E('li',t));ps[1].append(list);
+ let bio=E('div',undefined,'campus-bio');bio.append(E('div','[내용 필요] 강사 사진','campus-bio-image'),E('p',get('campus_instructor')+' · '+get('campus_affiliation')+'\n'+get('campus_bio')));ps[2].append(E('h2','강사 소개'),bio);
+ ps[3].append(E('h2','자료'),E('p','자료 명세 합성 자리 · 파일 제공 및 다운로드 미연결.','dynamic-rights'));for(let t of (f.campus_docs||'[내용 필요]').split(/\n+/)){let r=E('div',undefined,'campus-doc');r.append(E('b',t),E('span','파일 [내용 필요]'));ps[3].append(r)}
+ article.append(tablist,panels,A('온맘캠퍼스 목록으로','../campus.html','detail-action'));let aside=E('aside',undefined,'dynamic-aside');aside.append(ad(2),E('h2','다른 강좌'));others.slice(0,4).forEach(r=>aside.append(A(r.title,'campus.html?id='+r.id)));if(!others.length)aside.append(E('p','다른 강좌 없음','dynamic-rights'));grid.append(article,aside);main.append(grid,ad(1));
+}
+fetch('/api/public/news-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id})}).catch(()=>{});
+};

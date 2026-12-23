@@ -1,0 +1,24 @@
+'use strict';
+window.renderKoheletDetail=(item,feed,ads)=>{
+const E=(t,x,c)=>{let n=document.createElement(t);if(x!==undefined)n.textContent=x;if(c)n.className=c;return n},A=(t,h,c)=>{let a=E('a',t,c);a.href=h;return a},B=t=>{let b=E('button',t,'detail-action');b.type='button';return b};
+const f=item.fields||{},get=k=>f[k]||'[내용 필요]',book=f.theme==='북리뷰',href=r=>(r.fields?.theme==='북리뷰'?'book':'kohelet')+'.html?id='+r.id;
+const other=feed.filter(r=>r.category==='kohelet'&&r.id!==item.id),same=other.filter(r=>r.fields?.theme===f.theme),sameAuthor=other.filter(r=>r.fields?.author===f.author&&f.author),popular=[...other].sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,5),format=t=>t?new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeZone:'Asia/Seoul'}).format(new Date(t)):'[내용 필요]';
+const ad=i=>{let n=E('div',undefined,'dynamic-ad');n.dataset.adSlot=String(i);n.append(E('span','광고'),E('b',ads.find(x=>x.slot===i)?.title||'[내용 필요] 광고 자리'));return n};
+for(let main of document.querySelectorAll('.local-wide main,.local-compact main')){
+ main.replaceChildren();main.classList.add('dynamic-detail','kh-detail-live');main.append(E('p','로컬 직원 편집 · 합성 검수 글. 실제 원고·책·성경 인용 권리 및 필자 정보 미확인.','local-detail-note'));
+ let crumb=E('nav',undefined,'dynamic-breadcrumb');crumb.append(A('코헬렛','../kohelet.html'),E('span','› '+get('theme')));main.append(crumb);
+ let grid=E('section',undefined,'dynamic-grid'),article=E('article',undefined,'dynamic-article');article.dataset.itemId=item.id;article.append(E('span',get('theme')+' · 온맘 필진','dynamic-tag'),E('h1',item.title),E('p',f.subtitle&&f.subtitle!=='[내용 필요]'?f.subtitle:item.summary,'dynamic-sub'));
+ let meta=E('div',undefined,'kh-byline');meta.append(E('span',get('author')+' · 게시 '+format(item.created)+' · 수정 '+format(item.updated)),B('글자 크기'),B('링크 복사'));article.append(meta);
+ if(book){let box=E('div',undefined,'kh-book-info'),cover=E('div','[내용 필요] 책 표지 2:3','kh-book-cover-detail');cover.setAttribute('role','img');cover.setAttribute('aria-label','책 표지 자리');let dl=E('dl',undefined,'kh-book-dl');for(let[k,t]of [['book_title','책 제목'],['book_author','저자'],['publisher','출판사'],['book_year','출간연도'],['isbn','ISBN']])dl.append(E('dt',t),E('dd',get(k)));box.append(cover,dl);article.append(box)}
+ else{let fig=E('figure',undefined,'kh-figure'),img=E('div','[내용 필요] 대표 이미지','dynamic-media');img.setAttribute('role','img');img.setAttribute('aria-label',get('image_alt'));fig.append(img,E('figcaption',get('image_caption')+' · 출처 '+get('image_source')));article.append(fig)}
+ article.append(E('h2',book?'북리뷰 본문':'본문'));for(let p of (item.body||'[내용 필요] 본문').split(/\n+/))article.append(E('p',p,'dynamic-body'));
+ let quote=E('section',undefined,'kh-quote');quote.append(E('h2','인용 출처 확인 자리'),E('p','성경 구절: '+get('bible_reference')),E('p','번역본: '+get('bible_translation')+' · 출처/권리: '+get('bible_attribution')),E('p','실제 성경 구절은 생성하거나 표시하지 않았습니다.'));if(book)quote.append(E('p','책 인용 출처·쪽수: '+get('book_quote_attribution')+' · 본문 인용문 없음'));article.append(quote);
+ if(f.image_caption_body&&f.image_caption_body!=='[내용 필요]'){let fig=E('figure',undefined,'kh-figure');fig.append(E('div','[내용 필요] 본문 이미지 자리','dynamic-media'),E('figcaption',get('image_caption_body')));article.append(fig)}
+ let themes=E('nav',undefined,'kh-detail-themes');for(let t of ['이슈','신학','문화','에세이','북리뷰'])themes.append(A(t,'../kohelet.html?theme='+encodeURIComponent(t),'detail-action'));article.append(themes);
+ let by=E('section',undefined,'kh-author');by.append(E('h2','글쓴이 '+get('author')),E('p',get('author_bio')),E('h3','필자의 다른 글'));for(let r of sameAuthor.slice(0,4))by.append(A(r.title,href(r),'detail-action'));if(!sameAuthor.length)by.append(E('p','다른 글 없음'));article.append(by,E('p','댓글 [내용 필요: 운영 정책] · 댓글 접수 기능은 열지 않았습니다.','dynamic-rights'));
+ let nav=E('nav',undefined,'kh-detail-themes'),all=feed.filter(r=>r.category==='kohelet'),ix=all.findIndex(r=>r.id===item.id);for(let[t,r]of [['이전 글',all[ix-1]],['다음 글',all[ix+1]]])nav.append(r?A(t+' · '+r.title,href(r),'detail-action'):E('span',t+' 없음'));article.append(nav,A('코헬렛 목록으로','../kohelet.html','detail-action'));
+ let aside=E('aside',undefined,'dynamic-aside');aside.append(ad(2),E('h2','인기 코헬렛 · 로컬 조회수'));for(let r of popular)aside.append(A(r.title,href(r)));if(!popular.length)aside.append(E('p','관련 글 없음','dynamic-rights'));grid.append(article,aside);main.append(grid);
+ let related=E('section',undefined,'kh-related');related.append(E('h2',book?'다른 북리뷰':'이 테마의 다른 글'));for(let r of same.slice(0,4)){let l=A('',href(r),'kh-related-row');l.append(E('b',r.title),E('p',r.summary));related.append(l)}if(!same.length)related.append(E('p','같은 테마의 다른 글 없음'));main.append(related,ad(1));
+}
+fetch('/api/public/news-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id})}).catch(()=>{});
+};

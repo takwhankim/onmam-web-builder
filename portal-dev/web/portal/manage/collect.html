@@ -1,0 +1,160 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;font-src 'self';connect-src 'self';form-action 'none';base-uri 'none';"><title>자동 수집 설정 · 온맘닷컴 로컬 검수</title><link rel="stylesheet" href="../assets/local-fonts.css"><link rel="stylesheet" href="../assets/detail-admin.css"><style>@media(min-width:1024px){
+body{margin:0}
+a{color:#1a1a1f;text-decoration:none}
+.card{background:#ffffff;border:1px solid #e6e6ea;border-radius:16px;padding:24px;box-sizing:border-box}
+.h2{margin:0;font-size:22px;line-height:32px;font-weight:700}
+.m{font-size:13px;line-height:20px;font-weight:500;color:#6e6e78}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 16px;border-radius:8px;border:1px solid #e6e6ea;background:#ffffff;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.pri{background:#e40e64;border-color:#e40e64;color:#ffffff}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.pub{background:#e6f4ec;color:#1f7a45}
+.dr{background:#f6f6f8;color:#5c5c66}
+.rv{background:#fdecf3;color:#c20a54}
+.ai{display:inline-block;padding:0 6px;border-radius:4px;background:#1f1a2e;color:#ffffff;font-size:13px;line-height:20px;font-weight:700}
+.fl{display:flex;flex-direction:column;gap:4px}
+.lb{font-size:13px;line-height:20px;font-weight:600;color:#5c5c66}
+.sel{height:44px;padding:0 12px;border:1px solid #e6e6ea;border-radius:8px;background:#ffffff;font:inherit;font-size:15px;color:#1a1a1f;box-sizing:border-box}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:#f6f6f8;gap:4px}
+.seg button{height:40px;padding:0 16px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:#5c5c66;cursor:pointer}
+.sw{width:44px;height:26px;border-radius:999px;display:inline-flex;align-items:center;padding:3px;box-sizing:border-box;border:0;flex:none;background:#b4b4be;justify-content:flex-start}
+.sw[aria-checked="true"]{background:#1f7a45;justify-content:flex-end}
+.sw span{width:20px;height:20px;border-radius:999px;background:#ffffff}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px;line-height:24px}
+.t th{text-align:left;padding:12px;font-size:13px;line-height:20px;font-weight:700;color:#5c5c66;background:#f6f6f8;border-bottom:1px solid #e6e6ea}
+.t td{padding:10px 12px;border-bottom:1px solid #e6e6ea;vertical-align:middle}
+.cb{display:flex;align-items:center;gap:8px;min-height:44px}
+.wr{background:#fff3dc;color:#9a5200}
+.sg{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid #c20a54;background:#ffffff;color:#c20a54;font-size:13px;line-height:20px;font-weight:700}
+.ck{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:12px;background:#f6f6f8}
+
+
+body{margin:0}
+}
+@media(max-width:1023px){
+body{margin:0}
+a{color:#1a1a1f;text-decoration:none}
+.card{background:#ffffff;border:1px solid #e6e6ea;border-radius:16px;padding:24px;box-sizing:border-box}
+.h2{margin:0;font-size:22px;line-height:32px;font-weight:700}
+.m{font-size:13px;line-height:20px;font-weight:500;color:#6e6e78}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 16px;border-radius:8px;border:1px solid #e6e6ea;background:#ffffff;font:inherit;font-size:15px;font-weight:600;color:#1a1a1f;box-sizing:border-box;cursor:pointer;white-space:nowrap}
+.pri{background:#e40e64;border-color:#e40e64;color:#ffffff}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap}
+.pub{background:#e6f4ec;color:#1f7a45}
+.dr{background:#f6f6f8;color:#5c5c66}
+.rv{background:#fdecf3;color:#c20a54}
+.ai{display:inline-block;padding:0 6px;border-radius:4px;background:#1f1a2e;color:#ffffff;font-size:13px;line-height:20px;font-weight:700}
+.fl{display:flex;flex-direction:column;gap:4px}
+.lb{font-size:13px;line-height:20px;font-weight:600;color:#5c5c66}
+.sel{height:44px;padding:0 12px;border:1px solid #e6e6ea;border-radius:8px;background:#ffffff;font:inherit;font-size:15px;color:#1a1a1f;box-sizing:border-box}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:#f6f6f8;gap:4px}
+.seg button{height:40px;padding:0 16px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:#5c5c66;cursor:pointer}
+.sw{width:44px;height:26px;border-radius:999px;display:inline-flex;align-items:center;padding:3px;box-sizing:border-box;border:0;flex:none;background:#b4b4be;justify-content:flex-start}
+.sw[aria-checked="true"]{background:#1f7a45;justify-content:flex-end}
+.sw span{width:20px;height:20px;border-radius:999px;background:#ffffff}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px;line-height:24px}
+.t th{text-align:left;padding:12px;font-size:13px;line-height:20px;font-weight:700;color:#5c5c66;background:#f6f6f8;border-bottom:1px solid #e6e6ea}
+.t td{padding:10px 12px;border-bottom:1px solid #e6e6ea;vertical-align:middle}
+.cb{display:flex;align-items:center;gap:8px;min-height:44px}
+.wr{background:#fff3dc;color:#9a5200}
+.sg{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid #c20a54;background:#ffffff;color:#c20a54;font-size:13px;line-height:20px;font-weight:700}
+.ck{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:12px;background:#f6f6f8}
+
+
+body{margin:0}
+}</style><script src="../assets/admin.js" defer></script></head><body data-kind="P" data-page="collect"><div class="local-wide">
+<div style="display: flex; min-height: 2440px; background: #f6f6f8; font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; color: #1a1a1f; font-size: 15px; line-height: 24px">
+<div style="flex: none; align-self: stretch; background: #1f1a2e">
+<nav aria-label="관리 메뉴" style="font-family: Pretendard, 'Apple SD Gothic Neo', sans-serif; width: 240px; min-height: 1000px; height: 100%; box-sizing: border-box; background: #1f1a2e; color: #b4b4be; padding: 24px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px 24px"><span style="font-size: 18px; line-height: 28px; font-weight: 800; color: #ffffff">온맘 포털 관리</span><span style="font-size: 13px; line-height: 20px; font-weight: 500">직원 전용 · 교회 홈피 CMS와 별개</span></div>
+<span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">관리 홈</span><a href="dashboard.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>대시보드</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">AI 자동 수집</span><a href="inbox.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>수집함</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">12</span></a><a href="collect.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;background:#ffffff;color:#1a1a1f"><span>자동 수집 설정</span></a><a href="shorts.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>크리스천 쇼츠</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">콘텐츠</span><a href="list.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>콘텐츠 목록</span></a><a href="edit.html?category=kohelet" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>코헬렛 글쓰기</span></a><a href="edit.html?category=campus" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>온맘캠퍼스 글쓰기</span></a><a href="video.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>보고듣기 등록</span></a><a href="review.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>검수·승인</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">7</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">노출</span><a href="main.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>메인 화면 관리</span></a><a href="headline.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>헤드라인·슬라이드</span></a><a href="ads.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>배너·광고 자리</span></a><span style="padding: 16px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 700; color: #b4b4be">수익·운영</span><a href="promo.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>유료 행사 홍보</span><span style="min-width: 24px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #e40e64; color: #ffffff; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center">3</span></a><a href="category.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>분류·테마</span></a><a href="stats.html" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff"><span>통계</span></a>
+<span style="margin-top: auto; padding: 24px 12px 0; font-size: 13px; line-height: 20px; font-weight: 500">[직원 이름] · 편집자</span>
+</nav>
+</div>
+<main style="flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px"><h1 class="local-admin-title">자동 수집 설정</h1><section class="local-live" data-live-panel="collect"><h2>로컬 기능 검수 · 합성 데이터</h2></section><details class="approved-reference"><summary>승인 시안 원본 펼치기 · 샘플·미연결</summary>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div class="fl"><h1 style="margin: 0; font-size: 28px; line-height: 38px; font-weight: 700">자동 수집 설정</h1><span class="m">분야마다 AI 담당, 출처, 자동 점검, 발행 방식을 정합니다. 직원이 적어 거의 자동으로 돌아가도록 설정합니다.</span></div>
+<button class="btn pri" data-sample-control="1">변경 사항 저장</button>
+</div>
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: #ffffff; border: 1px solid #e6e6ea"><span class="chip rv" style="flex: none">대표님 결정 2026.12.23</span><span class="fl" style="gap: 4px"><span>뉴스·구인구직·행사알림은 <b style="font-weight: 700">자동 점검 후 걸린 것만 사람 확인</b>, 교회매매는 <b style="font-weight: 700">모두 사람 확인 후 발행</b>으로 정했습니다.</span><span class="m" style="color: #5c5c66">운영해 보면서 분야마다 언제든 바꿀 수 있습니다. 바꾼 기록은 변경 이력에 남습니다.</span></span></div>
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><h2 class="h2">자동 점검 항목</h2><span class="m">모든 자동 분야에 함께 적용 · 걸린 글은 검수·승인 메뉴로 갑니다</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div class="ck"><span class="fl" style="gap: 2px"><b style="font-weight: 700">중복</b><span class="m" style="color: #5c5c66">같은 글이 이미 있으면 걸러 냅니다.</span></span><button aria-checked="true" aria-label="중복 점검" class="sw" data-sample-control="1" role="switch"><span></span></button></div>
+<div class="ck"><span class="fl" style="gap: 2px"><b style="font-weight: 700">비제휴 전문 여부</b><span class="m" style="color: #5c5c66">비제휴 출처는 요약 + 원문 링크만 싣습니다. 전문이 들어오면 사람 확인으로 보냅니다.</span></span><button aria-checked="true" aria-label="비제휴 전문 여부 점검" class="sw" data-sample-control="1" role="switch"><span></span></button></div>
+<div class="ck"><span class="fl" style="gap: 2px"><b style="font-weight: 700">연락처·개인정보</b><span class="m" style="color: #5c5c66">공고 담당 연락처 외의 개인정보가 보이면 사람 확인으로 보냅니다.</span></span><button aria-checked="true" aria-label="연락처·개인정보 점검" class="sw" data-sample-control="1" role="switch"><span></span></button></div>
+<div class="ck"><span class="fl" style="gap: 2px"><b style="font-weight: 700">금칙어</b><span class="m" style="color: #5c5c66">금칙어 목록에 걸리면 사람 확인으로 보냅니다.</span></span><button aria-checked="true" aria-label="금칙어 점검" class="sw" data-sample-control="1" role="switch"><span></span></button></div>
+<div class="ck"><span class="fl" style="gap: 2px"><b style="font-weight: 700">마감 지난 공고·끝난 행사 자동 숨김</b><span class="m" style="color: #5c5c66">마감일·행사일이 지나면 포털에서 자동으로 숨깁니다.</span></span><button aria-checked="true" aria-label="마감 지난 공고·끝난 행사 자동 숨김 점검" class="sw" data-sample-control="1" role="switch"><span></span></button></div>
+<div class="ck"><span class="fl" style="gap: 2px"><b style="font-weight: 700">원문 삭제 시 자동 숨김</b><span class="m" style="color: #5c5c66">원문이 지워지면 우리 글도 자동으로 숨깁니다.</span></span><button aria-checked="true" aria-label="원문 삭제 시 자동 숨김 점검" class="sw" data-sample-control="1" role="switch"><span></span></button></div>
+</div>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 class="h2">뉴스</h2><span class="m">오늘 <b style="font-weight: 700; color: #1a1a1f">24</b>건 수집 · 마지막 <b style="font-weight: 700; color: #1a1a1f">14:00</b></span></div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end">
+<label class="fl"><span class="lb">AI 담당</span><select class="sel" data-sample-control="1" disabled="" style="width: 200px"><option>AI · 칸트</option><option>AI · 잼미니</option><option>AI · 뭉치</option><option>AI · 크크</option></select></label>
+<label class="fl"><span class="lb">수집 주기</span><select class="sel" data-sample-control="1" disabled="" style="width: 200px"><option>매 1시간</option><option>매 30분</option><option>매 3시간</option><option>하루 2번</option></select></label>
+</div>
+<div class="fl" style="gap: 8px"><span class="lb">발행 방식</span>
+<div aria-label="뉴스 발행 방식" class="seg" role="radiogroup" style="align-self: flex-start"><button aria-checked="false" data-sample-control="1" role="radio">자동 발행</button><button aria-checked="true" data-sample-control="1" role="radio" style="background: #1a1a1f; color: #ffffff">자동 점검 후 걸린 것만 사람 확인</button><button aria-checked="false" data-sample-control="1" role="radio">모두 사람 확인 후 발행</button></div>
+<span class="m">자동 점검에 걸린 글만 검수·승인으로 갑니다. 나머지는 바로 발행됩니다.</span></div>
+<div class="fl" style="gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 16px; font-weight: 700">출처 목록</b><button class="btn" data-sample-control="1"><svg aria-hidden="true" fill="none" height="16" stroke="#1a1a1f" stroke-linecap="round" stroke-width="2" viewbox="0 0 24 24" width="16"><path d="M12 5v14M5 12h14"></path></svg>출처 추가</button></div>
+<table class="t" style="border: 1px solid #e6e6ea; border-radius: 12px">
+<thead><tr><th scope="col" style="width: 16%">출처 이름</th><th scope="col" style="width: 14%">주소</th><th scope="col" style="width: 10%">제휴 여부</th><th scope="col" style="width: 17%">가져오는 방식</th><th scope="col" style="width: 21%">출처 상태</th><th scope="col" style="width: 10%">사용</th><th scope="col" style="width: 12%">관리</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">[출처 사이트 A]</td><td class="m">[내용 필요]</td><td><span class="chip pub">제휴</span></td><td>전문 + 출처 표기</td><td><span class="chip pub">정상</span></td><td><button aria-checked="true" aria-label="출처 A 사용" class="sw" data-sample-control="1" role="switch"><span></span></button></td><td><a class="btn" data-sample-control="1" href="#">수정</a></td></tr>
+<tr><td style="font-weight: 600">[출처 사이트 B]</td><td class="m">[내용 필요]</td><td><span class="chip dr">비제휴</span></td><td>요약 + 원문 링크</td><td><span class="chip wr">3회 실패</span><span class="m" style="display: block">담당 AI(칸트)에 알림</span></td><td><button aria-checked="true" aria-label="출처 B 사용" class="sw" data-sample-control="1" role="switch"><span></span></button></td><td><a class="btn" data-sample-control="1" href="#">수정</a></td></tr>
+<tr><td style="font-weight: 600; border-bottom: 0">[출처 사이트 C]</td><td class="m" style="border-bottom: 0">[내용 필요]</td><td style="border-bottom: 0"><span class="chip dr">비제휴</span></td><td style="border-bottom: 0">요약 + 원문 링크</td><td style="border-bottom: 0"><span class="chip dr">사용 안 함</span></td><td style="border-bottom: 0"><button aria-checked="false" aria-label="출처 C 사용" class="sw" data-sample-control="1" role="switch"><span></span></button></td><td style="border-bottom: 0"><a class="btn" data-sample-control="1" href="#">수정</a></td></tr>
+</tbody>
+</table>
+<span class="m">비제휴 출처는 전문을 가져오지 않고 요약과 원문 링크만 싣습니다. 3번 연속 가져오지 못하면 담당 AI에 알리고 다음 주기에 다시 시도합니다.</span>
+</div>
+<div class="fl" style="gap: 12px">
+<b style="font-size: 16px; font-weight: 700">가공 규칙</b>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end">
+<label class="fl"><span class="lb">요약 길이</span><select class="sel" data-sample-control="1" disabled=""><option>3줄 (200자 안팎)</option><option>5줄 (350자 안팎)</option></select></label>
+<label class="cb"><input checked="" data-sample-control="1" disabled="" style="width: 20px; height: 20px; margin: 0" type="checkbox"/>제목 다듬기</label>
+<label class="cb"><input checked="" data-sample-control="1" disabled="" style="width: 20px; height: 20px; margin: 0" type="checkbox"/>분류 자동 지정</label>
+<label class="cb"><input checked="" data-sample-control="1" disabled="" style="width: 20px; height: 20px; margin: 0" type="checkbox"/>원문 링크 붙이기</label>
+</div>
+</div>
+</section>
+<section class="card" style="display: flex; align-items: flex-start; gap: 24px; flex-wrap: wrap">
+<div class="fl" style="width: 180px"><h2 class="h2">사역자 구인구직</h2><span class="m">출처 <b style="font-weight: 700; color: #1a1a1f">2</b>곳 · 오늘 <b style="font-weight: 700; color: #1a1a1f">9</b>건</span></div>
+<label class="fl"><span class="lb">AI 담당</span><select class="sel" data-sample-control="1" disabled="" style="width: 160px"><option>AI · 잼미니</option></select></label>
+<label class="fl"><span class="lb">수집 주기</span><select class="sel" data-sample-control="1" disabled="" style="width: 160px"><option>매 3시간</option></select></label>
+<div class="fl" style="flex: 1; min-width: 300px"><span class="lb">발행 방식</span><select aria-label="사역자 구인구직 발행 방식" class="sel" data-sample-control="1" disabled="" style="width: 300px"><option>자동 발행</option><option selected="">자동 점검 후 걸린 것만 사람 확인</option><option>모두 사람 확인 후 발행</option></select><span class="m" style="color: #5c5c66">대표님 결정 2026.12.23</span></div>
+<button aria-expanded="false" class="btn" data-sample-control="1" style="margin-top: 24px">출처·규칙 펼치기</button>
+<span class="m" style="width: 100%">출처 상태: 정상 <b style="font-weight: 700; color: #1a1a1f">2</b>곳 · 마감 지난 공고는 자동으로 숨깁니다.</span>
+</section>
+<section class="card" style="display: flex; align-items: flex-start; gap: 24px; flex-wrap: wrap">
+<div class="fl" style="width: 180px"><h2 class="h2">교회매매</h2><span class="m">출처 <b style="font-weight: 700; color: #1a1a1f">2</b>곳 · 오늘 <b style="font-weight: 700; color: #1a1a1f">4</b>건</span></div>
+<label class="fl"><span class="lb">AI 담당</span><select class="sel" data-sample-control="1" disabled="" style="width: 160px"><option>AI · 뭉치</option></select></label>
+<label class="fl"><span class="lb">수집 주기</span><select class="sel" data-sample-control="1" disabled="" style="width: 160px"><option>하루 2번</option></select></label>
+<div class="fl" style="flex: 1; min-width: 300px"><span class="lb">발행 방식</span><select aria-label="교회매매 발행 방식" class="sel" data-sample-control="1" disabled="" style="width: 300px"><option>자동 발행</option><option>자동 점검 후 걸린 것만 사람 확인</option><option selected="">모두 사람 확인 후 발행</option></select><span class="m" style="color: #5c5c66">대표님 결정 2026.12.23 · 금전 거래라 사람이 확인합니다</span></div>
+<button aria-expanded="false" class="btn" data-sample-control="1" style="margin-top: 24px">출처·규칙 펼치기</button>
+<span class="m" style="width: 100%">출처 상태: 정상 <b style="font-weight: 700; color: #1a1a1f">2</b>곳 · 매물 정보만 옮깁니다. 온맘닷컴은 중개하지 않습니다.</span>
+</section>
+<section class="card" style="display: flex; align-items: flex-start; gap: 24px; flex-wrap: wrap">
+<div class="fl" style="width: 180px"><h2 class="h2">기독교행사알림</h2><span class="m">출처 <b style="font-weight: 700; color: #1a1a1f">3</b>곳 · 오늘 <b style="font-weight: 700; color: #1a1a1f">6</b>건</span></div>
+<label class="fl"><span class="lb">AI 담당</span><select class="sel" data-sample-control="1" disabled="" style="width: 160px"><option>AI · 크크</option></select></label>
+<label class="fl"><span class="lb">수집 주기</span><select class="sel" data-sample-control="1" disabled="" style="width: 160px"><option>매 1시간</option></select></label>
+<div class="fl" style="flex: 1; min-width: 300px"><span class="lb">발행 방식</span><select aria-label="기독교행사알림 발행 방식" class="sel" data-sample-control="1" disabled="" style="width: 300px"><option>자동 발행</option><option selected="">자동 점검 후 걸린 것만 사람 확인</option><option>모두 사람 확인 후 발행</option></select><span class="m" style="color: #5c5c66">대표님 결정 2026.12.23</span></div>
+<button aria-expanded="false" class="btn" data-sample-control="1" style="margin-top: 24px">출처·규칙 펼치기</button>
+<span class="m" style="width: 100%">출처 상태: 정상 <b style="font-weight: 700; color: #1a1a1f">2</b>곳 · <span style="color: #9a5200; font-weight: 600">3회 실패 <b style="font-weight: 700">1</b>곳 – 담당 AI(크크)에 알림</span> · 유료 홍보 신청은 유료 행사 홍보 메뉴에서 따로 관리합니다.</span>
+</section>
+<section class="card" style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
+<div class="fl" style="width: 180px"><h2 class="h2">크리스천 쇼츠</h2><span class="m">유튜브 채널 · 채널 <b style="font-weight: 700; color: #1a1a1f">6</b>곳 · 오늘 <b style="font-weight: 700; color: #1a1a1f">12</b>건</span></div>
+<div class="fl" style="flex: 1; min-width: 300px"><span><b style="font-weight: 700">등록한 채널의 쇼츠를 자동으로 가져옵니다.</b></span><span class="m" style="color: #5c5c66">채널 추가·빼기와 영상 빼기는 크리스천 쇼츠 메뉴에서 관리합니다. 영상은 유튜브 공식 플레이어로 보여 줍니다.</span></div>
+<a class="btn" data-sample-control="1" href="#">크리스천 쇼츠 메뉴로 가기</a>
+</section>
+<section class="card fl" style="gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2">직접 작성 분야</h2><span class="chip dr">자동 수집 없음</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<a data-sample-control="1" href="#" style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; background: #f6f6f8"><b style="font-weight: 700">코헬렛</b><span class="m" style="color: #5c5c66">직원이 본문과 이미지를 직접 올립니다.</span></a>
+<a data-sample-control="1" href="#" style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; background: #f6f6f8"><b style="font-weight: 700">온맘캠퍼스</b><span class="m" style="color: #5c5c66">강좌 본문·이미지·영상을 직접 올립니다.</span></a>
+<a href="video.html" style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; background: #f6f6f8"><b style="font-weight: 700">보고듣기</b><span class="m" style="color: #5c5c66">유튜브 링크 소개 위주, 자체 영상은 일부입니다.</span></a>
+</div>
+</section>
+</details></main>
+</div>
+</div><div class="local-compact"><main class="mobile-cms"><h1>자동 수집 설정</h1><p>승인 전달서 기준 PC 전용 화면입니다.</p><a href="dashboard.html">모바일 대시보드</a><a href="review.html">모바일 검수·승인</a><a href="../index.html">포털로 돌아가기</a></main></div><dialog id="local-dialog"><h2>로컬 검수</h2><p></p><button type="button">닫기</button></dialog></body></html>
