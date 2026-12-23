@@ -1,0 +1,14 @@
+// Exact prototype styling rules (source ZIP SHA-256 45c0033d9c84b836183d84d1acff85c3aa7fd0b6803b7734deb05b450dfe2112), scope adapted; not final designs.
+export const STYLES = {
+  "1": "1 · 맑은 파랑 — 밝고 단정한 대형교회 분위기",
+  "2": "2 · 간결한 중앙 — 여백이 많은 간결한 분위기",
+  "3": "3 · 깊은 남색 — 전통 있고 차분한 분위기",
+  "4": "4 · 따뜻한 모래 — 따뜻하고 부드러운 분위기",
+  "5": "5 · 청록 — 시원하고 젊은 분위기",
+  "6": "6 · 검은 미디어 — 영상 중심의 강한 분위기",
+  "7": "7 · 초록 — 자연스럽고 편안한 분위기",
+  "8": "8 · 버건디 — 품격 있고 고전적인 분위기",
+  "9": "9 · 회색 편집 — 글과 정보 중심의 분위기",
+  "10": "10 · 둥근 카드 — 친근하고 둥근 분위기"
+};
+export const prototypeCSS='.theme-site{--accent:#2563EB;--hero-bg:#2563EB;--hero-fg:#fff;--radius:12px}\n.theme-site .hero{background:var(--hero-bg);color:var(--hero-fg)}\n.theme-site .hero .area{color:var(--accent)}\n.theme-site .pin,.theme-site .map-links a{color:var(--accent)}\n.site-sec h5{color:var(--accent)}\n/* 1 맑은 파랑 */\n.theme-site.tpl-1{--accent:#2563EB;--hero-bg:#2563EB;--hero-fg:#fff}.theme-site.tpl-1 .hero .area{color:#bcd6ff}\n/* 2 간결한 중앙 */\n.theme-site.tpl-2{--accent:#2563EB;--hero-bg:#fff;--hero-fg:#111827}.theme-site.tpl-2 .hero{text-align:center;border-bottom:2px solid #2563EB;padding:64px 28px}.theme-site.tpl-2 .body{max-width:600px;margin:0 auto}.theme-site.tpl-2 .site-nav{justify-content:center}\n/* 3 깊은 남색 */\n.theme-site.tpl-3{--accent:#1e3a5f;--hero-bg:#12263f;--hero-fg:#fff}.theme-site.tpl-3 .hero .area{color:#9db8d6}.theme-site.tpl-3 .hero h4{letter-spacing:-0.02em}.theme-site.tpl-3{border-radius:4px}\n/* 4 따뜻한 모래 */\n.theme-site.tpl-4{--accent:#9a6a2f;--hero-bg:#f5ecdd;--hero-fg:#3d2c17}.theme-site.tpl-4 .site-nav{background:#fbf7ef}.theme-site.tpl-4 .site-sec{border-color:#eadfc9}\n/* 5 청록 */\n.theme-site.tpl-5{--accent:#0f766e;--hero-bg:#0f766e;--hero-fg:#fff}.theme-site.tpl-5 .hero .area{color:#99f6e4}.theme-site.tpl-5{border-radius:18px}\n/* 6 검은 미디어 */\n.theme-site.tpl-6{--accent:#111827;--hero-bg:#0a0a0a;--hero-fg:#fff}.theme-site.tpl-6 .hero{padding:72px 28px}.theme-site.tpl-6 .hero h4{font-size:44px}.theme-site.tpl-6 .hero .area{color:#d1d5db}.theme-site.tpl-6 .site-nav{background:#111827;color:#fff;border:0}\n/* 7 초록 */\n.theme-site.tpl-7{--accent:#2f7d32;--hero-bg:#eaf4ea;--hero-fg:#173d1a}.theme-site.tpl-7 .site-nav{background:#f4faf4}\n/* 8 버건디 */\n.theme-site.tpl-8{--accent:#7f1d3a;--hero-bg:#5c1228;--hero-fg:#fff}.theme-site.tpl-8 .hero .area{color:#e7b8c6}.theme-site.tpl-8{text-align:left}\n/* 9 회색 편집 */\n.theme-site.tpl-9{--accent:#374151;--hero-bg:#f3f4f6;--hero-fg:#111827}.theme-site.tpl-9 .hero{border-bottom:4px solid #111827}.theme-site.tpl-9 .site-sec h5{text-transform:none;border-left:3px solid #111827;padding-left:10px}\n/* 10 둥근 카드 */\n.theme-site.tpl-10{--accent:#2563EB;--hero-bg:#eef4ff;--hero-fg:#12306e;border-radius:24px}.theme-site.tpl-10 .site-sec{background:#f9fbff;border:1px solid #e3edff;border-radius:18px;padding:22px;margin:16px 0}.theme-site.tpl-10 .hero{border-radius:0 0 28px 28px;text-align:center}\n';

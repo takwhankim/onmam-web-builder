@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sermonFilter,sermonDateCompare,validSermonDate} from './sermon-search.mjs';
+const a={sermonDate:'2026-12-01',title:'합성 말씀',preacher:'가상 설교자',body:'합성 사랑',series:'가상 시리즈'},b={...a,sermonDate:'2025-01-01'},c={...a,sermonDate:''};
+test('date validation and missing dates always last',()=>{assert.equal(validSermonDate('2024-02-29'),true);assert.equal(validSermonDate('2026-02-29'),false);assert.ok(sermonDateCompare(a,b)<0);assert.ok(sermonDateCompare(a,b,true)>0);assert.ok(sermonDateCompare(c,b,true)>0);assert.ok(sermonDateCompare(c,b,false)>0)});
+test('combined fields and inclusive range',()=>{const f=sermonFilter({from:'2026-12-01',to:'2026-12-01',title:'말씀',preacher:'설교자',body:'사랑',series:'가상 시리즈'});assert.equal(f.match(a),true);assert.equal(f.match(b),false);assert.equal(f.match(c),false);assert.equal(sermonFilter({date:'2026-12-01'}).match(a),true)});
+test('invalid range and dates fail closed',()=>{for(const x of [{from:'2026-13-01'},{from:'2026-12-02',to:'2026-12-01'},{date:'2026-02-29'}]){const f=sermonFilter(x);assert.equal(f.invalid,true);assert.equal(f.match(a),false)}});
