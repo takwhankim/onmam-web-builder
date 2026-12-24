@@ -2,7 +2,9 @@ import {restoreRevisionGroups,revisionComparison} from './revision-compare.mjs';
 import {previewForm,devicePreviewPanel} from './role-preview.mjs';
 /* Local synthetic church design module. No payment, no remote fetch. */
 import {devices,accessModes,widgetDeviceSettings,widgetDevice} from './widget-responsive.mjs';
-import {buttonStyles,buttonAccess,buttonIcons,buttonOptions,validateButtonLink} from './button-settings.mjs';
+import {buttonStyles,buttonAccess,buttonIcons,buttonOptions,validateButtonLink,targetMenu} from './button-settings.mjs';
+import {deviceMask} from './menu-device.mjs';
+import {menuCanReadTree} from './menu.mjs';
 import {randomUUID} from 'node:crypto';
 import {popupAction,popupPage} from './popup.mjs';
 import {THEMES,themeIds,themeSelection,setThemeChoice} from './theme-presets.mjs';
@@ -71,6 +73,25 @@ function move(arr,id,dir){const i=indexFor(arr,id);const j=dir==='first'?0:dir==
 function cleanupHist(h){const cutoff=Date.now()-ms90;return h.filter(x=>Number.isFinite(Date.parse(x.createdAt))&&Date.parse(x.createdAt)>=cutoff).slice(0,100)}
 function designOK(d){
  if(!d||!Array.isArray(d.banners)||d.banners.length>6||!Array.isArray(d.sections)||d.sections.length>30||!Array.isArray(d.shortcuts)||d.shortcuts.length>5||!d.settings)throw Error('디자인 구조 확인');
+}
+export function designPreflight(site,state,d){
+ const errors=[],warnings=[],nodes=state.menus||[];
+ const checkLink=(label,x)=>{if(!x.link)return;try{validateButtonLink(site,state,safeLink(site,x.link));const n=targetMenu(site,state,x.link);if(n){if(!menuCanReadTree(nodes,n,{role:'visitor'}))warnings.push(label+' : 방문자에게 연결 메뉴가 숨겨졌거나 제한됩니다.');if(!(deviceMask(nodes,n)&2))warnings.push(label+' : 모바일 메뉴에 표시되지 않습니다.')}else if(/^https:/i.test(x.link))warnings.push(label+' : 외부 주소는 로컬 검수에서 이동하지 않습니다.')}catch(err){errors.push(label+' : '+err.message)}};
+ for(const [i,b] of d.banners.entries())for(const [j,x] of [b,b.secondButton].filter(Boolean).entries()){
+  const label='배너 '+(i+1)+' 버튼 '+(j+1);if(!!x.ctaLabel!==!!x.link)errors.push(label+' : 버튼 글자와 주소를 확인하세요.');checkLink(label,x)
+ }
+ for(const [i,x] of d.shortcuts.entries()){
+  const label='바로가기 '+(i+1);if(!String(x.label||'').trim()||!x.link)errors.push(label+' : 바로가기 이름과 주소를 채워 주세요.');checkLink(label,x)
+ }
+ for(const [i,a] of d.sections.entries()){
+  const label='홈 영역 '+(i+1),n=a.boardId&&nodes.find(x=>x.id===a.boardId&&x.kind==='board');
+  if(a.boardId&&!n)errors.push(label+' : 없는 게시판 영역을 먼저 수정하세요.');
+  if(a.visible===false)warnings.push(label+' : 숨김 상태입니다.');
+  else if(a.hideOnMobile||widgetDevice(a,'mobile')?.visible===false||n&&!(deviceMask(nodes,n)&2))warnings.push(label+' : 모바일에서 숨김 상태입니다.');
+  if(n&&!menuCanReadTree(nodes,n,{role:'visitor'}))warnings.push(label+' : 연결 게시판이 방문자에게 숨겨졌거나 제한됩니다.')
+ }
+ if(d.settings.logoType==='image'&&!d.settings.logoImage)errors.push('사진 로고 파일을 등록하세요.');
+ return {errors,warnings};
 }
 function saveHistory(state,reason,role){
  // Design version history remains generic. C3 synthetic support changes are recorded separately in the server audit. 
@@ -174,10 +195,7 @@ export async function designAction(ctx){
   }
   if(action==='design-popup-save'||action==='design-popup-delete')return popupAction(ctx);
   if(action==='design-publish'){
-   for(const x of d.banners)for(const button of [x,x.secondButton].filter(Boolean)){if(!!button.ctaLabel!==!!button.link)throw Error('배너 버튼 글자와 주소를 확인하세요.');if(button.link)validateButtonLink(site,state,safeLink(site,button.link));}
-   for(const x of d.shortcuts){if(!String(x.label||'').trim()||!x.link)throw Error('바로가기 이름과 주소를 채워 주세요.');validateButtonLink(site,state,safeLink(site,x.link));}
-   // Validate current draft refs. A deleted menu board can't be silently reused.
-   for(const a of d.sections)if(a.boardId&&!(state.menus||[]).some(x=>x.id===a.boardId&&x.kind==='board'))throw Error('없는 게시판 영역을 먼저 수정하세요');
+   const check=designPreflight(site,state,d);if(check.errors.length)throw Error(check.errors.join(' / '));
    if(JSON.stringify(d)===JSON.stringify(state.designLive))return ok('이미 반영된 디자인입니다','history');
    saveHistory(state,'직전 공개 디자인',role);state.designLive=clones(d);state.designDraft=clones(d);return ok('홈페이지 디자인에 반영됨','history')
   }
@@ -222,6 +240,8 @@ function markup(ctx){
  const tab=['banner','sections','style','popup','history','preview'].includes(params?.get('tab'))?params.get('tab'):'banner';
  const selected=params?.get('id');
  let out='<div class="row" style="flex-wrap:wrap">'+[['banner','메인 배너'],['sections','첫 화면 영역·바로가기'],['style','로고·색·스타일'],['popup','팝업'],['preview','기기별 미리보기'],['history','되돌리기']].map(([k,label])=>'<a href="?tab='+k+'" '+(tab===k?'aria-current="page"':'')+'>'+h(label)+'</a>').join('')+'</div>';
+ const preflight=designPreflight(site,state,d);
+ out+=section('반영 전 점검','<p data-design-preflight role="status">'+(preflight.errors.length?'반영 불가 · '+preflight.errors.length+'개 수정 필요':'필수 입력 및 연결 주소 검사 통과')+' · 확인 안내 '+preflight.warnings.length+'개</p>'+(preflight.errors.length?'<ul data-preflight-errors>'+preflight.errors.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':'')+(preflight.warnings.length?'<ul data-preflight-warnings>'+preflight.warnings.map(x=>'<li>'+h(x)+'</li>').join('')+'</ul>':'')+'<p class="muted">숨김·기기별 표시·역할 제한은 의도적인 설정일 수 있어 안내만 합니다. 저장된 초안 기준입니다. <a href="?tab=preview">PC·모바일에서 직접 확인</a></p>');
  out+=section('홈페이지 디자인', '<p class="muted">초안 저장과 공개를 분리합니다. 새로 만든 배너에는 원본 문구가 들어가지 않습니다. 실제 운영이 아닌 가상 데이터 검수입니다.</p>'+row('<a href="/sample/'+site+'?preview=1" target="_blank" rel="noopener">초안 방문자 미리보기</a><a href="/sample/'+site+'" target="_blank" rel="noopener">현재 공개 화면</a><strong>'+(dirty?'반영하지 않은 초안 있음':'공개본과 동일')+'</strong>'+formHtml('design-publish',btn('홈페이지에 반영','class="primary"'))));
  out+=section('역할·예약 시점 홈 미리보기','<p class="muted">저장된 초안을 합성 방문자·일반 회원·관리자 기준으로, 배너·관리형 위젯·팝업 예약 시점에 확인합니다. 홈에서만 검수하며 실제 로그인·저장·공개에는 영향을 주지 않습니다.</p>'+previewForm(site,null,ctx.role==='support'));
  if(tab==='preview')out+=devicePreviewPanel(site,ctx.role==='support');
@@ -265,6 +285,7 @@ function markup(ctx){
   out+=section('되돌리기 기록', '<p class="muted">90일 이내 디자인 공개본 스냅샷 최대 100개를 조회합니다. 되돌리기는 초안만 바꾸며 다시 공개해야 적용합니다. 메뉴/회원/게시글/팝업 이력은 별도입니다. 디자인 버전 스냅샷과 별도로, 승인된 온맘 직원 수정 기록은 합성 감사 목록에서 조회합니다.</p><p><a href="/admin/'+site+'/support-audit">온맘 직원 수정 기록 보기</a></p>'+(hist.length?hist.map(r=>'<article class="card"><p>'+h(r.createdAt)+' · '+h(r.summary)+'</p><p>배너 '+h(r.snapshot?.banners?.length??0)+'개 · 영역 '+h(r.snapshot?.sections?.length??0)+'개</p><p><a href="?tab=history&amp;id='+h(r.id)+'">현재 초안과 비교</a></p>'+formHtml('design-history-restore',hidden('id',r.id)+btn('이 공개본을 초안으로 되돌리기'))+'</article>').join(''):'<p>이전 공개본 기록이 없습니다.</p>'));
  }
  if(tab==='style')out+='<script>(()=>{const f=document.querySelector("[data-skin-filter]"),hint=document.querySelector("[data-skin-hint]");if(!f||!hint)return;const options={video:["6"],text:["9"],minimal:["2"],calm:["3","8"],warm:["4","7","10"]};const change=()=>{const ids=options[f.value];for(const card of document.querySelectorAll("[data-theme-card]"))card.hidden=!!ids&&!ids.includes(card.dataset.themeCard)&&card.dataset.themeCard!=="original";hint.textContent=ids?"비교 후보 "+ids.length+"종 + 원본 (견본 설명 기준). 선택을 저장하지 않았습니다.":"전체 10종 + 원본. 미리보기 또는 초안 선택을 직접 누르세요."};f.addEventListener("change",change)})()</script>';
+ out+='<script>(()=>{for(const f of document.querySelectorAll("form:has(input[name=action])")){if(!["design-banner-save","design-settings-save","design-section-save","design-shortcut-save","design-widget-responsive-save"].includes(f.elements.action?.value))continue;const b=document.createElement("button");b.type="reset";b.dataset.designReset="true";b.textContent="저장 전 되돌리기 (취소)";f.append(b);f.addEventListener("reset",()=>{setTimeout(()=>f.querySelector("input[name=primaryColor]")?.dispatchEvent(new Event("input")),0)})}})()</script>';
  const boardTypes=Object.fromEntries((state.menus||[]).filter(n=>n.kind==='board').map(n=>[n.id,n.boardType]));
  out+='<script>(()=>{const boards='+JSON.stringify(boardTypes).replace(/</g,'\\u003c')+';document.querySelectorAll("form:has(input[name=action][value=design-section-save])").forEach(f=>{f.elements.boardId.addEventListener("change",()=>{const type=boards[f.elements.boardId.value];if(type)f.elements.widget.value=({sermon:"video",video:"video",gallery:"gallery",notice:"list",basic:"list"})[type]||"list"})});const c=document.querySelector("input[name=primaryColor]"),o=document.querySelector("[data-contrast]");if(c&&o)c.oninput=()=>{const v=c.value.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4),l=.2126*v[0]+.7152*v[1]+.0722*v[2];o.textContent="흰 글씨 대비 "+(1.05/(l+.05)).toFixed(2)+":1 · 검은 글씨 대비 "+((l+.05)/.05).toFixed(2)+":1 (4.5:1 기준)"}})()</script>';
  return out;
