@@ -2,89 +2,32 @@
 (() => {
   const p = new URLSearchParams(location.search);
   const page = document.body.dataset.page;
-  const destinations = new Set(['index.html','account.html','jobs.html','sale.html','events.html','campus.html','kohelet.html','news.html','news-partner.html','news-summary.html','search.html','search-empty.html']);
+  const destinations = new Set(['index.html','account.html','jobs.html','sale.html','events.html','campus.html','kohelet.html','news.html','news-partner.html','news-summary.html','search.html','search-empty.html','job-detail.html','sale-detail.html','event-detail.html','campus-detail.html','kohelet-detail.html','apply.html']);
+  // 전체메뉴를 닫으면 보던 화면으로 돌아간다. 글과 신청 화면은 어느 것을 보던 중인지도 함께 넘긴다.
+  const KEEP = {id:/^[a-z]\d{2}$/, item:/^[a-z]\d{2}$/, type:/^[a-z]{2,10}$/};
+  const kept = new URLSearchParams([...p].filter(([k,v]) => KEEP[k]?.test(v))).toString();
+  const menuBack = () => { const from = p.get('from'); return destinations.has(from) ? from + (kept ? '?' + kept : '') : 'index.html'; };
   if (page === 'menu') {
-    const from = p.get('from');
-    const back = destinations.has(from) ? from : 'index.html';
+    const back = menuBack();
     document.querySelectorAll('a[aria-label="전체메뉴 닫기"]').forEach(a => a.setAttribute('href',back));
   } else {
     const from = location.pathname.split('/').pop();
     document.querySelectorAll('a.menu-trigger').forEach(a => {
-      if (destinations.has(from)) a.setAttribute('href','menu.html?from='+encodeURIComponent(from));
+      if (destinations.has(from)) a.setAttribute('href','menu.html?from='+encodeURIComponent(from)+(kept ? '&'+kept : ''));
     });
   }
   const views = [...document.querySelectorAll('.layout main')];
   const term = (p.get('q') || '').trim().slice(0, 120);
-  if (term && (page === 'search' || page === 'search-empty')) {
-    for (const target of document.querySelectorAll('.portal-content h1, .search-mobile-intro > p, .portal-content mark')) {
+  if (term && page === 'search-empty') {
+    for (const target of document.querySelectorAll('.portal-content h1')) {
       const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
       for (let node; (node = walker.nextNode());) node.data = node.data.replaceAll('[검색어]', () => term);
     }
     document.querySelectorAll('.search-form input').forEach(input => input.value = term);
   }
-  if (page === 'search' || page === 'search-empty') {
-    for (const link of document.querySelectorAll('.preview-strip a')) {
-      if (term) link.href += '?q=' + encodeURIComponent(term);
-    }
-  }
-  const sampleTitles = new Set([
-    '개신교 호감도 3위, 감소 폭은 가장 큰 종교로 나타나','네패스그룹, 국경 넘는 성탄 헌금 캠페인 진행',
-    '쇠락하던 유럽 기독교, 회복의 조짐 보인다','과테말라 슛돌이들에게 복음을 전한 사연',
-    '"예수 탄생 예언은 전쟁 속에서 주신 것"','우리나라 최초 서비스 커피는 아펜젤러 커피','[내용 필요] 기사 제목',
-    // 뉴스 목록 견본 제목. 실제 기사가 아니다.
-    '[견본] 지역 교회들이 함께 준비한 성탄 나눔 이야기',
-    '[견본] 해외 선교지에서 보내온 겨울 편지',
-    '[견본] 방학을 맞은 주일학교, 겨울 프로그램 살펴보기',
-    '[견본] 추운 겨울 이웃을 찾아간 봉사자들',
-    '[견본] 새로 나온 찬양 음반과 공연 소식 모음',
-    '[견본] 새해를 여는 교단별 신년 예배 일정 안내',
-    '[견본] 단기 선교를 준비하는 교회를 위한 점검표',
-    '[견본] 겨울밤에 읽기 좋은 신앙 서적 고르기',
-    '[견본] 청년들이 직접 꾸민 예배 현장 스케치',
-    '[견본] 동네 사랑방이 된 교회 카페 탐방',
-    '[견본] 작은 교회를 돕는 연합 모임 이모저모',
-    '[견본] 예배당 건축으로 읽는 우리 동네 역사',
-    '[견본] 다문화 가정과 함께하는 한글 교실',
-    '[견본] 새해 달라지는 교회 봉사 활동 문답 풀이',
-    '[견본] 이웃 교회와 함께 쓰는 예배당 이야기',
-    '[견본] 작은 섬마을을 찾은 의료 봉사팀',
-    '[견본] 어린이 성경 이야기 대회 현장',
-    '[견본] 손글씨로 옮겨 쓴 성경 전시',
-    '[견본] 함께 만드는 이웃 밥상 나눔',
-    '[견본] 농어촌 교회를 잇는 모임 소식',
-    '[견본] 청소년이 직접 만든 교회 신문',
-    '[견본] 유학생과 함께하는 저녁 식탁',
-    '[견본] 오래된 풍금을 되살린 사람들',
-    '[견본] 헌 옷을 모아 전한 교회 이야기',
-    '[견본] 교회 행정 담당자 모임 이모저모',
-    '[견본] 온 가족이 함께하는 성경 읽기',
-    '[견본] 선교지 학교에 보낸 책 꾸러미',
-    '[견본] 동네 합창단의 첫 무대 뒷이야기',
-    '[견본] 홀로 사는 어르신의 말벗이 된 청년들',
-    '[견본] 마을 축제에 함께한 교회들',
-    '[견본] 주일학교 교사들의 하루 배움터',
-    '[견본] 창가에서 듣는 성경 낭독회',
-    '[견본] 통역 봉사자가 전하는 현장 이야기',
-    '[견본] 버려진 화분을 가꾸는 교회 마당',
-  ]);
-  const article = p.get('article');
-  if (page === 'news-summary' && sampleTitles.has(article)) {
-    for (const h1 of document.querySelectorAll('main h1')) {
-      if (article.startsWith('"') && article.endsWith('"')) {
-        const open = document.createElement('span');
-        const close = document.createElement('span');
-        open.className = close.className = 'quote-mark';
-        open.textContent = '“';
-        close.textContent = '”';
-        h1.replaceChildren(open, document.createTextNode(article.slice(1, -1)), close);
-      } else {
-        h1.textContent = article;
-      }
-    }
-  }
 
   const choices = {};
-  let sort = page === 'campus' ? '인기순' : '최신순', category = '0';
+  let sort = page === 'campus' ? '인기순' : '최신순';
   // 목록 여섯 곳: 검색말, 찾을 곳(코헬렛), 쪽 번호. PC는 쪽마다, 모바일은 더 보기로 이어서 보여 준다.
   const LIST_PAGES = ['jobs','sale','events','campus','kohelet','news'];
   const pageSize = ['sale','campus'].includes(page) ? 21 : 20;
@@ -220,7 +163,6 @@
       note.className = 'preview-strip';
       note.textContent = '마감일 필터 검수용 합성 데이터 · 실제 공고가 아닙니다.';
       cards.before(note);
-      const a = view.querySelector('.qa-link a'); a.href = 'jobs.html'; a.textContent = '견본 목록으로 돌아가기';
     }
   }
   const squash = text => text.toLowerCase().replace(/\s+/g, '');
@@ -359,18 +301,8 @@
     const list = nav.closest('main').querySelector('[data-job]:not([hidden]), [data-local-row]:not([hidden])').parentElement;
     scrollTo({top:Math.max(0, list.getBoundingClientRect().top + scrollY - 96)});
   }
-  function renderCategory() {
-    for (const view of views) {
-      view.querySelectorAll('[data-category]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.category === category)));
-      view.querySelectorAll('[data-results]').forEach(b => {
-        b.hidden = category === '0' ? b.hasAttribute('data-extra-category') : b.dataset.results !== category;
-      });
-      const note = view.querySelector('.search-mobile-intro ~ p.m:last-child');
-      if (note) note.hidden = category !== '0';
-    }
-  }
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-state], [data-filter], [data-sort], [data-category], [data-accordion], [data-list-search], [data-list-scope], [data-list-page], [data-list-more], [data-calendar-day], [data-list-group], [data-list-author]');
+    const t = e.target.closest('[data-state], [data-filter], [data-sort], [data-accordion], [data-list-search], [data-list-scope], [data-list-page], [data-list-more], [data-calendar-day], [data-list-group], [data-list-author]');
     if (!t) return;
     if (t.matches('button[data-filter]')) changeList(() => { t.dataset.filter === 'period' ? pickPeriod(t.dataset.value) : (choices[t.dataset.filter]=t.dataset.value); });
     if (t.matches('[data-calendar-day]')) pickDay(t.dataset.calendarDay, t.closest('main'));
@@ -394,7 +326,6 @@
       const next = main.querySelectorAll('[data-job]:not([hidden]), [data-local-row]:not([hidden])')[shown];
       if (t.hidden) next?.querySelector('a')?.focus({preventScroll:true});
     }
-    if (t.matches('[data-category]')) { category=t.dataset.category; renderCategory(); }
     if (t.matches('[data-accordion]')) {
       const content = document.getElementById(t.getAttribute('aria-controls'));
       content.hidden = !content.hidden;
@@ -419,7 +350,7 @@
   });
   document.addEventListener('keydown', e => {
     if (e.target.matches('[data-list-query]') && e.key==='Enter' && !e.isComposing) { e.preventDefault(); runSearch(e.target); }
-    if (page === 'menu' && e.key === 'Escape' && !preview.open) { const from = p.get('from'); location.assign(destinations.has(from) ? from : 'index.html'); }
+    if (page === 'menu' && e.key === 'Escape' && !preview.open) location.assign(menuBack());
   });
   // 코헬렛·뉴스 PC: 광고 아래 상자들이 다 지나간 뒤 같은 광고가 그 밑에서 따라 내려온다. 광고 수는 늘지 않는다.
   if (page === 'kohelet' || page === 'news') {
@@ -441,6 +372,47 @@
     addEventListener('resize', queue);
     follow();
   }
-  if (LIST_PAGES.includes(page)) renderFilters();
-  if (page === 'search') renderCategory();
+  // 글을 보고 돌아오면 보던 조건, 쪽, 위치를 되살린다. 이 탭에만 남고 어디로도 보내지 않는다.
+  const store = {
+    get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장을 막아 둔 브라우저에서는 처음 목록을 보여 준다. */ } },
+  };
+  const LIST_KEY = 'onmam-list-' + page, BACK_KEY = 'onmam-list-back';
+  function listState() {
+    const id = document.activeElement?.closest?.('a')?.getAttribute('href') || '';
+    return {choices:{...choices}, sort, query, scope, listPage, periodFrom, periodTo, pickedDay, group, calendarMonth, y:Math.round(scrollY), id};
+  }
+  function restoreList(s) {
+    Object.assign(choices, s.choices);
+    ({sort, query, scope, listPage, periodFrom, periodTo, pickedDay, group, calendarMonth} = s);
+    document.querySelectorAll('[data-list-query]').forEach(input => { input.value = query; });
+    renderCalendar();
+    renderFilters();
+    history.scrollRestoration = 'manual';
+    const settle = () => {
+      scrollTo({top:s.y});
+      [...document.querySelectorAll('main a')].find(a => s.id && a.getAttribute('href') === s.id && a.getClientRects().length)?.focus({preventScroll:true});
+    };
+    if (document.readyState === 'complete') settle(); else addEventListener('load', settle, {once:true});
+  }
+  if (LIST_PAGES.includes(page)) {
+    const wanted = store.get(BACK_KEY) === page;
+    store.set(BACK_KEY, null);
+    const saved = history.state?.onmamList || (wanted && store.get(LIST_KEY));
+    // 상세 화면의 테마와 필진 이름에서 들어오면 그 조건으로 연다.
+    const theme = p.get('theme'), author = p.get('author');
+    const known = (name, value) => value && [...document.querySelectorAll('[data-' + name + ']')].some(row => row.dataset[name] === value);
+    if (saved) restoreList(saved);
+    else {
+      if (page === 'kohelet' && known('theme', theme)) choices.theme = theme;
+      if (page === 'kohelet' && known('author', author)) pickGroup('author', author);
+      renderFilters();
+    }
+    const remember = () => { const s = listState(); store.set(LIST_KEY, s); history.replaceState({...history.state, onmamList:s}, ''); };
+    document.addEventListener('click', e => { if (e.target.closest('a[href]')) { e.target.closest('a').focus({preventScroll:true}); remember(); } }, true);
+  }
+  document.addEventListener('click', e => {
+    const back = e.target.closest('a[data-back-list]');
+    if (back) store.set(BACK_KEY, back.getAttribute('href').replace('.html',''));
+  });
 })();
