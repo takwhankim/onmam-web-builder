@@ -21,3 +21,5 @@
 - 메뉴 기본값·모양 미리보기·명시 선택: `node tests/mega-menu-http.mjs`; 브라우저 3종·4개 너비·실제 hover/드래그: `node tests/browser-mega-menu.mjs` (local Chrome).
 
 - 댓글 권한/확인 삭제/사후 숨김: `node tests/board-comments-http.mjs`, `node tests/browser-board-comments.mjs`. 실제 인증·대댓글·비밀 댓글·복구 및 운영 감사 보존 정책 별도.
+
+- 합성 첨부: PNG/JPEG/PDF 실제 구조, 파일명·개별/전체 한도 및 교회·게시글 권한 다운로드. `node tests/board-attachments-http.mjs` 및 `node tests/browser-board-attachments.mjs`. 운영 악성파일 검사·저장소/실제 업로드 미연결.

@@ -1,3 +1,4 @@
+import {collectAttachments} from './board-attachments.mjs';
 import {adminCommentAction,adminComments} from './board-comments.mjs';
 import {pendingReportedPosts,reportReviewAction,reportReviewMarkup,closePendingReports} from './report-review.mjs';
 import {departmentGrantAction,departmentGrantPanel} from './department-moderation.mjs';
@@ -72,8 +73,9 @@ export function memberPostAction(ctx){
    const date=get(ctx,'sermonDate');
    if(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)return fail('설교 날짜를 확인해 주세요.');metadata.sermonDate=date}
  }
+ const finish=attachmentResult=>{if(!attachmentResult.ok)return attachmentResult;
  const images=(ctx.form?.getAll('galleryImages')||[]).filter(v=>typeof v!=='string'&&v.size>0);
- const persist=extra=>{ctx.state.posts.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,authorId:actorId(ctx),title,body,status:'public',createdAt:ISO(),...(youtubeUrl?{youtubeUrl}:{}),...metadata,...extra});onPublishedLevel(ctx.state,ctx.site,actor(ctx));return {ok:true,status:200,message:'글이 검토 없이 바로 게시되었습니다.'}};
+ const persist=extra=>{ctx.state.posts.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,authorId:actorId(ctx),title,body,status:'public',createdAt:ISO(),...(youtubeUrl?{youtubeUrl}:{}),...metadata,...(attachmentResult.attachments.length?{attachments:attachmentResult.attachments}:{}),...extra});onPublishedLevel(ctx.state,ctx.site,actor(ctx));return {ok:true,status:200,message:'글이 검토 없이 바로 게시되었습니다.'}};
  if(node.boardType==='gallery')return (async()=>{
    if(images.length<1||images.length>3)return fail('갤러리에는 사진 1~3장을 선택해 주세요.');
    const alt=get(ctx,'galleryAlt');if(alt&&!cleaned(alt,120))return fail('사진 설명을 확인해 주세요.');
@@ -89,6 +91,8 @@ export function memberPostAction(ctx){
  })();
  if(images.length)return fail('이 게시판에는 갤러리 사진을 첨부할 수 없습니다.');
  return persist({});
+ };
+ return ctx.form?.has('attachments')?collectAttachments(ctx).then(finish):finish({ok:true,attachments:[]});
 }
 // Idempotent member reaction within the same synthetic tenant and readable/writable board.
 export function memberOwnPostAction(ctx,node,post){

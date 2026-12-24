@@ -1,3 +1,4 @@
+import {attachmentFromPost} from './board-attachments.mjs';
 import {memberCommentAction} from './board-comments.mjs';
 import {sensitiveBoard,sensitiveRobots} from './sensitive-board.mjs';
 import {recordSupportAudit,supportAuditPage} from './support-audit.mjs';
@@ -161,6 +162,15 @@ const server=createServer(async(req,res)=>{try{
   if(who.role==='support'){try{recordSupportAudit(JSON.parse(row.payload),state,{site,screen,action:String(form.get('action')),staff:who.label,revision:row.revision})}catch(err){return fail(res,409,err.message)}}
   if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
   messageMap.set(who.csrf+site,result.message||'저장되었습니다.');return redirect(res,safeRedirect(result.redirect,u,site))
+ }
+ const attachment=/^\/sample\/([AB])\/attachment\/([a-zA-Z0-9_-]{1,80})\/([a-zA-Z0-9_-]{1,80})\/([a-zA-Z0-9_-]{1,80})$/.exec(u.pathname);
+ if(attachment){
+  if(req.method!=='GET'||u.searchParams.size)return fail(res,404,'공개 첨부 파일을 찾을 수 없습니다.');
+  const [,site,bid,pid,aid]=attachment,row=get.get(site),state=JSON.parse(row.payload),a=actor(who,site,state),node=state.menus.find(n=>n.id===bid&&n.kind==='board');
+  const post=state.posts.find(p=>p.siteId===site&&p.boardId===bid&&p.id===pid&&p.status==='public');
+  if(!node||!readable(state,node,a)||!post)return fail(res,404,'공개 첨부 파일을 찾을 수 없습니다.');
+  const file=attachmentFromPost(post,aid);if(!file)return fail(res,404,'공개 첨부 파일을 찾을 수 없습니다.');
+  res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':"attachment; filename=\"attachment."+file.ext+"\"; filename*=UTF-8''"+encodeURIComponent(file.name),'Content-Length':file.data.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex,nofollow,nosnippet,noarchive','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox; frame-ancestors 'none'"});return res.end(file.data)
  }
  const sample=/^\/sample\/([AB])(?:\/(page)\/([a-zA-Z0-9_-]{1,80})|(\/join))?$/.exec(u.pathname);
  if(sample){
