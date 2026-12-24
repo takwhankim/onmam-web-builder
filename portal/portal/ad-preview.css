@@ -595,3 +595,8 @@
 .layout--wide .ad-follow { display:flex; flex-direction:column; }
 .ad-follow__space { display:none; flex:none; width:100%; aspect-ratio:6 / 5; }
 .layout--wide .portal-content .ad-follow > .ad-follow__mark { flex:none; height:0; margin-top:20px; }
+/* 12/24 approval: the events calendar follows the scroll like the ad where it stands beside the list (1280px and up).
+   The window must be tall enough for a six-week month, so the calendar is never cut off. */
+@media (min-width:1280px) and (min-height:520px) {
+ .layout--wide .ad-preview-grid--events .ad-preview-primary > div > div:first-child > .card { position:sticky; top:24px; }
+}
