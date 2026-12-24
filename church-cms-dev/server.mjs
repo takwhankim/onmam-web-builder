@@ -1,3 +1,4 @@
+import {memberCommentAction} from './board-comments.mjs';
 import {sensitiveBoard,sensitiveRobots} from './sensitive-board.mjs';
 import {recordSupportAudit,supportAuditPage} from './support-audit.mjs';
 import {requestCatalogDefault,isFixtureFeature,featureEnabled,createFeatureRequest,changeCatalog,processFeatureRequest,featureRequestPage,featureDeskPage} from './feature-requests.mjs';
@@ -201,13 +202,14 @@ const server=createServer(async(req,res)=>{try{
   if(joinPath){result=await memberJoinAction(ctx)}
   else if(selected?.kind==='board'&&action==='post-create'&&form.get('boardId')===selected.id)result=await memberPostAction(ctx);
   else if(selected?.kind==='board'&&['post-own-edit','post-own-delete'].includes(action)&&selectedPost)result=memberOwnPostAction(ctx,selected,selectedPost);
+  else if(selected?.kind==='board'&&['comment-create','comment-own-delete'].includes(action)&&selectedPost)result=memberCommentAction(ctx,selected,selectedPost);
   else if(selected?.kind==='board'&&action==='post-like'&&selectedPost)result=memberLikeAction(ctx,selected,selectedPost);
   else if(selected?.kind==='board'&&action==='post-report'&&(state.posts||[]).some(p=>p.id===form.get('postId')&&p.boardId===selected.id&&p.siteId===site))result=await memberReportAction(ctx);
   else return fail(res,403,'해당 회원 게시판만 글쓰기 가능합니다.');
   if(!result?.ok)return fail(res,result?.status||400,result?.message||'등록 실패');
   if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
   if(joinPath){const path=state.join?.afterJoin==='home'?'/sample/'+site:u.pathname;joinMessageMap.set(who.csrf+site,{path,message:result.message||'합성 가입 상태를 저장했습니다. 실제 계정 생성 없음.'});return redirect(res,path)}
-  return redirect(res,['post-like','post-own-edit'].includes(action)?u.pathname+'?post='+encodeURIComponent(selectedPost.id):u.pathname)
+  return redirect(res,['post-like','post-own-edit','comment-create','comment-own-delete'].includes(action)?u.pathname+'?post='+encodeURIComponent(selectedPost.id):u.pathname)
  }
  return fail(res,404,'로컬 검수 경로가 없습니다.')
  }catch(err){if(!res.headersSent){console.error('fixture error:',err.message);fail(res,err.status||500,err.status?err.message:'로컬 검수 오류')}}});
