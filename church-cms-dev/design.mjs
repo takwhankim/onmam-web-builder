@@ -194,7 +194,7 @@ export async function designAction(ctx){
 
    state.designDraft=d;return ok('디자인 설정 초안 저장됨','style')
   }
-  if(action==='design-popup-save'||action==='design-popup-delete')return popupAction(ctx);
+  if(action==='design-popup-save'||action==='design-popup-delete'||action==='design-popup-move')return popupAction(ctx);
   if(action==='design-publish'){
    const check=designPreflight(site,state,d);if(check.errors.length)throw Error(check.errors.join(' / '));
    if(JSON.stringify(d)===JSON.stringify(state.designLive))return ok('이미 반영된 디자인입니다','history');

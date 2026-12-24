@@ -9,21 +9,22 @@ function form(values){const f=new FormData();for(const [k,v] of Object.entries(v
 const base=(extra={})=>({action:'design-popup-save',create:'on',title:'합성 일정',mode:'text',body:'합성 본문',startAt:'2026-12-21T09:00',endAt:'2026-12-22T10:00',skin:'light',sizeType:'custom',width:550,height:450,mobileWidth:330,mobileHeight:260,position:'top-right',mobilePosition:'bottom-left',enabled:'on',allowHideToday:'on',...extra});
 const act=(a,v,site='A',role='admin')=>popupAction({site,state:a,role,form:form(v)});
 const image=()=>new Blob([readFileSync(new URL('./fixture-assets/panel-1.png',import.meta.url))],{type:'image/png'});
-test('multiple interval records; inclusive overlap rejection atomic, boundary status and one active',async()=>{
+test('multiple interval records; inclusive overlap priorities, invalid dates atomic, boundary status and one active',async()=>{
  const a=state(),b=state('B');const oldB=copy(b);
  assert.ok((await act(a,base())).ok);assert.ok((await act(a,base({title:'예약 두번째',startAt:'2026-12-22T10:01',endAt:'2026-12-24T12:00'}))).ok);
  const snapshot=copy(a);
- for(const d of [{startAt:'2026-12-22T10:00',endAt:'2026-12-22T10:01'},{startAt:'',endAt:''},{startAt:'2026-12-31T10:00',endAt:'2026-12-30T10:00'},{startAt:'2027-02-30T10:00',endAt:''}]){
+ for(const d of [{startAt:'2026-12-31T10:00',endAt:'2026-12-30T10:00'},{startAt:'2027-02-30T10:00',endAt:''}]){
   assert.equal((await act(a,base(d))).ok,false);assert.deepEqual(a,snapshot)
  }
  assert.equal(popupRecords(a).length,2);assert.equal(popupStatus(a.popupRecords[0],'2026-12-20T12:00'),'upcoming');assert.equal(popupStatus(a.popupRecords[0],'2026-12-22T10:00'),'active');assert.equal(popupStatus(a.popupRecords[0],'2026-12-22T10:01'),'expired');
  assert.equal(activePopup(a,{now:'2026-12-22T10:00'}).title,'합성 일정');assert.equal(activePopup(a,{now:'2026-12-22T10:01'}).title,'예약 두번째');assert.equal(activePopup(a,{now:'2026-12-25T00:00'}),null);
- assert.equal(activePopup(a,{previewId:a.popupRecords[0].id,now:'2026-12-25T00:00'}).title,'합성 일정');assert.deepEqual(a,snapshot);assert.deepEqual(b,oldB)
+ assert.equal(activePopup(a,{previewId:a.popupRecords[0].id,now:'2026-12-25T00:00'}).title,'합성 일정');assert.deepEqual(a,snapshot);assert.deepEqual(b,oldB);
+ assert.ok((await act(a,base({title:'겹친 예약',startAt:'2026-12-22T10:00',endAt:'2026-12-22T10:01'}))).ok);const third=a.popupRecords[2];assert.equal(activePopup(a,{now:'2026-12-22T10:00'}).title,'합성 일정');assert.ok((await act(a,{action:'design-popup-move',id:third.id,direction:'up'})).ok);assert.ok((await act(a,{action:'design-popup-move',id:third.id,direction:'up'})).ok);assert.equal(activePopup(a,{now:'2026-12-22T10:00'}).title,'겹친 예약');assert.deepEqual(b,oldB)
 });
-test('hidden record may overlap; edit/enable rejects overlap; scoped missing ID and denied roles; delete frees interval',async()=>{
+test('hidden record may overlap; edit/enable preserves explicit priority; scoped missing ID and denied roles; delete frees interval',async()=>{
  const a=state(),b=state('B');assert.ok((await act(a,base())).ok);assert.ok((await act(a,base({title:'숨김',enabled:'',startAt:'',endAt:''}))).ok);
  const hidden=a.popupRecords[1],old=copy(a);assert.equal(popupStatus(hidden),'hidden');
- assert.equal((await act(a,base({create:'',id:hidden.id,startAt:'',endAt:''}))).status,400);assert.deepEqual(a,old);
+ assert.ok((await act(a,base({create:'',id:hidden.id,startAt:'',endAt:''}))).ok);assert.equal(a.popupRecords[0].id,old.popupRecords[0].id);
  assert.equal((await act(b,base({create:'',id:hidden.id}),'B')).status,404);assert.equal((await act(a,base(), 'A','member')).status,403);
  assert.equal((await act(a,{action:'design-popup-delete',id:a.popupRecords[0].id},'A','support')).ok,true);
  assert.ok((await act(a,base({create:'',id:hidden.id,startAt:'',endAt:''}),'A','support')).ok);assert.equal(activePopup(a).id,hidden.id);assert.equal(a.popupRecords.length,1)
