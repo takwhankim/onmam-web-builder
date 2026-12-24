@@ -185,6 +185,7 @@ export async function designAction(ctx){
   }
   if(action==='design-settings-save'){
    const old=d.settings;d.settings={...old,logoType:enumV(f,'logoType',['text','image']),logoText:val(f,'logoText',50),logoImage:await fileImage(f,'logoImage',old.logoImage),primaryColor:color(f,'primaryColor'),font:enumV(f,'font',['Pretendard','system-ui','serif']),largeText:checked(f,'largeText'),footerTone:enumV(f,'footerTone',['light','dark']),showCounter:checked(f,'showCounter'),showSocial:checked(f,'showSocial'),showOnmamLogo:checked(f,'showOnmamLogo'),...setThemeChoice({},val(f,'styleId',20)||themeSelection(old))};
+   d.settings.primaryColorCustomized=!!old.primaryColorCustomized||d.settings.primaryColor!==old.primaryColor;
    if(d.settings.logoType==='image'&&!d.settings.logoImage)throw Error('사진 로고 파일을 등록하세요');
    d.settings.logoMobileImage=await fileImage(f,'logoMobileImage',old.logoMobileImage||'');
    if(f.has('logoAlt'))d.settings.logoAlt=val(f,'logoAlt',80);
