@@ -13,7 +13,7 @@ const synthetic=(s,max,optional=false)=>clean(s,max,optional)&&(!s||/^(합성|�
 const row=(site,id,order,data)=>({id,siteId:site,order,visible:true,...data});
 export function initialProfile(site){
  if(!['A','B'].includes(site))throw Error('Unknown fixture site');
- return {staff:[
+ return {overview:{siteId:site,greeting:'',vision:'',denomination:'',visible:true},staff:[
   row(site,site+'-staff-1',0,{name:'합성 '+site+' 담당자',role:'담임목사(검수용)',group:'목회팀',image:'',alt:''}),
   row(site,site+'-staff-2',1,{name:'합성 '+site+' 교육팀',role:'교육 담당(검수용)',group:'교육팀',image:'',alt:''})
  ],worship:[
@@ -21,7 +21,7 @@ export function initialProfile(site){
   row(site,site+'-worship-2',1,{name:'합성 '+site+' 기도 모임',day:'수요일',time:site==='A'?'19:00':'19:30',place:'합성 '+site+' 모임 공간',notes:'실제 일정 아님'})
  ],directions:{siteId:site,address:'합성 '+site+' 주소 자리',transit:'합성 '+site+' 교통 안내 자리',parking:'합성 '+site+' 주차 안내 자리',notes:'합성 위치 안내이며 실제 교회 위치 아님',mapPlaceholder:true,visible:true}};
 }
-const scoped=(data,site)=>({staff:(data?.staff||[]).filter(x=>x.siteId===site).map(clone),worship:(data?.worship||[]).filter(x=>x.siteId===site).map(clone),directions:data?.directions?.siteId===site?clone(data.directions):initialProfile(site).directions});
+const scoped=(data,site)=>({overview:data?.overview?.siteId===site?clone(data.overview):initialProfile(site).overview,staff:(data?.staff||[]).filter(x=>x.siteId===site).map(clone),worship:(data?.worship||[]).filter(x=>x.siteId===site).map(clone),directions:data?.directions?.siteId===site?clone(data.directions):initialProfile(site).directions});
 const getDraft=ctx=>scoped(ctx.state.profileDraft||initialProfile(ctx.site),ctx.site);
 export function publicProfile(state,site,preview=false){
  const data=scoped((preview?state.profileDraft:state.profileLive)||initialProfile(site),site);
@@ -54,7 +54,7 @@ function worshipFields(ctx){
 }
 function directionsFields(ctx){
  const address=val(ctx,'address'),transit=val(ctx,'transit'),parking=val(ctx,'parking'),notes=val(ctx,'notes');
- if(!synthetic(address,200)||!synthetic(transit,300,true)||!synthetic(parking,300,true)||!clean(notes,300,true))return fail('실제 주소와 연락처 대신 합성 주소·교통·주차 안내를 입력해 주세요.');
+ if(!synthetic(address,200,true)||!synthetic(transit,300,true)||!synthetic(parking,300,true)||!clean(notes,300,true))return fail('실제 주소와 연락처 대신 합성 주소·교통·주차 안내를 입력해 주세요.');
  return {ok:true,value:{siteId:ctx.site,address,transit,parking,notes,mapPlaceholder:yes(ctx,'mapPlaceholder'),visible:yes(ctx,'visible')}};
 }
 export async function profileAction(ctx){
@@ -62,7 +62,12 @@ export async function profileAction(ctx){
  const action=val(ctx,'action'),draft=getDraft(ctx),id=val(ctx,'id');
  if(action==='profile-publish'){
   if(!yes(ctx,'confirmPublish')||ctx.form.getAll('confirmPublish').length!==1)return fail('공개 사이트에 합성 초안을 반영한다는 내용을 확인하세요.');
-  ctx.state.profileDraft=draft;ctx.state.profileLive=clone(draft);ctx.state.profilePublishedAt=now();return good(ctx,'합성 교회 정보를 공개본에 반영했습니다.',['staff','worship','directions'].includes(val(ctx,'kind'))?val(ctx,'kind'):'staff');
+  ctx.state.profileDraft=draft;ctx.state.profileLive=clone(draft);ctx.state.profilePublishedAt=now();return good(ctx,'합성 교회 정보를 공개본에 반영했습니다.',['overview','staff','worship','directions'].includes(val(ctx,'kind'))?val(ctx,'kind'):'staff');
+ }
+ if(action==='profile-overview-save'){
+  const greeting=val(ctx,'greeting'),vision=val(ctx,'vision'),denomination=val(ctx,'denomination');
+  if(!clean(greeting,800,true)||!clean(vision,500,true)||!synthetic(denomination,100,true))return fail('인사말·비전·교단은 합성 문구로 입력하세요. 실제 개인 연락처나 교단 정보 입력 금지.');
+  draft.overview={siteId:ctx.site,greeting,vision,denomination,visible:yes(ctx,'visible')};ctx.state.profileDraft=draft;return good(ctx,'교회 소개 초안을 저장했습니다. 공개본은 그대로입니다.','overview')
  }
  if(action==='profile-directions-save'){
   const r=directionsFields(ctx);if(!r.ok)return r;draft.directions=r.value;ctx.state.profileDraft=draft;return good(ctx,'교통·주차 정보를 초안에 저장했습니다. 공개본은 변경되지 않습니다.','directions');
@@ -104,11 +109,12 @@ function rowControls(ctx,k,n,i,len){
 }
 export function profilePage(ctx){
  if(!allowed(ctx))return '<section class="card"><p>교회 정보 편집 권한이 필요합니다.</p></section>';
- const e=ctx.e,draft=getDraft(ctx),live=scoped(ctx.state.profileLive||initialProfile(ctx.site),ctx.site),tab=['staff','worship','directions'].includes(ctx.params?.get('tab'))?ctx.params.get('tab'):'staff';
- const changed=JSON.stringify(draft)!==JSON.stringify(live),nav='<nav class="tabs">'+[['staff','섬기는 사람'],['worship','예배 시간'],['directions','오시는 길']].map(([k,label])=>'<a href="?tab='+k+'"'+(tab===k?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
+ const e=ctx.e,draft=getDraft(ctx),live=scoped(ctx.state.profileLive||initialProfile(ctx.site),ctx.site),tab=['overview','staff','worship','directions'].includes(ctx.params?.get('tab'))?ctx.params.get('tab'):'staff';
+ const changed=JSON.stringify(draft)!==JSON.stringify(live),nav='<nav class="tabs">'+[['overview','교회 기본 소개'],['staff','섬기는 사람'],['worship','예배 시간'],['directions','오시는 길']].map(([k,label])=>'<a href="?tab='+k+'"'+(tab===k?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
  const heading='<section class="card"><h2>교회 소개 · 합성 자료 편집</h2><p>실제 인물·주소·예배 시간은 넣지 않습니다. 모든 저장은 초안에만 반영됩니다.</p><p data-profile-status>'+ (changed?'미반영 초안이 있습니다.':'초안과 공개본이 같습니다.')+'</p><a class="button" href="/sample/'+ctx.site+'?profile='+tab+'&preview=1" target="_blank" rel="noopener">초안 미리보기</a> <a class="button" href="/sample/'+ctx.site+'?profile='+tab+'" target="_blank" rel="noopener">공개본 보기</a>'+ctx.formHtml('profile-publish',hidden(e,'kind',tab)+'<label><input type="checkbox" name="confirmPublish" required> 합성 초안 전체 공개 반영 확인</label><button class="primary">홈페이지에 반영</button>')+'</section>';
  let body;
- if(tab==='directions'){const n=draft.directions;body='<section class="card"><h2>오시는 길 · 안내 초안</h2>'+ctx.formHtml('profile-directions-save',input(e,'합성 주소','address',n.address,200,true)+textarea(e,'교통 안내(합성)','transit',n.transit,300)+textarea(e,'주차 안내(합성)','parking',n.parking,300)+textarea(e,'추가 안내','notes',n.notes,300)+'<label><input type="checkbox" name="mapPlaceholder"'+checked(n.mapPlaceholder)+'> 지도 자리 표시 (실제 지도·좌표 연결 없음)</label>'+visibility(n.visible)+'<button class="primary">초안 저장</button>')+'</section>'}
+ if(tab==='overview'){const n=draft.overview;body='<section class="card"><h2>교회 기본 소개 · 초안</h2><p><a href="/admin/'+ctx.site+'/settings">교회명·대표자·주소 편집</a></p>'+ctx.formHtml('profile-overview-save',textarea(e,'인사말(합성)','greeting',n.greeting,800)+textarea(e,'비전(합성)','vision',n.vision,500)+input(e,'교단(합성 문구)','denomination',n.denomination,100)+visibility(n.visible)+'<button class="primary">초안 저장</button>')+'</section>'}
+ else if(tab==='directions'){const n=draft.directions;body='<section class="card"><h2>오시는 길 · 안내 초안</h2>'+ctx.formHtml('profile-directions-save',input(e,'합성 주소','address',n.address,200,false)+textarea(e,'교통 안내(합성)','transit',n.transit,300)+textarea(e,'주차 안내(합성)','parking',n.parking,300)+textarea(e,'추가 안내','notes',n.notes,300)+'<label><input type="checkbox" name="mapPlaceholder"'+checked(n.mapPlaceholder)+'> 지도 자리 표시 (실제 지도·좌표 연결 없음)</label>'+visibility(n.visible)+'<button class="primary">초안 저장</button>')+'</section>'}
  else{const rr=draft[tab].sort((a,b)=>a.order-b.order),form=tab==='staff'?staffForm:worshipForm;body='<section class="card"><h2>'+(tab==='staff'?'섬기는 사람':'예배 시간')+' 초안</h2>'+ctx.formHtml('profile-'+tab+'-add',form(ctx))+'</section><section class="card"><h2>등록한 항목 · '+rr.length+'개</h2>'+rr.map((n,i)=>'<article class="card" data-profile-row="'+e(n.id)+'"><h3>'+e(n.name)+'</h3><p>'+ (n.visible?'표시':'숨김')+'</p>'+ctx.formHtml('profile-'+tab+'-save',form(ctx,n))+rowControls(ctx,tab,n,i,rr.length)+'</article>').join('')+'</section>'}
  return nav+heading+body;
 }

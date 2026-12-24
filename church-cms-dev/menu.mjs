@@ -12,8 +12,8 @@ import {dimensions,categories,taxonomyAction} from './sermon-taxonomy.mjs';
 import {columnLabels,boardColumns,hiddenOnMobile,columnSettings} from './board-columns.mjs';
 import {sanitizeRich,richText,richPhoto,richImages} from './rich.mjs';
 
-const kinds = Object.freeze({ group:'묶음', page:'페이지', board:'게시판', history:'교회 연혁', 'profile-team':'섬기는 이들', 'profile-worship':'예배 안내', 'profile-directions':'오시는 길', link:'바깥 링크' });
-const structuredProfiles=Object.freeze({'profile-team':'staff','profile-worship':'worship','profile-directions':'directions'});
+const kinds = Object.freeze({ group:'묶음', page:'페이지', board:'게시판', history:'교회 연혁', 'profile-overview':'교회 기본 소개', 'profile-team':'섬기는 이들', 'profile-worship':'예배 안내', 'profile-directions':'오시는 길', link:'바깥 링크' });
+const structuredProfiles=Object.freeze({'profile-overview':'overview','profile-team':'staff','profile-worship':'worship','profile-directions':'directions'});
 const subheroKinds=['page','board','history',...Object.keys(structuredProfiles)];
 const boardTypes = Object.freeze({ basic:'기본 게시판', gallery:'갤러리', sermon:'설교', video:'영상', notice:'공지사항' });
 const presets = Object.freeze({ public:'공개 게시판', member:'교인 게시판', dept:'부서 게시판' });

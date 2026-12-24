@@ -13,7 +13,7 @@ export function canSeeButton(b,actor){
 }
 export function targetMenu(site,state,link){
  const match=new RegExp('^/sample/'+site+'/page/([a-zA-Z0-9_-]{1,80})(?:#[-a-zA-Z0-9_]+)?$').exec(link||'');
- if(!match)return undefined;const n=resolveAddress(state,match[1]);return n&&['page','board','history','profile-team','profile-worship','profile-directions'].includes(n.kind)?n:null;
+ if(!match)return undefined;const n=resolveAddress(state,match[1]);return n&&['page','board','history','profile-overview','profile-team','profile-worship','profile-directions'].includes(n.kind)?n:null;
 }
 export function validateButtonLink(site,state,link){
  if(!link)return;
