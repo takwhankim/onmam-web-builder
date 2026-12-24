@@ -9,6 +9,7 @@ import {assignedBoards,departmentPage,departmentAction} from './department-moder
 // Isolated loopback-only functional church CMS. Synthetic data exclusively.
 import {createServer} from 'node:http';
 import {runtimeConfig,boundOrigin,runtimePublicOrigin} from './runtime-config.mjs';
+import {fixtureDataFolder} from './runtime-storage.mjs';
 const config=runtimeConfig();
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes} from 'node:crypto';
@@ -28,8 +29,7 @@ import {initialProfile,profilePage,profileAction} from './profile.mjs';
 import {renderSample,readable} from './sample-render.mjs';
 import {themePreset} from './theme-presets.mjs';
 import {initialHistory,historyPage,historyAction} from './history.mjs';
-const folder=process.argv[2]?resolve(process.argv[2]):mkdtempSync(join(tmpdir(),'onmam-functional-'));
-if(dirname(folder)!==resolve(tmpdir())||!/^onmam-functional-[a-zA-Z0-9]+$/.test(basename(folder))||!lstatSync(folder).isDirectory()||(lstatSync(folder).mode&0o077)!==0||lstatSync(folder).uid!==process.getuid())throw Error('Private temporary fixture folder only');
+const folder=fixtureDataFolder(config,process.argv[2]);
 const dbfile=join(folder,'church-cms.sqlite');
 for(const f of [dbfile,dbfile+'-wal',dbfile+'-shm',dbfile+'-journal'])if(existsSync(f)){const s=lstatSync(f);if(!s.isFile()||s.nlink!==1||s.uid!==process.getuid())throw Error('Invalid synthetic fixture file')}
 const db=new DatabaseSync(dbfile);
