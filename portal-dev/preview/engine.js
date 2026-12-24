@@ -8,11 +8,19 @@ const AI={news:'칸트',jobs:'잼미니',sale:'뭉치',events:'크크',shorts:'[
 const MODES=['auto','auto_pass','human_all'];
 const HUMAN_CHECKS=['facts','source','copyright','privacy','image_rights','spelling'];
 const AUTO_CHECKS=['duplicate','nonpartner_full','privacy','blocked_word','expired','source_removed'];
-const ACTORS={author:{id:'fixture-author',role:'author'},reviewer:{id:'fixture-reviewer',role:'reviewer'},admin:{id:'fixture-admin',role:'admin'}};
+const ACTORS={author:{id:'fixture-author',role:'author'},reviewer:{id:'fixture-reviewer',role:'reviewer'},admin:{id:'fixture-admin',role:'admin'},visitor:{id:'fixture-visitor',role:'visitor'}};
 const SECTIONS=['헤드라인 뉴스','기독교 뉴스','코헬렛','행사 알림','보고듣기','크리스천 쇼츠','구인구직','교회매매','온맘캠퍼스','홈피 순위','광고 띠배너'];
 const STATES_KR={draft:'초안',pending_review:'검수 요청',changes_requested:'수정 요청',approved:'승인',scheduled:'발행 예약',published:'발행됨',hidden:'숨김',deleted:'삭제',excluded:'제외'};
 const AD_PAGES=['news','news-summary','job','sale','event','video','shorts','book','kohelet','campus','index','search','list-news','list-job','list-sale','list-event','list-video','list-shorts','list-kohelet','list-campus'];
 const TAG='[견본]';
+const SECTION_KIND={'section-1':'headline','section-2':'news','section-3':'kohelet','section-4':'events','section-5':'media','section-6':'shorts','section-7':'jobs','section-8':'sale','section-9':'campus','section-10':'rank','section-11':'ad'};
+const STAFF=['대표','담당 1','담당 2','담당 3'];
+const INQUIRY_TYPES={job:'구인공고 등록',sale:'매물 정보 등록',event:'주최자 행사 등록',group:'교회 단체 수강 문의',course:'관심 등록·수강 문의',teacher:'강사 지원',writer:'필진 지원',site:'홈페이지 제작·개편 문의',ad:'광고·제휴 문의',help:'1:1 문의'};
+const INQUIRY_RESULTS=['글로 올림','답변함','진행하지 않음'];
+const INQUIRY_CONTENT={job:'jobs',sale:'sale',event:'events'};
+const REPORT_KINDS=['사실과 다른 내용','저작권 침해','개인정보 노출','허위·사기 의심','그 밖의 이유'];
+const REPORT_URGENT=REPORT_KINDS.slice(1,4);
+const PAGES=[['company','회사소개'],['terms','이용약관'],['privacy','개인정보취급방침'],['support','고객센터'],['ad-info','광고안내'],['ad-ask','광고문의']];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const require=(x,msg)=>{if(!x)throw new PolicyError(msg)};
@@ -43,7 +51,7 @@ function flagsOf(flags){
   if(flags.length>50||flags.some(f=>!isStr(f)||!f||f.length>100))throw new PolicyError('플래그 형식 오류');
   return [...new Set(flags)].sort();
 }
-const FIELD_KEYS=new Set('subtitle theme author image_alt image_caption book_title book_author publisher isbn duration youtube_url video_kind news_category source_name source_url job_type job_region job_employment job_deadline_kind job_deadline job_church job_denomination job_qualifications job_compensation job_location job_documents job_application sale_trade sale_property sale_region sale_status sale_price_kind sale_price sale_area sale_deposit sale_seats sale_parking sale_location sale_gallery event_type event_region event_method event_fee event_status event_start event_end event_venue event_host event_audience event_change event_program book_year bible_reference bible_translation bible_attribution author_bio image_source image_caption_body book_quote_attribution campus_topic campus_format campus_difficulty campus_target campus_instructor campus_affiliation campus_bio campus_sessions campus_minutes campus_first_lesson campus_curriculum campus_docs campus_featured media_category media_source media_format media_channel media_channel_url media_seconds media_uploaded media_placement media_editor media_own_rights media_file short_category short_uploaded short_seconds short_caption'.split(' '));
+const FIELD_KEYS=new Set('subtitle theme author image_file image_alt image_caption book_title book_author publisher isbn duration youtube_url video_kind news_category source_name source_url job_type job_region job_employment job_deadline_kind job_deadline job_church job_denomination job_qualifications job_compensation job_location job_documents job_application sale_trade sale_property sale_region sale_status sale_price_kind sale_price sale_area sale_deposit sale_seats sale_parking sale_location sale_gallery event_type event_region event_method event_fee event_status event_start event_end event_venue event_host event_audience event_change event_program book_year bible_reference bible_translation bible_attribution author_bio image_source image_caption_body book_quote_attribution campus_topic campus_format campus_difficulty campus_target campus_instructor campus_affiliation campus_bio campus_sessions campus_minutes campus_first_lesson campus_curriculum campus_docs campus_featured media_category media_source media_format media_channel media_channel_url media_seconds media_uploaded media_placement media_editor media_own_rights media_file short_category short_uploaded short_seconds short_caption'.split(' '));
 const NEED='[내용 필요]';
 const REGIONS=['서울','경기·인천','강원','충청','전라','경상','제주',NEED];
 const group=(msg,o)=>({msg,o});
@@ -59,9 +67,9 @@ const realDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v);const d=new Date(D
 const day=(v,msg)=>require(!v||(/^\d{4}-\d{2}-\d{2}$/.test(v)&&realDate(v)),msg);
 const digits=(v,max,msg)=>require(!v||(/^\d+$/.test(v)&&+v>=1&&+v<=max),msg);
 function safeFields(x){
-  require(x&&typeof x==='object'&&!Array.isArray(x),'정보 형식 오류');const out={};
+  require(x&&typeof x==='object'&&!Array.isArray(x),'메타데이터 형식 오류');const out={};
   for(const [k,v] of Object.entries(x)){
-    require(FIELD_KEYS.has(k)&&isStr(v)&&v.length<=500,'정보 범위 오류');out[k]=v;
+    require(FIELD_KEYS.has(k)&&isStr(v)&&v.length<=500,'메타데이터 범위 오류');out[k]=v;
     const en=ENUMS.find(g=>g.o[k]);
     if(k==='short_category')require(SHORT_CATEGORIES.includes(v),'쇼츠 분류 오류');
     else if(k==='short_uploaded')day(v,'견본 업로드 날짜 오류');
@@ -84,7 +92,7 @@ function safeFields(x){
     }
     else if(k==='job_deadline')day(v,'구인 마감일 오류');
     else{
-      require(!v||v.startsWith(TAG)||v.startsWith(NEED),'견본 정보만 허용');
+      require(!v||v.startsWith(TAG)||v.startsWith(NEED),'견본 메타데이터만 허용');
       if(k==='source_url'&&v&&v!==NEED)require(/^\[견본\] https:\/\/example\.invalid\/(news|jobs|sale|events)\/[a-zA-Z0-9-]+$/.test(v),'원문은 견본 example.invalid/news/ 또는 /jobs/ 또는 /sale/ 또는 /events/ 주소 또는 [내용 필요]만 허용');
       if(k==='news_category')require(['',NEED,1,2,3,4,5].some(n=>v===(typeof n==='number'?'[견본] 분류 '+n:n)),'뉴스 분류 검수값 오류');
       if(k==='youtube_url'&&v&&v!==NEED)require(/^\[견본\] https:\/\/(www\.)?youtube\.com\/watch\?v=fixture-[a-zA-Z0-9-]+$/.test(v),'견본 YouTube 링크 형식만 허용');
@@ -129,13 +137,37 @@ function mediaMeta(r){
     require(f.media_own_rights==='checked'||!live,'온맘 자체 권리 검수 필요');
   }else require(!live,'보고듣기 원본 유형 필수');
 }
+const CONTACTS=new RegExp(CONTACT.source,'gu');
+function sampleText(v,limit,msg='내용을 적어 주세요',empty=false){
+  require(isStr(v)&&v.length<=limit&&(empty||v.trim()),msg);
+  for(const x of v.match(CONTACTS)||[])require(x.toLowerCase().endsWith('@example.com')||x.replace(/\D/g,'')==='01000000000','실제 연락처는 넣지 마세요');
+  return v.trim();
+}
+function adSize(page,slot){
+  if(page.startsWith('list-'))return slot===1?[970,90]:page==='list-news'?[300,600]:[300,250];
+  if(page==='index')return [970,90];
+  if(page==='search'||slot===1||page==='news'||page==='news-summary')return [300,250];
+  return [970,90];
+}
+function adImage(v,[w,h]){
+  if(v===null)return null;
+  require(v&&typeof v==='object'&&isStr(v.name)&&v.name.length>0&&v.name.length<=100,'그림 파일 정보가 맞지 않아요');
+  require(v.w===w&&v.h===h,`그림 크기는 ${w}×${h}이어야 해요`);return {name:v.name,w,h};
+}
+function adDetails(p,row){
+  if('advertiser' in p)row.advertiser=fixtureText(p.advertiser,100);
+  if('alt' in p)row.alt=fixtureText(p.alt,200);
+  if('url' in p){require(isStr(p.url)&&/^\[견본\] https:\/\/example\.invalid\/[a-zA-Z0-9\/-]{1,100}$/.test(p.url),'연결 주소는 [견본] https://example.invalid/ 형식만 돼요');row.url=p.url}
+  if('image' in p)row.image=adImage(p.image,adSize(row.page,row.slot));
+  if('image_mobile' in p)row.image_mobile=adImage(p.image_mobile,[320,100]);
+}
 const uniq=xs=>[...new Set(xs)].sort();
 class Workflow{
   constructor(){
     const s={policies:Object.fromEntries(CATS.map(c=>[c,AUTO.includes(c)?'auto_pass':'human_all'])),checks:Object.fromEntries(AUTO_CHECKS.map(k=>[k,true])),
       sources:['news','jobs','sale','events'].map(c=>({id:'fixture-source-'+c,category:c,title:'[견본] '+c+' 출처',owner:AI[c],enabled:true,failures:0,method:'수동 견본'})),
-      channels:[],excluded_shorts:[],shorts_pins:[],sections:SECTIONS.map((n,i)=>({id:'section-'+(i+1),name:n,visible:true,fill:'manual',count:5})),sections_previous:null,
-      headlines:{news:[],kohelet:[],events:[]},categories:CATS.map(c=>({id:'cat-'+c,category:c,name:c,slug:c,visible:true,description:NEED})),ads:[],promos:[],reports:[],last_tick:null};
+      channels:[],excluded_shorts:[],shorts_pins:[],sections:SECTIONS.map((n,i)=>({id:'section-'+(i+1),name:n,visible:true,fill:i>0&&i<9?'latest':'manual',count:5,pins:[]})),sections_previous:null,
+      headlines:{news:[],kohelet:[],events:[]},categories:CATS.map(c=>({id:'cat-'+c,category:c,name:c,slug:c,visible:true,description:NEED})),ads:[],promos:[],reports:[],inquiries:[],report_auto_hide:false,counter:0,pages:PAGES.map(([id,name])=>({id,name,title:TAG+' '+name,body:NEED,visible:false})),last_tick:null};
     this.d={rows:[],settings:s,history:[]};
   }
   setting(k){return clone(this.d.settings[k])}
@@ -145,13 +177,14 @@ class Workflow{
   rows(){return clone(this.d.rows).reverse()}
   get(id){const r=this.d.rows.find(r=>r.id===id);require(r,'글 없음');return clone(r)}
   _save(r){const i=this.d.rows.findIndex(x=>x.id===r.id);if(i>=0)this.d.rows.splice(i,1);this.d.rows.push(clone(r))}
+  _no(){const n=this.setting('counter')+1;this._set('counter',n);return n}
   _fresh(c,title,summary,o={}){
     let {body='',partner=false,flags=[],origin='manual',owner='fixture-author',state='draft',expires=null,source=null,channel=null,video_key=null}=o;
     require(CATS.includes(c),'분류 오류');fixture(title,summary);
     require(isStr(body)&&(!body||body.startsWith(TAG))&&body.length<=10000,'본문은 [견본]으로 시작해야 해요');flags=flagsOf(flags);
     if(c==='news'&&!partner&&body){flags.push('nonpartner_full');body=''}
     if(expires)expires=iso(expires);
-    return {id:newId(),category:c,title,summary,body,partner,flags:uniq(flags),origin,owner,state,scheduled_for:null,expires:expires||null,source_removed:false,source,channel,video_key,created:now(),updated:now(),human_checks:{},fields:{}};
+    return {id:newId(),no:this._no(),category:c,title,summary,body,partner,flags:uniq(flags),origin,owner,state,scheduled_for:null,expires:expires||null,source_removed:false,source,channel,video_key,created:now(),updated:now(),human_checks:{},fields:{}};
   }
   _ingest(p){
     const c=p.category,ins=p.inspection;let ch;
@@ -176,18 +209,18 @@ class Workflow{
     this._history('content',item.id,{id:'AI 수집 · '+(AI[c]??NEED)},item.state==='published'?'auto_publish':'queue_review','견본 자동 점검, 실권리 확인 아님',null,item);return item;
   }
   state(){
-    const content=this.rows(),s=clone(this.d.settings);delete s.sections_previous;const n=f=>content.filter(f).length;
-    const counts={flagged:n(r=>r.state==='pending_review'&&r.flags.length),review:n(r=>r.state==='pending_review'&&!r.flags.length),reported:s.reports.filter(x=>x.status==='open').length,promo:s.promos.filter(x=>x.status==='requested').length,failures:s.sources.filter(x=>x.failures>=3&&x.enabled).length,scheduled:n(r=>r.state==='scheduled'),published:n(r=>r.state==='published')};
-    counts.people=['flagged','review','reported','promo','failures','scheduled'].reduce((t,k)=>t+counts[k],0);
-    return {fixture:true,public_release_enabled:false,content,settings:s,history:this.history().slice(0,120),counts,states:{...STATES_KR},categories:[...CATS],human_checks:[...HUMAN_CHECKS],auto_checks:[...AUTO_CHECKS]};
+    const content=this.rows(),s=clone(this.d.settings);delete s.sections_previous;delete s.counter;const n=f=>content.filter(f).length;
+    const counts={flagged:n(r=>r.state==='pending_review'&&r.flags.length),review:n(r=>r.state==='pending_review'&&!r.flags.length),reported:s.reports.filter(x=>x.status==='open').length,promo:s.promos.filter(x=>x.status==='requested').length,failures:s.sources.filter(x=>x.failures>=3&&x.enabled).length,scheduled:n(r=>r.state==='scheduled'),published:n(r=>r.state==='published'),inquiry:s.inquiries.filter(x=>x.status==='received').length,urgent:s.reports.filter(x=>x.status==='open'&&x.urgent).length};
+    counts.people=['flagged','review','reported','inquiry','promo','failures','scheduled'].reduce((t,k)=>t+counts[k],0);
+    return {fixture:true,public_release_enabled:false,content,settings:s,history:this.history().slice(0,300),counts,states:{...STATES_KR},categories:[...CATS],human_checks:[...HUMAN_CHECKS],auto_checks:[...AUTO_CHECKS],staff:[...STAFF],inquiry_types:{...INQUIRY_TYPES},inquiry_results:[...INQUIRY_RESULTS],report_kinds:[...REPORT_KINDS],section_kind:{...SECTION_KIND}};
   }
   _at(){return Math.max(Date.now(),dt(this.setting('last_tick')||now()))}
   public(id){
     const r=this.get(id);require(r.state==='published','숨김/미발행/삭제 자료');const checks=this.setting('checks'),x={};
-    for(const k of ['id','category','title','summary','partner'])x[k]=r[k];
+    for(const k of ['id','category','title','summary','partner'])x[k]=r[k];x.no=r.no??0;
     require(!(checks.expired&&['jobs','events'].includes(r.category)&&r.expires&&dt(r.expires)<=this._at()),'마감/종료된 자료');
     require(!(checks.source_removed&&r.source_removed),'원문 삭제된 자료');
-    x.fields=Object.fromEntries(Object.entries(r.fields).filter(([k])=>r.category!=='news'||r.partner||!['image_alt','image_caption','youtube_url'].includes(k)));
+    x.fields=Object.fromEntries(Object.entries(r.fields).filter(([k])=>r.category!=='news'||r.partner||!['image_file','image_alt','image_caption','youtube_url'].includes(k)));
     x.expires=r.expires;x.origin=r.origin;
     if(r.category==='shorts'){
       const ch=this.setting('channels').find(z=>z.id===r.channel&&z.state!=='deleted');
@@ -200,6 +233,112 @@ class Workflow{
     return x;
   }
   publicFeed(){const out=[];for(const r of this.rows())if(r.state==='published')try{out.push(this.public(r.id))}catch(e){if(!(e instanceof PolicyError))throw e}return out}
+  _sections(xs){
+    const old=this.setting('sections');require(Array.isArray(xs)&&xs.length===SECTIONS.length&&new Set(xs.map(y=>y.id)).size===xs.length&&xs.every(y=>old.some(z=>z.id===y.id)),'섹션 11개 유지');
+    return xs.map(y=>{
+      require(isStr(y.name)&&y.name.length>0&&y.name.length<=100&&typeof y.visible==='boolean'&&['manual','latest','popular'].includes(y.fill)&&Number.isInteger(y.count)&&y.count>=1&&y.count<=20,'섹션 값 오류');
+      const pins=y.pins??[],kind=SECTION_KIND[y.id];require(Array.isArray(pins)&&pins.length<=20&&new Set(pins).size===pins.length&&(!pins.length||!['headline','rank','ad'].includes(kind)),'고정한 글 오류');
+      for(const id of pins)require(this.get(id).category===kind,'이 섹션에 맞는 글만 고정할 수 있어요');
+      return {id:y.id,name:y.name,visible:y.visible,fill:y.fill,count:y.count,pins};
+    });
+  }
+  publicEventPromos(){
+    const at=this._at(),out=[];
+    for(const p of this.setting('promos')){
+      if(p.kind!=='events'||p.status!=='mock_confirmed'||!p.content_id||!(dt(p.start)<=at&&at<dt(p.end)))continue;
+      let x;try{x=this.public(p.content_id)}catch(e){if(e instanceof PolicyError)continue;throw e}
+      if(x.category==='events'&&x.fields.event_status!=='취소')out.push(p);
+    }
+    return out;
+  }
+  publicMain(sections){
+    // 메인 화면에 실제로 보일 모습. 저장 전 설정을 넣으면 미리보기가 된다.
+    const xs=sections?this._sections(clone(sections)):this.setting('sections'),feed=this.publicFeed().sort((a,b)=>b.no-a.no),by=new Map(feed.map(r=>[r.id,r])),heads=this.setting('headlines');
+    const head=xs.find(s=>SECTION_KIND[s.id]==='headline'),news=heads.news.filter(i=>by.has(i)),used=new Set(head.visible?news.slice(0,head.count):[]);
+    const promos=this.publicEventPromos().sort((a,b)=>a.slot-b.slot).map(p=>p.content_id);
+    return xs.filter(s=>s.visible).map(s=>{
+      const kind=SECTION_KIND[s.id],row={id:s.id,name:s.name,kind,items:[]};
+      if(kind==='ad')row.ads=this.publicAds('index');
+      else if(kind==='headline')row.items=news.slice(0,s.count).map(i=>by.get(i));
+      else if(kind!=='rank'){
+        const more={kohelet:heads.kohelet,events:[...promos,...heads.events],shorts:this.setting('shorts_pins')}[kind]??[];
+        const ids=new Set([...(s.pins??[]),...more].filter(i=>by.has(i)));
+        if(s.fill!=='manual'){let rest=feed.filter(r=>r.category===kind&&!(kind==='news'&&used.has(r.id)));if(s.fill==='popular')rest=rest.sort((a,b)=>(b.views??0)-(a.views??0));for(const r of rest)ids.add(r.id)}
+        row.items=[...ids].slice(0,s.count).map(i=>({...by.get(i),promo:kind==='events'&&promos.includes(i)}));
+      }
+      return clone(row);
+    });
+  }
+  publicPages(){return this.setting('pages').filter(y=>y.visible).map(({id,name,title,body})=>({id,name,title,body}))}
+  _inquiry(a,p,reason){
+    const x=this.setting('inquiries'),op=p.op;
+    if(op==='add'){
+      const f=p.fields??{};require(isStr(p.type)&&Object.hasOwn(INQUIRY_TYPES,p.type),'신청 종류 오류');require(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).length<=20,'신청 내용 오류');
+      for(const [k,v] of Object.entries(f)){require(k.length>0&&k.length<=40,'신청 내용 오류');sampleText(v,1000,'신청 내용 오류',true)}
+      const title=fixtureText(p.title);sampleText(title,200);const target=p.target_id||null;if(target)this.get(target);
+      const r={id:newId(),no:this._no(),type:p.type,title,fields:f,target_id:target,status:'received',assignee:'',memos:[],result:'',content_id:null,created:now(),updated:now()};
+      x.push(r);this._set('inquiries',x);this._history('inquiry',r.id,a,'inquiry_add',reason,null,r);return r;
+    }
+    reviewer(a);const i=x.findIndex(y=>y.id===p.id);require(i>=0,'신청 없음');const old=x[i],r=clone(old);
+    if(op==='assign'){require([...STAFF,''].includes(p.assignee),'담당자 오류');r.assignee=p.assignee}
+    else if(op==='memo')r.memos.push({by:a.id,text:sampleText(p.text,500,'메모를 적어 주세요'),at:now()});
+    else if(op==='accept'){require(r.status==='received','새 신청만 접수할 수 있어요');r.status='accepted'}
+    else if(op==='process'){require(r.status==='accepted','접수한 신청만 처리로 옮길 수 있어요');r.status='processing'}
+    else if(op==='done'){require(['accepted','processing'].includes(r.status),'먼저 접수해 주세요');require(INQUIRY_RESULTS.includes(p.result),'처리 결과를 골라 주세요');r.status='done';r.result=p.result}
+    else if(op==='reopen'){require(r.status==='done','완료한 신청만 다시 열 수 있어요');r.status='processing';r.result=''}
+    else if(op==='convert'){
+      const c=INQUIRY_CONTENT[r.type];require(c,'구인, 매물, 행사 신청만 글로 만들 수 있어요');require(['accepted','processing'].includes(r.status),'먼저 접수해 주세요');require(!r.content_id,'이미 글로 만들었어요');
+      const item=this._fromInquiry(c,r,a);this._history('content',item.id,a,'from_inquiry',reason,null,item);r.content_id=item.id;r.status='processing';
+    }else throw new PolicyError('신청 처리 오류');
+    r.updated=now();x[i]=r;this._set('inquiries',x);this._history('inquiry',r.id,a,'inquiry_'+op,reason,old,r);return r;
+  }
+  _fromInquiry(c,r,a){
+    // 개인 이름과 연락처는 글로 옮기지 않는다.
+    const f=r.fields,tag=k=>f[k]?TAG+' '+f[k]:NEED,E=Object.assign({},...ENUMS.map(g=>g.o)),pick=(k,e)=>E[e].includes(f[k])?f[k]:NEED;let text,out;
+    if(c==='jobs'){text=f['맡을 일과 자격'];out={job_type:pick('사역 분야','job_type'),job_employment:pick('고용 형태','job_employment'),job_region:pick('지역','job_region'),job_church:tag('교회 이름'),job_application:tag('지원 방법'),...(f['접수 마감일']?{job_deadline_kind:'fixed',job_deadline:f['접수 마감일']}:{job_deadline_kind:'until_filled'})}}
+    else if(c==='sale'){text=f['매물 설명'];out={sale_trade:pick('거래 유형','sale_trade'),sale_property:pick('매물 유형','sale_property'),sale_region:pick('지역','sale_region'),sale_status:'게시 중',sale_price_kind:'undisclosed'};if(f['면적(㎡)'])out.sale_area=f['면적(㎡)']}
+    else{
+      text=f['행사 소개'];out={event_type:pick('행사 종류','event_type'),event_fee:pick('참가비','event_fee'),event_status:'정상',event_venue:tag('장소'),event_host:tag('주최')};
+      if(f['날짜']&&f['시작 시간']){out.event_start=f['날짜']+'T'+f['시작 시간'];safeFields({event_start:out.event_start});out.event_end=new Date(Date.parse(out.event_start+':00Z')+72e5).toISOString().slice(0,16)}
+    }
+    text=TAG+' '+(text||'신청 내용 확인 필요');const item=this._fresh(c,r.title,text.slice(0,300),{body:text,state:'pending_review',owner:a.id});item.fields=safeFields(out);item.inquiry_id=r.id;
+    jobMeta(item);saleMeta(item);eventMeta(item);this._save(item);return item;
+  }
+  _report(a,p,reason){
+    const x=this.setting('reports'),op=p.op;
+    if(op==='rule'){admin(a);require(typeof p.value==='boolean','설정 값 오류');this._cfg('report_auto_hide',p.value,a,reason,'report_rule');return p.value}
+    if(op==='add'){
+      const title=fixtureText(p.title),kind=p.kind??REPORT_KINDS.at(-1);require(REPORT_KINDS.includes(kind),'신고 이유 오류');
+      const detail=sampleText(p.detail??'',1000,'신고 내용 오류',true),target=p.target_id||null,t=target?this.get(target):null;
+      const r={id:newId(),no:this._no(),title,kind,detail,target_id:target,urgent:REPORT_URGENT.includes(kind),auto_hidden:false,status:'open',result:'',note:'',closed_by:'',created:now(),closed:null};
+      if(t&&r.urgent&&this.setting('report_auto_hide')&&t.state==='published'){const n={...t,state:'hidden',updated:now()};this._save(n);this._history('content',t.id,{id:'신고 자동 숨김'},'hide',kind,t,n);r.auto_hidden=true}
+      x.push(r);this._set('reports',x);this._history('report',r.id,a,'report_add',reason,null,r);return x;
+    }
+    reviewer(a);const i=x.findIndex(y=>y.id===p.id);require(i>=0&&['close','reopen'].includes(op),'신고 처리 오류');const old=x[i],r=clone(old);
+    if(op==='reopen'){require(r.status==='closed','끝난 신고만 다시 열 수 있어요');Object.assign(r,{status:'open',result:'',closed:null,closed_by:''})}
+    else{
+      require(r.status==='open','이미 끝난 신고예요');const res=p.result??'kept';require(['hidden','fixed','kept'].includes(res),'처리 결과를 골라 주세요');
+      const note=sampleText(p.note??'',400,'처리 내용은 400자까지예요',true),t=r.target_id?this.get(r.target_id):null;
+      if(res==='hidden'){require(t,'신고한 글이 연결돼 있지 않아요');if(!['hidden','deleted','excluded'].includes(t.state))this._edit(a,r.target_id,'hide',{},'신고 처리: '+r.kind)}
+      else if(r.auto_hidden&&t&&t.state==='hidden'){const n={...t,state:'published',updated:now()};jobMeta(n);eventMeta(n);this._save(n);this._history('content',t.id,a,'report_restore',reason,t,n)}
+      Object.assign(r,{status:'closed',result:res,note,closed:now(),closed_by:a.id});
+    }
+    x[i]=r;this._set('reports',x);this._history('report',r.id,a,'report_'+op,reason,old,r);return x;
+  }
+  _bulk(a,p,reason){
+    const {ids,op}=p;require(Array.isArray(ids)&&ids.length>0&&ids.length<=50&&new Set(ids).size===ids.length,'글을 1건에서 50건까지 골라 주세요');
+    require(['submit','publish','changes','hide','delete'].includes(op),'한 번에 처리할 수 없는 일이에요');if(op==='publish'){reviewer(a);checksPass(p.checks)}
+    const done=[],failed=[];
+    for(const id of ids){const keep=clone(this.d);try{if(op==='publish')require(this.get(id).category!=='sale','매물은 한 건씩 확인하고 발행해요');this._edit(a,id,op,p,reason);done.push(id)}catch(e){if(!(e instanceof PolicyError))throw e;this.d=keep;failed.push({id,error:e.message})}}
+    return {done,failed};
+  }
+  _page(a,p,reason){
+    admin(a);const x=this.setting('pages'),r=x.find(y=>y.id===p.id);require(r,'안내 화면 없음');
+    if(p.op==='edit'){r.title=fixtureText(p.title);const b=p.body;require(b===NEED||(isStr(b)&&b.startsWith(TAG)&&b.length>4&&b.length<=20000),'본문은 [견본]으로 시작해야 해요');sampleText(b,20000);r.body=b;if(b===NEED)r.visible=false}
+    else if(p.op==='toggle'){require(r.visible||r.body!==NEED,'내용을 먼저 채워 주세요');r.visible=!r.visible}
+    else throw new PolicyError('안내 화면 처리 오류');
+    this._cfg('pages',x,a,reason,'page_'+p.op);return x;
+  }
   _cfg(key,val,a,reason,act='settings'){const old=this.setting(key);this._set(key,val);this._history('settings',key,a,act,reason,old,val)}
   _unpin(id,a,reason,act){const pins=this.setting('shorts_pins');if(pins.includes(id))this._cfg('shorts_pins',pins.filter(z=>z!==id),a,reason,act)}
   _edit(a,id,op,p,reason){
@@ -301,8 +440,7 @@ class Workflow{
       admin(a);const old=this.setting('sections');let x;
       if(op==='undo'){x=this.setting('sections_previous');require(x!==null,'이전 설정 없음')}
       else{
-        x=p.sections;require(Array.isArray(x)&&x.length===SECTIONS.length&&new Set(x.map(y=>y.id)).size===x.length&&x.every(y=>old.some(z=>z.id===y.id)),'섹션 11개 유지');
-        for(const y of x)require(isStr(y.name)&&y.name.length>0&&y.name.length<=100&&typeof y.visible==='boolean'&&['manual','latest','popular'].includes(y.fill)&&Number.isInteger(y.count)&&y.count>=1&&y.count<=20,'섹션 값 오류');
+        x=this._sections(p.sections);
       }
       this._set('sections_previous',old);this._cfg('sections',x,a,reason,op||'save');return x;
     }
@@ -332,8 +470,13 @@ class Workflow{
         const {page,slot}=p;require(AD_PAGES.includes(page),'광고 페이지 오류');require(slot===1||slot===2,'페이지당 광고 2자리');if(page==='index'||page==='search')require(slot===1,'현재 승인 검수 화면은 1자리');
         const start=iso(p.start),end=iso(p.end);require(dt(start)<dt(end),'광고 기간 오류');const category=p.category??'all';require(category==='all'||category.startsWith('fixture-'),'견본 하위 분류만');
         require(!x.some(y=>y.page===page&&y.slot===slot&&y.category===category&&y.status==='active'&&lap(y,start,end)),'동일 광고 자리 기간 겹침');
-        x.push({id:newId(),title:fixtureText(p.title),page,category,slot,start,end,status:'active',label:'광고 · 견본',size:'승인 지면 규격',alt:NEED,url:NEED});
-      }else{const r=find(x,'광고 없음');require(['hide','delete','cancel','edit'].includes(op),'광고 처리 오류');if(op==='edit')r.title=fixtureText(p.title);else r.status={hide:'hidden',delete:'deleted',cancel:'cancelled'}[op]}
+        const row={id:newId(),title:fixtureText(p.title),page,category,slot,start,end,status:'active',label:'광고 · 견본',size:adSize(page,slot).join('×'),advertiser:NEED,alt:NEED,url:NEED,image:null,image_mobile:null};adDetails(p,row);x.push(row);
+      }else{const r=find(x,'광고 없음');require(['hide','show','delete','cancel','edit'].includes(op),'광고 처리 오류');
+        if(op==='edit'||op==='show'){
+          require(r.status!=='deleted','삭제한 광고예요');
+          if(op==='edit'){r.title=fixtureText(p.title);adDetails(p,r);if('start' in p||'end' in p){r.start=iso(p.start);r.end=iso(p.end);require(dt(r.start)<dt(r.end),'광고 기간 오류')}}else r.status='active';
+          require(r.status!=='active'||!x.some(y=>y.id!==r.id&&y.page===r.page&&y.slot===r.slot&&y.category===r.category&&y.status==='active'&&lap(y,r.start,r.end)),'동일 광고 자리 기간 겹침');
+        }else r.status={hide:'hidden',delete:'deleted',cancel:'cancelled'}[op]}
       this._cfg('ads',x,a,reason,op);return x;
     }
     if(action==='promo'){
@@ -356,18 +499,18 @@ class Workflow{
       }
       this._cfg('promos',x,a,reason,op);return x;
     }
-    if(action==='report'){
-      reviewer(a);const x=this.setting('reports');
-      if(op==='add')x.push({id:newId(),title:fixtureText(p.title),status:'open'});else{const r=x.find(y=>y.id===p.id);require(r&&op==='close','신고 처리 오류');r.status='closed'}
-      this._cfg('reports',x,a,reason,op);return x;
-    }
+    if(action==='report')return this._report(a,p,reason);
+    if(action==='inquiry')return this._inquiry(a,p,reason);
+    if(action==='bulk')return this._bulk(a,p,reason);
+    if(action==='page')return this._page(a,p,reason);
     throw new PolicyError('지원하지 않는 작업');
   }
   action(p){
     require(p&&typeof p==='object'&&!Array.isArray(p),'JSON 객체 필요');const a=actor(p.role),reason=reasonOf(p.reason),keep=clone(this.d);
+    require(a.role!=='visitor'||(['inquiry','report'].includes(p.action)&&p.op==='add'),'방문자는 신청과 신고만 할 수 있어요');
     try{return clone(this._action(a,clone(p),reason))}catch(e){this.d=keep;throw e}
   }
 }
-const api={setIds:f=>{ids=f},Workflow,PolicyError,CATS,HUMAN_CHECKS,AD_PAGES};
+const api={adSize,setIds:f=>{ids=f},Workflow,PolicyError,CATS,HUMAN_CHECKS,AD_PAGES};
 if(typeof module!=='undefined')module.exports=api;else root.OnmamAdmin=api;
 })(this);
