@@ -53,3 +53,11 @@ test('home ticker immediately before first notice card and accessible new tabs; 
  assert.equal(count(h,/target="_blank" rel="noopener noreferrer" href="\/portal-fixture\/article/g),5);
  assert.equal(count(h,/data-notice-id="/g),5);assert.match(h,/data-notice-unread-count>안 읽은 공지 18건/);
 });
+
+test('dashboard requests counts only own received/processing; unavailable not fake zero',()=>{
+ const ctx=make();ctx.state.featureRequests=[{siteId:'A',status:'received'},{siteId:'A',status:'processing'},{siteId:'A',status:'completed'},{siteId:'B',status:'received'}];
+ const h=homePage(ctx);assert.match(h,/data-home-requests><strong>2<\/strong>/);
+ for(const k of ['inquiry','storage','expiry'])assert.match(h,new RegExp('data-unconnected="'+k+'"><strong>미연결'));
+ assert.doesNotMatch(homePage({...ctx,role:'support'}),/data-home-requests/);
+ assert.match(homePage({...ctx,site:'B'}),/data-home-requests><strong>1<\/strong>/);
+});
