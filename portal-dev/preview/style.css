@@ -53,3 +53,9 @@ main{padding:28px clamp(16px,3vw,40px) 80px;max-width:1160px;width:100%}
  main{padding-top:20px}.local-admin-title{font-size:24px;line-height:34px}
 }
 @media(max-width:640px){.local-live .fields{grid-template-columns:minmax(0,1fr);padding:14px}.check{grid-template-columns:minmax(0,1fr)!important}.local-live dl{grid-template-columns:100px minmax(0,1fr)}}
+.local-live .row>button,.local-live .row>.button{justify-self:start}
+[data-page=dashboard]>.rows:not([data-page=dashboard]>h3~.rows){grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-page=dashboard]>.rows:not([data-page=dashboard]>h3~.rows)>.row{align-content:start}
+[data-page=dashboard]>.rows:not([data-page=dashboard]>h3~.rows)>.row>span{font-size:28px;line-height:36px;font-weight:800;color:var(--ink)}
+.local-live>.field{max-width:520px;margin-bottom:12px}
+@media(max-width:640px){[data-page=dashboard]>.rows:not([data-page=dashboard]>h3~.rows){grid-template-columns:repeat(2,minmax(0,1fr))}}

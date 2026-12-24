@@ -20,7 +20,7 @@ function go(url){
  const m=all.find(m=>m[0]===key)||[key,p==='edit'?'글 편집':'',''];
  $('title').textContent=$('top-title').textContent=m[1];$('lead').textContent=m[2]||'';
  if(p==='visitor'||p==='check')window.OnmamVisitor[p]($('panel'),q);else window.OnmamPanels.mount(p,q);
- paint();toggle(false);history.replaceState(null,'','#'+hash(key));scrollTo(0,0);
+ $('panel').dataset.page=p;paint();toggle(false);history.replaceState(null,'','#'+hash(key));scrollTo(0,0);
 }
 let badge={};
 function paint(){
