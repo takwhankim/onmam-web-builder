@@ -231,17 +231,21 @@
   }
   const num = (row, key, missing) => row.dataset[key] === undefined ? missing : Number(row.dataset[key]);
   const deadlineRank = r => ['모집 중','마감 임박'].includes(r.dataset.status) && Number.isFinite(days(r)) && days(r)>=0 ? days(r) : Infinity;
-  // 견본의 조회 수(data-views)는 임시 숫자다. 가격은 매매가나 보증금으로 견주고, 미공개는 맨 뒤에 둔다.
+  // 견본의 조회 수(data-views)는 임시 숫자다. 가격은 매매와 임대를 나눠,
+  // 매매는 매매가, 임대는 보증금과 월세로 견준다. 미공개는 그 묶음의 맨 뒤에 둔다.
   const sortKeys = {
     '최신순': r => page === 'jobs' ? 0 : -num(r,'posted',0),
     '마감일 빠른순': deadlineRank,
-    '가격 낮은순': r => num(r,'amount',Infinity),
+    '가격 낮은순': r => [r.dataset.deal === '임대' ? 1 : 0, num(r,'amount',Infinity), num(r,'rent',0)],
     '면적 넓은순': r => -num(r,'size',0),
     '인기순': r => -num(r,'views',0),
     '많이 본 순': r => -num(r,'views',0),
     '짧은 순': r => num(r,'minutes',Infinity),
   };
-  const compare = (a,b) => a === b ? 0 : a < b ? -1 : 1;
+  const compare = (a,b) => {
+    if (Array.isArray(a)) { for (let i = 0; i < a.length; i++) { const c = compare(a[i],b[i]); if (c) return c; } return 0; }
+    return a === b ? 0 : a < b ? -1 : 1;
+  };
   function pageButton(label, target, options = {}) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn list-page'; b.textContent = label;
@@ -307,6 +311,8 @@
       const nav = view.querySelector('[data-list-pages]'), more = view.querySelector('[data-list-more]');
       if (nav) { renderPages(nav, pages); nav.classList.toggle('list-pages--empty', !found.length); }
       if (more) more.hidden = listPage >= pages;
+      const sortNote = view.querySelector('[data-sort-note]');
+      if (sortNote) sortNote.hidden = sort !== '가격 낮은순' || Boolean(choices.deal) || !found.length;
       const total = view.querySelector('[data-list-count]');
       if (total) total.textContent = String(found.length);
       const narrowed = Boolean(active.length || query || pickedDay);

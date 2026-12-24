@@ -622,3 +622,4 @@
 .portal-content .list-group[aria-pressed="true"] { background:#1a1a1f; border-color:#1a1a1f; color:#fff; }
 .list-author { padding:0; border:0; background:transparent; color:#1a1a1f; font:inherit; font-weight:600; cursor:pointer; }
 .list-author:hover { text-decoration:underline; }
+.sort-note { margin:0; padding:10px 0 0; }
