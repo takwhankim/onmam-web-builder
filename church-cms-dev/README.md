@@ -37,3 +37,5 @@
 - 합성 기본 가입 승인·보류/복귀·거절 사유 및 처리자, 홈 대기/보류 수: `node tests/admission-http.mjs`, `node tests/browser-admission.mjs`. 별도 인증 조건 변경 없음.
 
 - 교회별 종합 격리 검수: `node tests/tenant-integration-http.mjs`, `node tests/browser-tenant-integration.mjs`. 합성 권한/주소·식별자·CSRF·첨부 차단이며 운영 인증 및 보안 점검과 별개.
+
+- 합성 연락처 가림/명시 사유 열람/별도 이력: `node tests/contact-mask-http.mjs`, `node tests/browser-contact-mask.mjs`. 실제 개인정보 미수집·열람 없음, 운영 권한 및 보존 법무 미확정.
