@@ -1,7 +1,7 @@
 /* Breakpoints from the final handoff. The desktop and compact variants preserve
    the reference's different composition and reading order, not fixed canvases. */
 html { color: #1a1a1f; background: #fff; }
-body, button, input { font-family: Pretendard, "Apple SD Gothic Neo", sans-serif; }
+body, button, input { font-family: "Onmam Sans", Pretendard, "Apple SD Gothic Neo", sans-serif; }
 [hidden] { display: none !important; }
 .layout { --gutter: 32px; min-inline-size: 0; overflow-wrap: anywhere; }
 .layout--compact { --gutter: 16px; display: none; }

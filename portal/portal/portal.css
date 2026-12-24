@@ -26,7 +26,7 @@ a.menu-trigger:hover { color: #c20a54; }
 .portal-content .filter-select {
   max-width: 100%; min-height: 36px; padding: 5px 25px 5px 10px;
   border-radius: 8px; border: 1px solid #d8d8de; color: #1a1a1f; background: #fff;
-  font: 600 13px/1.35 Pretendard, sans-serif;
+  font: 600 13px/1.35 "Onmam Sans", Pretendard, sans-serif;
 }
 .portal-content .fb button.chip { cursor: pointer; box-sizing: border-box; border: 1px solid #e6e6ea; box-shadow: none; }
 .portal-content .fb button.chip[aria-pressed="false"] { color: #5c5c66; background: #fff; }
