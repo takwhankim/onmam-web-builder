@@ -83,6 +83,11 @@ document.addEventListener('click', e => {
   }
   if (target.dataset.state === 'inquiry') show(target, '홈페이지 제작·개편 문의', '문의 접수는 이 검수본에 연결되어 있지 않습니다.');
   if (target.dataset.state === 'social') show(target, target.dataset.provider + ' 로그인', '실제 소셜 로그인·회원가입은 이 검수본에 연결되어 있지 않습니다.');
+  if (target.dataset.state === 'sample') {
+    e.preventDefault();
+    if (target.dataset.sample === 'video') show(target, '견본 영상 자리', '실제 영상이 아닙니다. 올릴 영상이 정해지면 이 자리에서 재생됩니다.');
+    else show(target, '견본 글', '지어낸 제목으로 자리만 보여 드립니다. 실제 글이 올라오면 이 자리에서 열립니다.');
+  }
   if (target.dataset.state === 'pending') { e.preventDefault(); show(target, '준비 중인 화면', '이 검수본에서는 자리와 화면 상태만 확인할 수 있습니다.'); }
 });
 document.addEventListener('keydown', event => {

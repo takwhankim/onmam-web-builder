@@ -114,3 +114,8 @@ a.menu-trigger:hover { color: #c20a54; }
   /* 아래에 붙은 단추가 추천 글의 화살표보다 위에 오고, 화면 가장자리에 닿지 않게 한다. */
   .layout--compact .portal-content:has(>.list-bottom-action) > .list-bottom-action { padding-inline: var(--gutter) !important; z-index: 3; }
 }
+/* 실제 영상이 아닌 자리는 한눈에 견본이라고 알 수 있게 한다. */
+.sample-tag {
+  position: absolute; right: 8px; top: 8px; padding: 1px 7px; border-radius: 4px;
+  background: rgb(26 26 31 / .78); color: #fff; font-size: 12px; line-height: 18px; font-weight: 700;
+}
