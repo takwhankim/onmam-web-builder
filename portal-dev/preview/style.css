@@ -1,0 +1,55 @@
+/* 관리자 틀. 색과 글자는 승인된 포털 관리자 시안을 따른다. */
+:root{color-scheme:light;--brand:#e40e64;--ink:#1a1a1f;--sub:#5c5c66;--line:#e6e6ea;--bg:#f6f6f8;--deep:#1f1a2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;overflow-x:clip}
+.notice{margin:0;padding:10px 16px;background:#fff3dc;color:#6d3a00;font-size:14px;line-height:20px;text-align:center}
+.top{display:none}
+.frame{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+#nav{background:var(--deep);color:#b4b4be;padding:20px 12px 40px}
+#nav .brand{margin:0;padding:0 12px 8px;display:grid}#nav .brand b{color:#fff;font-size:18px}#nav .brand span{font-size:13px}
+#nav .group{margin:16px 0 4px;padding:0 12px;font-size:13px;font-weight:700}
+#nav a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;color:#fff;font-size:15px;font-weight:600;text-decoration:none}
+#nav a:hover{background:#322b47}#nav a[aria-current]{background:#fff;color:var(--ink)}
+#nav a span{min-width:24px;padding:0 7px;border-radius:999px;background:var(--brand);color:#fff;font-size:13px;line-height:20px;text-align:center}
+main{padding:28px clamp(16px,3vw,40px) 80px;max-width:1160px;width:100%}
+.local-admin-title{font-size:28px;line-height:38px;font-weight:800;margin:0}
+.lead{margin:2px 0 16px;color:var(--sub)}
+.local-live{border:0;background:none;padding:0;font-size:15px;line-height:24px;overflow-wrap:anywhere}
+.local-live h2:empty{display:none}.local-live h2{font-size:20px;line-height:30px;margin:20px 0 8px}
+.local-live h3{font-size:18px;line-height:28px;margin:28px 0 8px}
+.local-live .note{font-size:14px;line-height:21px;color:var(--sub);margin:0 0 10px}
+.local-live .field{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.local-live .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.local-live .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.local-live button,.local-live .button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid #cfcfd6;padding:8px 14px;background:#fff;font:600 15px/22px inherit;font-family:inherit;color:var(--ink);cursor:pointer;text-decoration:none}
+.local-live button:hover,.local-live .button:hover{border-color:var(--ink)}
+.local-live button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.local-live input,.local-live select,.local-live textarea{min-height:44px;border-radius:8px;border:1px solid #b4b4be;padding:8px 12px;background:#fff;color:var(--ink);font:400 16px/24px inherit;font-family:inherit;width:100%}
+.local-live [disabled]{background:#f0f0f3;color:#6e6e78}
+.local-live input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--brand)}
+.local-live textarea{min-height:110px}
+.local-live label{min-height:44px}
+.local-live .rows{display:grid;gap:8px;margin:10px 0}
+.local-live .row{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.local-live .row>b,.news-admin-titlebox>b{font-size:16px;line-height:24px}.local-live .row p{margin:0;color:var(--sub)}
+.local-live .row .field{font-size:13px}.local-live .row .actions>input{flex:1 1 200px;width:auto}
+.local-live .message{font-weight:600;color:#a80849;margin:0 0 10px}.local-live .message:empty{display:none}
+.local-live .warn{color:#7a4000;background:#fff3dc;border-radius:8px;padding:10px 14px;margin:10px 0}
+.local-live .badge{display:inline-block;font-size:15px;font-weight:700;color:#1f7a45;background:#e6f4ec;padding:6px 12px;border-radius:8px;margin:0 0 6px}
+.local-live dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:6px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.local-live dt{color:var(--sub)}.local-live dd{margin:0}
+.news-admin-head{display:none!important}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+.v-row{display:grid;gap:2px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}.v-row span,.v-row small{color:var(--sub)}.v-row:hover b{text-decoration:underline}
+.v-ad{margin:8px 0;padding:18px;border:1px dashed #b4b4be;border-radius:8px;text-align:center;color:var(--sub)}.v-ad.on{background:#fdecf3;border-color:#e59dbd;color:#8a0a45;font-weight:600}
+.v-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:12px}.v-item h3{margin:0 0 8px;font-size:22px;line-height:32px}.v-body{white-space:pre-line}.v-sum{color:var(--sub)}
+.check{grid-template-columns:minmax(0,240px) minmax(0,1fr)!important}.check b::before{content:'됨';font-size:13px;padding:2px 8px;border-radius:4px;margin-right:8px;background:#e6f4ec;color:#1f7a45}.check.part b::before{content:'일부';background:#fff3dc;color:#7a4000}.check.no b::before{content:'없음';background:#f0f0f3;color:#5c5c66}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:12px 18px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;z-index:20}#toast.err{background:#a80849}#toast[hidden]{display:none}
+:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+@media(max-width:900px){
+ .frame{display:block}.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;position:sticky;top:0;z-index:10;background:var(--deep);color:#fff;padding:6px 12px}
+ .top b{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #6b6480;background:none;color:#fff;font:600 15px/1 inherit;font-family:inherit}
+ #nav{display:none}#nav.open{display:block}
+ main{padding-top:20px}.local-admin-title{font-size:24px;line-height:34px}
+}
+@media(max-width:640px){.local-live .fields{grid-template-columns:minmax(0,1fr);padding:14px}.check{grid-template-columns:minmax(0,1fr)!important}.local-live dl{grid-template-columns:100px minmax(0,1fr)}}
