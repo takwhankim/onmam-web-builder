@@ -1,3 +1,4 @@
+import {initialVerification,verificationPending,verificationAction,verificationPanel,verificationPublicNote} from './member-verification.mjs';
 import {onPublishedLevel,levelAction,levelPanel} from './member-level.mjs';
 import {postTaxonomy} from './sermon-taxonomy.mjs';
 import { randomUUID } from 'node:crypto';
@@ -120,6 +121,7 @@ export function memberJoinAction(ctx){
  const m=seedMember(ctx.site,randomUUID(),alias,'junior',j.mode==='instant'?'active':'pending');
  m.joinedAt=ISO();m.approvedAt=m.status==='active'?ISO():null;m.approvedBy=m.status==='active'?'fixture-self':null;
  m.extraFields=extra.answers;m.consents={termsVersion:j.termsVersion,privacyVersion:j.privacyVersion,termsSnapshot:j.terms,privacySnapshot:j.privacy,schemaVersion:extra.schemaVersion,termsAt:ISO(),privacyAt:ISO(),onmam:bool(ctx,'onmam'),onmamAt:bool(ctx,'onmam')?ISO():null,onmamChoiceAt:ISO()};
+ initialVerification(ctx.state,m,j.mode);
  ctx.state.members.push(m);return {ok:true,status:200,message:(m.status==='active'?'합성 가입 완료.':'합성 가입 신청 완료. 교회 운영자 승인 대기입니다.')+' 온맘닷컴 함께 가입 '+(m.consents.onmam?'선택':'미선택')+' · 실제 로그인·포털 가입은 실행하지 않았습니다.'};
 }
 export function membersAction(ctx){
@@ -127,6 +129,7 @@ export function membersAction(ctx){
  const rawAction=action(ctx),a=rawAction==='bulk'?get(ctx,'bulkAction'):rawAction,m=member(ctx,get(ctx,'memberId'));
  if((rawAction==='bulk'&&ctx.form?.getAll('bulkAction').length!==1)||(a.startsWith('bulk-')&&rawAction!=='bulk')||(rawAction!=='bulk'&&ctx.form?.has('bulkAction'))||(rawAction==='bulk'&&!a.startsWith('bulk-')))return fail('잘못된 일괄 작업 요청입니다.');
  if((a.startsWith('bulk-')||a==='approve-all')&&ctx.form?.getAll('confirmBulk').length!==1)return fail('일괄 작업 확인을 선택해 주세요.');
+ if(a.startsWith('verification-')){if(a==='verification-policy'?ctx.form.has('memberId'):ctx.form.getAll('memberId').length!==1)return fail('합성 인증 대상 확인 오류.');const r=verificationAction(ctx,m,actorId(ctx),isOwner(ctx));return r.ok?good(ctx,r.message,a==='verification-policy'?'join':'list&id='+encodeURIComponent(m.id)):r;}
  if(['level-policy','level-manual'].includes(a)){const r=levelAction(ctx,m,actorId(ctx),isOwner(ctx));return r.ok?good(ctx,r.message,'grades'):r;}
  if(['post-hide','post-delete'].includes(a)){
   const p=ctx.state.posts.find(x=>x.id===get(ctx,'postId')&&x.siteId===ctx.site);
@@ -153,6 +156,7 @@ export function membersAction(ctx){
   if(!ids.length||ids.length>100||ids.some(x=>!x)||new Set(ids).size!==ids.length)return fail('대상은 1~100명이며 중복 선택은 허용하지 않습니다.');
   const rows=ids.map(id=>member(ctx,id));if(rows.some(x=>!x||protectedRole(ctx,x)))return fail('일부 대상에 대한 권한이 없습니다.',403);
   if(rows.some(x=>x.status==='withdrawn'))return fail('탈퇴 회원에 변경할 수 없습니다.',409);
+  if(['bulk-approve','approve-all','bulk-delete'].includes(a)&&rows.some(verificationPending))return fail('합성 인증 신청은 개별 인증 화면에서 처리하세요.',409);
   const g=a==='bulk-grade'?grade(ctx.state,get(ctx,'gradeId')):null;
   if(a==='bulk-grade'&&(!g||g.id==='visitor'))return fail('유효한 회원 등급을 선택하세요.');
   if(['bulk-block','bulk-write-block','bulk-write-unblock'].includes(a)&&rows.some(x=>x.status!=='active'))return fail('활동 회원만 해당 상태를 변경할 수 있습니다.',409);
@@ -183,6 +187,7 @@ export function membersAction(ctx){
  if(!m)return fail('이 교회의 회원을 찾을 수 없습니다.',404);
  if(protectedRole(ctx,m))return fail('운영자 또는 권한이 높은 관리자는 이 작업의 대상이 아닙니다.',403);
  if(m.status==='withdrawn')return fail('탈퇴 회원은 수정할 수 없습니다.',409);
+ if(['member-approve','member-reject','member-delete'].includes(a)&&verificationPending(m))return fail('합성 인증 신청은 개별 인증 화면에서 처리하세요.',409);
  if(a==='member-approve'){if(m.status!=='pending')return fail('승인 대기 회원만 승인할 수 있습니다.',409);m.status='active';m.gradeId='junior';m.approvedAt=ISO();m.approvedBy=actorId(ctx)||'fixture-admin';return memberGood(ctx,'가입을 승인했습니다. 준회원이 됩니다.',m);}
  if(a==='member-reject'){if(m.status!=='pending')return fail('승인 대기 회원만 거절할 수 있습니다.',409);m.status='withdrawn';return memberGood(ctx,'합성 가입 신청을 거절했습니다. 외부 알림은 보내지 않았습니다.',m);}
  if(a==='member-block'){if(m.status!=='active')return fail('활동 회원만 차단할 수 있습니다.',409);m.status='blocked';return memberGood(ctx,'접근을 차단했습니다.',m);}
@@ -212,6 +217,7 @@ const nav=ctx=>'<nav class="tabs" aria-label="회원 관리 하위 메뉴">'+tab
 function memberButtons(ctx,m){
  const f=(a,label)=>btnForm(ctx,a,'memberId',m.id,label);
  if(protectedRole(ctx,m)||m.status==='withdrawn')return '<span class="muted">보호된 회원 / 종료</span>';
+ if(verificationPending(m))return '<a href="?tab=list&id='+encodeURIComponent(m.id)+'">합성 인증 처리</a>';
  if(m.status==='pending')return f('member-approve','승인')+f('member-reject','거절');
  return (m.status==='blocked'?f('member-unblock','접근 차단 해제'):f('member-block','접근 차단'))+(m.status==='active'?f(m.writeBlocked?'member-write-unblock':'member-write-block',m.writeBlocked?'글쓰기 차단 해제':'글쓰기 차단'):'')+f('member-delete','탈퇴 처리');
 }
@@ -240,7 +246,7 @@ function detailPage(ctx,m){
  const e=ctx.e,cons=m.consents||{},logs=(ctx.state.memberAudit||[]).filter(x=>x.siteId===ctx.site&&x.targetIds.includes(m.id)).slice(-20).reverse(),by=ctx.state.posts.filter(p=>p.siteId===ctx.site&&p.authorId===m.id);
  return '<section class="card"><a href="?tab=list">← 회원 목록</a><h2>회원 상세 · '+e(m.name)+'</h2><p>'+e(roleText[m.role]||m.role)+' · '+e(memberStatus[m.status]||m.status)+' · '+e(grade(ctx.state,m.gradeId)?.name||'삭제됨')+'</p><p class="muted">합성 회원 · 실제 이름, 연락처, 이메일 미수집</p><dl><dt>아이디</dt><dd>'+e(m.id)+' (합성)</dd><dt>이메일 · 연락처</dt><dd>미수집 (가림)</dd><dt>최근 접속</dt><dd>실제 로그인 미연결</dd><dt>가입일</dt><dd>'+e(m.joinedAt||'미기록')+'</dd><dt>작성 글</dt><dd>'+by.length+'개</dd></dl><h3>동의 기록</h3><p>이용약관 '+e(cons.termsAt||'미기록')+' · 개인정보 안내 '+e(cons.privacyAt||'미기록')+' · 온맘닷컴 함께 가입 '+(cons.onmam?'선택(외부 가입 미실행)':'미선택')+' · 선택 기록 '+e(cons.onmamChoiceAt||cons.onmamAt||'미기록')+'</p><p data-join-consent-versions>약관 버전 '+e(cons.termsVersion||'미기록')+' · 개인정보 버전 '+e(cons.privacyVersion||'미기록')+' · 신청 항목 버전 '+e(cons.schemaVersion||'미기록')+'</p><h3>가입 신청 합성 항목</h3><dl data-join-answers>'+((m.extraFields||[]).map(x=>'<dt>'+e(x.label)+'</dt><dd>'+e(x.value===true?'선택':x.value)+'</dd>').join('')||'<dd>추가 응답 없음</dd>')+'</dl>'+
  (protectedRole(ctx,m)||m.status==='withdrawn'?'':ctx.formHtml('member-edit',hidden(e,'memberId',m.id)+'<label>합성 이름 <input name="name" maxlength="45" value="'+e(m.name)+'" required></label><label>등급 <select name="gradeId">'+opts(ctx,m.gradeId)+'</select></label><button type="submit">수정</button>')+ctx.formHtml('member-memo',hidden(e,'memberId',m.id)+'<label>관리자 전용 합성 메모 <textarea name="memo" maxlength="200" placeholder="합성 검수 메모">'+e(m.adminMemo||'')+'</textarea></label><p class="muted">실제 개인정보 입력 금지.</p><button>메모 저장</button>')+'<div class="row">'+memberButtons(ctx,m)+'</div>')+
- '</section>'+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
+ '</section>'+verificationPanel(ctx,m)+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
 }
 function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+f('post-delete','삭제');}
 function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId===ctx.site),reports=(ctx.state.reports||[]).filter(r=>r.siteId===ctx.site),filter=param(ctx,'filter')||'all',rows=posts.filter(p=>filter==='reports'?p.status==='public'&&reports.some(x=>x.postId===p.id):filter==='hidden'?p.status==='hidden':p.status!=='deleted');
@@ -250,7 +256,7 @@ function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId==
 function joinPage(ctx){
  const e=ctx.e,j=ctx.state.join,modes=[['instant','가입 즉시 준회원'],['approval','운영자 확인 후 승인'],['closed','가입 받지 않음']];
  return '<section class="card"><h2>가입 방법 · 약관</h2><p class="muted">회원 가입 승인과 회원 글 게시 승인은 별개입니다. 합성 가입만 지원합니다. 함께 가입은 기본 선택으로 유지하며 외부 가입은 실행하지 않습니다.</p>'+
- ctx.formHtml('join-save','<fieldset><legend>가입 방법</legend>'+modes.map(([id,name])=>'<label><input type="radio" name="mode" value="'+id+'"'+(j.mode===id?' checked':'')+'> '+name+'</label>').join(' ')+'</fieldset><label>가입 후 이동 <select name="afterJoin"><option value="confirmation"'+(j.afterJoin!=='home'?' selected':'')+'>가입 결과 확인 화면</option><option value="home"'+(j.afterJoin==='home'?' selected':'')+'>교회 홈페이지</option></select></label><label>이용약관 (필수)<textarea name="terms" maxlength="4000" required>'+e(j.terms)+'</textarea></label><label>개인정보 안내 (필수)<textarea name="privacy" maxlength="4000" required>'+e(j.privacy)+'</textarea></label><p>온맘닷컴 함께 가입 선택지는 기본 체크로 제공하되 신청자가 해제할 수 있습니다.</p><button type="submit" class="primary">저장</button>')+'<p><a target="_blank" rel="noopener noreferrer" href="/sample/'+ctx.site+'/join?preview=1">가입 화면 읽기 전용 미리보기</a></p></section>'+joinFieldsAdmin(ctx);
+ ctx.formHtml('join-save','<fieldset><legend>가입 방법</legend>'+modes.map(([id,name])=>'<label><input type="radio" name="mode" value="'+id+'"'+(j.mode===id?' checked':'')+'> '+name+'</label>').join(' ')+'</fieldset><label>가입 후 이동 <select name="afterJoin"><option value="confirmation"'+(j.afterJoin!=='home'?' selected':'')+'>가입 결과 확인 화면</option><option value="home"'+(j.afterJoin==='home'?' selected':'')+'>교회 홈페이지</option></select></label><label>이용약관 (필수)<textarea name="terms" maxlength="4000" required>'+e(j.terms)+'</textarea></label><label>개인정보 안내 (필수)<textarea name="privacy" maxlength="4000" required>'+e(j.privacy)+'</textarea></label><p>온맘닷컴 함께 가입 선택지는 기본 체크로 제공하되 신청자가 해제할 수 있습니다.</p><button type="submit" class="primary">저장</button>')+'<p><a target="_blank" rel="noopener noreferrer" href="/sample/'+ctx.site+'/join?preview=1">가입 화면 읽기 전용 미리보기</a></p></section>'+verificationPanel(ctx,null,isOwner(ctx))+joinFieldsAdmin(ctx);
 }
 function gradesPage(ctx){
  const e=ctx.e,rows=scopedMembers(ctx);
@@ -269,5 +275,5 @@ export function publicJoinPage(ctx){
  if(ctx.role!=='visitor'&&!preview||j.mode==='closed')return '<p class="muted">가입을 진행할 수 없습니다.</p>';
  const contents='<label>합성 이름 <input name="name" maxlength="45" required placeholder="합성 신규"></label>'+joinFieldsPublic(ctx)+'<p>'+e(j.terms)+'</p><label><input type="checkbox" name="terms" required> 이용약관 동의 (필수)</label><p>'+e(j.privacy)+'</p><label><input type="checkbox" name="privacy" required> 개인정보 안내 동의 (필수)</label><label><input type="checkbox" name="onmam" checked> 온맘닷컴 함께 가입 (선택 · 실제 가입 미실행)</label>';
  return '<section class="card"><h2>합성 회원 가입</h2><p>실제 개인정보는 입력하지 마세요. 새 합성 회원은 실제 로그인 또는 온맘닷컴 계정이 아닙니다.</p>'+
- (preview?'<p data-join-preview>관리자 읽기 전용 미리보기 · 제출하지 않습니다.</p><fieldset disabled>'+contents+'<button disabled type="button">가입 신청 (미리보기)</button></fieldset>':ctx.formHtml('member-join',contents+'<button type="submit">가입 신청</button>'))+'</section>';
+ (verificationPublicNote(ctx.state)?'<p data-verification-public-note>'+e(verificationPublicNote(ctx.state))+'</p>':'')+(preview?'<p data-join-preview>관리자 읽기 전용 미리보기 · 제출하지 않습니다.</p><fieldset disabled>'+contents+'<button disabled type="button">가입 신청 (미리보기)</button></fieldset>':ctx.formHtml('member-join',contents+'<button type="submit">가입 신청</button>'))+'</section>';
 }
