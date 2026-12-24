@@ -68,7 +68,7 @@ try{
     }else{
       if(mode==='expanded'){
         await move(topSelector);assert.ok(await visible('#cms-expanded-panel'),'hover opens mega panel');
-        const bounds=await ev("(()=>{const r=document.querySelector('#cms-expanded-panel').getBoundingClientRect();return {l:r.left,r:r.right,w:r.width,v:innerWidth}})()");assert.ok(bounds.l>=8&&bounds.r<=bounds.v-8&&bounds.w>=Math.min(1120,bounds.v-40),JSON.stringify(bounds));
+        const bounds=await ev("(()=>{const r=document.querySelector('#cms-expanded-panel').getBoundingClientRect();const st=getComputedStyle(document.querySelector('#cms-expanded-panel'));return {l:r.left,r:r.right,w:r.width,v:innerWidth,pad:parseFloat(st.paddingLeft),inside:r.width-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight)}})()");assert.ok(Math.abs(bounds.l)<=1&&Math.abs(bounds.r-bounds.v)<=1&&bounds.pad>=16&&bounds.inside<=1181,JSON.stringify(bounds));console.log("PASS outer / inner mega geometry",site,w,JSON.stringify(bounds));
         await click(topSelector);assert.ok(await visible('#cms-expanded-panel'),'first click after hover keeps open');await shot('mega-'+site+'-hover-'+w);
       }else await keyboard(topSelector,'Enter');
       if(mode==='dropdown'){assert.equal(await ev("document.querySelector('.cms-desktop-row>.cms-nav-group').open"),true);childSelector='.cms-desktop-row .cms-nav-group[data-depth="2"]>summary';linkSelector='.cms-desktop-row [data-menu-link="'+f.p+'"]'}
