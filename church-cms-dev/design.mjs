@@ -10,7 +10,7 @@ import {THEMES,themeIds,themeSelection,setThemeChoice} from './theme-presets.mjs
 const clones=x=>JSON.parse(JSON.stringify(x));
 const widgets=['video','list','imageList','gallery','banner','banner2'], widgetNames=['대표 영상','리스트','대표 이미지 + 리스트','갤러리','배너','2단 가로 배너'];
 const sizesTitle=[20,24,28,32,36,40,48,56,64], sizesBody=[12,14,16,18,20,24,28,32];
-const defaultSettings={logoType:'text',logoText:'',logoImage:'',primaryColor:'#e40e64',font:'Pretendard',largeText:false,footerTone:'light',showCounter:false,showSocial:true,showOnmamLogo:true,styleId:'1',themeMode:'original'};
+const defaultSettings={logoType:'text',logoText:'',logoImage:'',logoMobileImage:'',logoAlt:'',logoWidthPc:180,logoHeightPc:48,logoWidthMobile:120,logoHeightMobile:32,primaryColor:'#e40e64',font:'Pretendard',largeText:false,footerTone:'light',showCounter:false,showSocial:true,showOnmamLogo:true,styleId:'1',themeMode:'original'};
 const MAX_IMAGE=160*1024; // synthetic validation cap, not production storage policy.
 const ms90=90*24*60*60*1000;
 const safeOwn=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
@@ -163,8 +163,13 @@ export async function designAction(ctx){
    d.settings=setThemeChoice(d.settings,val(f,'styleId',20));state.designDraft=d;return ok('스타일 초안 선택됨. 공개하려면 홈페이지에 반영을 누르세요','style')
   }
   if(action==='design-settings-save'){
-   const old=d.settings;d.settings={logoType:enumV(f,'logoType',['text','image']),logoText:val(f,'logoText',50),logoImage:await fileImage(f,'logoImage',old.logoImage),primaryColor:color(f,'primaryColor'),font:enumV(f,'font',['Pretendard','system-ui','serif']),largeText:checked(f,'largeText'),footerTone:enumV(f,'footerTone',['light','dark']),showCounter:checked(f,'showCounter'),showSocial:checked(f,'showSocial'),showOnmamLogo:checked(f,'showOnmamLogo'),...setThemeChoice({},val(f,'styleId',20)||themeSelection(old))};
+   const old=d.settings;d.settings={...old,logoType:enumV(f,'logoType',['text','image']),logoText:val(f,'logoText',50),logoImage:await fileImage(f,'logoImage',old.logoImage),primaryColor:color(f,'primaryColor'),font:enumV(f,'font',['Pretendard','system-ui','serif']),largeText:checked(f,'largeText'),footerTone:enumV(f,'footerTone',['light','dark']),showCounter:checked(f,'showCounter'),showSocial:checked(f,'showSocial'),showOnmamLogo:checked(f,'showOnmamLogo'),...setThemeChoice({},val(f,'styleId',20)||themeSelection(old))};
    if(d.settings.logoType==='image'&&!d.settings.logoImage)throw Error('사진 로고 파일을 등록하세요');
+   d.settings.logoMobileImage=await fileImage(f,'logoMobileImage',old.logoMobileImage||'');
+   if(f.has('logoAlt'))d.settings.logoAlt=val(f,'logoAlt',80);
+   if(d.settings.logoType==='image'&&f.has('logoAlt')&&!d.settings.logoAlt)throw Error('이미지 로고 대체글을 입력하세요');
+   for(const [key,min,max,def] of [['logoWidthPc',20,240,180],['logoHeightPc',16,100,48],['logoWidthMobile',20,160,120],['logoHeightMobile',16,80,32]])d.settings[key]=f.has(key)?num(f,key,min,max):old[key]||def;
+
    state.designDraft=d;return ok('디자인 설정 초안 저장됨','style')
   }
   if(action==='design-popup-save'||action==='design-popup-delete')return popupAction(ctx);
@@ -250,7 +255,7 @@ function markup(ctx){
   }).join('');
   out+=section('D03 스타일 고르기','<p class="muted">기존 시제품 10개 스타일의 실제 정의와 원본 A/B 선택입니다. 각 미리보기는 현재 교회 합성 데이터를 사용하며 공개본을 바꾸지 않습니다. 최종 디자인 선택·유료 여부·열매·기간·구매·계약은 미확정/LYNX 경계입니다.</p><p>현재 공개: <strong data-theme-live>'+h(THEMES[published]?.name||'원본')+'</strong> · 초안: <strong data-theme-draft>'+h(THEMES[chosen]?.name||'원본')+'</strong></p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px">'+themeCards+'</div>');
 
-  out+=section('로고 · 색과 글자 · 하단 · 스타일',formHtml('design-settings-save',select('logoType','로고 종류',s.logoType,[['text','글자'],['image','사진']])+fields('logoText','로고 글자 (비우면 기존 표기 유지)',s.logoText,'text','maxlength="50"')+imgField('logoImage','로고 이미지 (권장 투명 PNG, 휴대폰 높이 32px)',s.logoImage)+fields('primaryColor','대표 색',s.primaryColor,'color')+'<small data-contrast>흰 글씨 대비 '+colorContrast(s.primaryColor).white.toFixed(2)+':1 · 검은 글씨 대비 '+colorContrast(s.primaryColor).black.toFixed(2)+':1 (4.5:1 기준)</small>'+select('font','글꼴',s.font,[['Pretendard','Pretendard'],['system-ui','기본 시스템'],['serif','명조 계열']])+chk('largeText','큰 글씨 보기',s.largeText)+select('footerTone','하단 모양',s.footerTone,[['light','밝은 바탕'],['dark','어두운 바탕']])+chk('showCounter','방문자 수 표시 (수치 미연결)',s.showCounter)+chk('showSocial','소셜 아이콘 표시',s.showSocial)+chk('showOnmamLogo','온맘 로고 표시',s.showOnmamLogo)+select('styleId','스타일 초안 선택',themeSelection(s),[['original','원본 교회 디자인'],...Object.values(THEMES).map(v=>[v.id,v.name])])+'<p class="muted">유료 스킨 구매/열매/계약 적용 없음. 가격·기능 정책 미정.</p>'+btn('디자인 설정 초안 저장','class="primary"')));
+  out+=section('로고 · 색과 글자 · 하단 · 스타일',formHtml('design-settings-save',select('logoType','로고 종류',s.logoType,[['text','글자'],['image','사진']])+fields('logoText','로고 글자 (비우면 기존 표기 유지)',s.logoText,'text','maxlength="50"')+imgField('logoImage','PC 로고 이미지 (권장 투명 PNG)',s.logoImage)+imgField('logoMobileImage','모바일 전용 로고 이미지 (없으면 PC 이미지)',s.logoMobileImage)+fields('logoAlt','로고 이미지 대체글 (교회 이름)',s.logoAlt||'','text','maxlength="80"')+fields('logoWidthPc','PC 최대 너비(px)',s.logoWidthPc||180,'number','min="20" max="240"')+fields('logoHeightPc','PC 최대 높이(px)',s.logoHeightPc||48,'number','min="16" max="100"')+fields('logoWidthMobile','모바일 최대 너비(px)',s.logoWidthMobile||120,'number','min="20" max="160"')+fields('logoHeightMobile','모바일 최대 높이(px)',s.logoHeightMobile||32,'number','min="16" max="80"')+'<p class="muted">로고는 메뉴 헤더 안에서 원본 비율을 유지하여 자동 축소됩니다. SVG는 운영용 안전 검사 승인 전 사용할 수 없습니다.</p>'+fields('primaryColor','대표 색',s.primaryColor,'color')+'<small data-contrast>흰 글씨 대비 '+colorContrast(s.primaryColor).white.toFixed(2)+':1 · 검은 글씨 대비 '+colorContrast(s.primaryColor).black.toFixed(2)+':1 (4.5:1 기준)</small>'+select('font','글꼴',s.font,[['Pretendard','Pretendard'],['system-ui','기본 시스템'],['serif','명조 계열']])+chk('largeText','큰 글씨 보기',s.largeText)+select('footerTone','하단 모양',s.footerTone,[['light','밝은 바탕'],['dark','어두운 바탕']])+chk('showCounter','방문자 수 표시 (수치 미연결)',s.showCounter)+chk('showSocial','소셜 아이콘 표시',s.showSocial)+chk('showOnmamLogo','온맘 로고 표시',s.showOnmamLogo)+select('styleId','스타일 초안 선택',themeSelection(s),[['original','원본 교회 디자인'],...Object.values(THEMES).map(v=>[v.id,v.name])])+'<p class="muted">유료 스킨 구매/열매/계약 적용 없음. 가격·기능 정책 미정.</p>'+btn('디자인 설정 초안 저장','class="primary"')));
  }
  if(tab==='popup')out+=popupPage(ctx);
  if(tab==='history'){
