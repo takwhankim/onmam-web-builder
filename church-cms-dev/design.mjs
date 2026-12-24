@@ -99,6 +99,11 @@ export async function designAction(ctx){
    if(!!b.ctaLabel!==!!b.link)throw Error('버튼 글자와 연결 주소는 함께 입력 또는 함께 비우기');
    d.banners[i]=b;state.designDraft=d;return ok('배너 초안 저장됨','banner',id)
   }
+  if(action==='design-banner-drop'){
+   if(f.getAll('id').length!==1||f.getAll('targetId').length!==1||f.getAll('position').length!==1)throw Error('배너 이동 항목 확인');
+   const target=val(f,'targetId',100),position=enumV(f,'position',['before','after']);if(id===target)throw Error('이미 같은 배너입니다.');
+   const i=indexFor(d.banners,id);indexFor(d.banners,target);const [item]=d.banners.splice(i,1);const j=indexFor(d.banners,target)+(position==='after'?1:0);d.banners.splice(j,0,item);order(d.banners);state.designDraft=d;return ok('배너 순서 초안 변경됨','banner',item.id)
+  }
   if(action==='design-banner-delete'||action==='design-banner-move'){
    if(action.endsWith('delete'))d.banners.splice(indexFor(d.banners,id),1);else move(d.banners,id,enumV(f,'dir',['first','up','down','last']));
    order(d.banners);state.designDraft=d;return ok('배너 초안 변경됨','banner')
@@ -197,7 +202,8 @@ function markup(ctx){
  out+=section('역할·예약 시점 홈 미리보기','<p class="muted">저장된 초안을 합성 방문자·일반 회원·관리자 기준으로, 배너·관리형 위젯·팝업 예약 시점에 확인합니다. 홈에서만 검수하며 실제 로그인·저장·공개에는 영향을 주지 않습니다.</p>'+previewForm(site,null,ctx.role==='support'));
  if(tab==='banner'){
   out+=section('메인 배너 · 최대 6장', '<p>제목·설명 비우면 글자 없음. 색·크기와 PC/모바일 높이는 각각 설정합니다. 배너 폭은 전체화면 또는 본문 기준입니다.</p>'+'<p data-banner-count>등록 '+d.banners.length+' / 6장</p>'+formHtml('design-banner-add',btn('배너 추가',d.banners.length>=6?'disabled aria-disabled="true"':''))+formHtml('design-slides-save',fields('slideSeconds','배너 넘김 간격(초)',d.slideSeconds??5,'number','min="3" max="15" required')+btn('간격 초안 저장'))+
-   (d.banners.length?d.banners.map(b=>'<article class="card" data-banner-draft="'+h(b.id)+'"><h3>'+h(b.order)+'. '+h(b.title||'제목 없음')+'</h3><p>'+h(stateOf(b.start,b.end))+' · '+(b.enabled?'표시':'숨김')+'</p>'+row('<a href="?tab=banner&id='+h(b.id)+'">편집</a>'+movement('banner',b))+'</article>').join(''):'<p>등록된 배너가 없습니다.</p>'));
+   (d.banners.length?d.banners.map(b=>'<article class="card" data-banner-draft="'+h(b.id)+'"><span draggable="true" data-banner-handle="'+h(b.id)+'" style="cursor:grab" aria-hidden="true">⠿ 끌어서 순서 변경</span><h3>'+h(b.order)+'. '+h(b.title||'제목 없음')+'</h3><p>'+h(stateOf(b.start,b.end))+' · '+(b.enabled?'표시':'숨김')+'</p>'+row('<a href="?tab=banner&id='+h(b.id)+'">편집</a>'+movement('banner',b))+'</article>').join(''):'<p>등록된 배너가 없습니다.</p>'));
+  out+=formHtml('design-banner-drop',hidden('id','')+hidden('targetId','')+hidden('position',''))+'<script>(()=>{const f=document.querySelector("form:has(input[value=design-banner-drop])");let source=null;document.querySelectorAll("[data-banner-handle]").forEach(x=>x.addEventListener("dragstart",ev=>{source=x.dataset.bannerHandle;ev.dataTransfer.setData("text/plain",source);ev.dataTransfer.effectAllowed="move"}));document.querySelectorAll("[data-banner-draft]").forEach(x=>{x.addEventListener("dragover",ev=>{if(source&&source!==x.dataset.bannerDraft){ev.preventDefault();ev.dataTransfer.dropEffect="move";x.style.outline="2px solid #1946b2"}});x.addEventListener("dragleave",()=>x.style.outline="");x.addEventListener("drop",ev=>{ev.preventDefault();x.style.outline="";if(!source||source===x.dataset.bannerDraft)return;const r=x.getBoundingClientRect();f.elements.id.value=source;f.elements.targetId.value=x.dataset.bannerDraft;f.elements.position.value=ev.clientY<r.top+r.height/2?"before":"after";source=null;f.requestSubmit()})});document.addEventListener("dragend",()=>{source=null;document.querySelectorAll("[data-banner-draft]").forEach(x=>x.style.outline="")})})()</script>';
   const b=d.banners.find(x=>x.id===selected)||d.banners[0];
   if(b)out+=section('선택 배너 편집',formHtml('design-banner-save',hidden('id',b.id)+
     imgField('imagePc','PC 배너 이미지',b.imagePc)+imgField('imageMobile','모바일 배너 이미지 (비우면 PC 이미지)',b.imageMobile)+
