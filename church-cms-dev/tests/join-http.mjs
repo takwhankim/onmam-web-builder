@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {rmSync,readFileSync} from 'node:fs';
+import {join as joinPath} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath} from 'node:url';
+import {createInterface} from 'node:readline';
+const root=fileURLToPath(new URL('../',import.meta.url));
+let child,folder,origin,cookies={},csrf={},passed=0;
+const a='A-admin',b='B-admin',m='A-member',bm='B-member',v='visitor',s='support';
+const start=async(dir)=>{
+  child=spawn(process.execPath,['server.mjs',...(dir?[dir]:[])],{cwd:root,stdio:['ignore','pipe','pipe']});
+  child.stderr.on('data',c=>process.stderr.write(c));
+  const rl=createInterface({input:child.stdout});
+  const [line]=await Promise.race([once(rl,'line'),once(child,'exit').then(()=>{throw Error('server exited before startup')})]);rl.close();
+  const x=JSON.parse(line);folder=x.fixture;origin=new URL(x.links.visitor).origin;cookies={};csrf={};
+  for(const [role,link] of Object.entries(x.links)){
+    const r=await fetch(link,{redirect:'manual'});assert.equal(r.status,303);cookies[role]=r.headers.get('set-cookie').split(';')[0];assert.match(cookies[role],/^functional_session=/);
+  }
+};
+const stop=async()=>{if(child&&child.exitCode===null){const done=once(child,'exit');child.kill('SIGTERM');await done}};
+const req=async(role,path,opt={})=>{let r=await fetch(origin+path,{redirect:'manual',...opt,headers:{cookie:cookies[role],...(opt.headers||{})}});let text=await r.text();let token=text.match(/name="_csrf" value="([^"]+)"/)?.[1];if(token)csrf[role]=token;return {status:r.status,text,location:r.headers.get('location')}};
+const get=async(role,path,code=200)=>{const r=await req(role,path);assert.equal(r.status,code,role+' '+path);return r.text};
+const rev=html=>html.match(/name="_rev" value="([^"]+)"/)?.[1];
+const post=async(role,path,action,fields={},code=303,formpath=path,revFrom=null)=>{
+  const html=await get(role,formpath);const revision=revFrom??rev(html);assert.ok(csrf[role]&&revision,action+' csrf/revision');
+  const f=new FormData();f.set('_csrf',csrf[role]);f.set('_rev',revision);f.set('action',action);for(const [k,val] of Object.entries(fields)){if(val instanceof Blob)f.set(k,val,'fixture.png');else if(Array.isArray(val))for(const x of val)f.append(k,String(x));else f.set(k,String(val))}
+  const r=await req(role,path,{method:'POST',headers:{origin},body:f});assert.equal(r.status,code,role+' '+action+' '+r.text.replace(/<[^>]+>/g,' ').slice(-280));return r;
+};
+
+
+
+
+const members=(site,tab='join')=>'/admin/'+site+'/members?tab='+tab,join=site=>'/sample/'+site+'/join',menu=site=>'/admin/'+site+'/menu',pub=site=>'/sample/'+site,page=(site,id)=>'/sample/'+site+'/page/'+id;
+const getId=r=>new URL(r.location,origin).searchParams.get('id');
+const snap=site=>{const db=new DatabaseSync(joinPath(folder,'church-cms.sqlite'),{readOnly:true});try{return db.prepare('SELECT revision,payload FROM fixture_tenants WHERE site=?').get(site)}finally{db.close()}};
+const data=site=>JSON.parse(snap(site).payload),same=(before,site,msg)=>assert.ok(JSON.stringify(snap(site))===JSON.stringify(before),msg||site+' DB snapshot unchanged');
+const fields=(site)=>data(site).join.fields||[],versions=(site)=>{const j=data(site).join;return {schemaVersion:j.schemaVersion,termsVersion:j.termsVersion,privacyVersion:j.privacyVersion}};
+const submit=(site,name,extra={},status=303,formpath=join(site),revision=null)=>post(v,join(site),'member-join',{name,terms:'on',privacy:'on',...versions(site),...extra},status,formpath,revision);
+const add=(site,role,params,status=303)=>post(role,members(site),'join-field-add',params,status);
+const edit=(site,role,action,params,status=303)=>post(role,members(site),action,params,status);
+const config=(site,role,mode,terms,privacy,extra={},status=303)=>post(role,members(site),'join-save',{mode,terms,privacy,...extra},status);
+const say=msg=>{passed++;console.log('PASS '+msg)};
+try{
+ await start();
+ const b0=snap('B');
+ const base=await get(v,join('A'));assert.match(base,/name="onmam" checked/);
+ // Legacy form without custom fields can still submit using server revision and CSRF.
+ await post(v,join('A'),'member-join',{name:'합성 이전 양식',terms:'on',privacy:'on',onmam:''});
+ const legacy=data('A').members.find(x=>x.name==='합성 이전 양식');assert.ok(legacy);assert.equal(legacy.status,'pending');assert.equal(legacy.consents.onmam,false);
+ same(b0,'B');
+ await add('A',a,{label:'합성 관심사',type:'text',required:'on',enabled:'on'});
+ await add('A',a,{label:'합성 선택',type:'select',options:'합성 초급\n합성 심화',required:'on',enabled:'on'});
+ await add('A',a,{label:'합성 확인',type:'check',required:'on',enabled:'on'});
+ const f1=fields('A').find(x=>x.label==='합성 관심사').id,f2=fields('A').find(x=>x.label==='합성 선택').id,f3=fields('A').find(x=>x.label==='합성 확인').id;assert.ok(f1&&f2&&f3);
+ await edit('A',a,'join-field-save',{fieldId:f1,label:'합성 관심분야',type:'text',required:'on',enabled:'on'});
+ await edit('A',a,'join-field-move',{fieldId:f2,direction:'up'});
+ assert.deepEqual(fields('A').map(x=>x.id),[f2,f1,f3]);
+ const custom=await get(v,join('A'));for(const id of [f1,f2,f3])assert.match(custom,new RegExp('name="extra:'+id+'"'));
+ assert.match(custom,/합성 관심분야/);assert.match(custom,/합성 초급/);assert.match(custom,/합성 심화/);assert.match(custom,/name="onmam" checked/);
+ assert.ok(custom.indexOf('extra:'+f2)<custom.indexOf('extra:'+f1));
+ assert.doesNotMatch(await get(v,join('B')),/합성 관심분야|합성 선택|합성 확인/);
+ say('legacy no-field form compatibility and actual per-tenant builder text/select/check add/save/order/required controls, B unchanged');
+ const a0=snap('A'),x1='extra:'+f1,x2='extra:'+f2,x3='extra:'+f3,valid={[x1]:'합성 관심', [x2]:'합성 초급', [x3]:'on'};
+ const common={...versions('A'),name:'합성 변조 거절',terms:'on',privacy:'on',...valid};
+ await add('A',a,{label:'연락처',type:'text',enabled:'on'},400);
+ await add('A',a,{label:'합성 관심분야',type:'text',enabled:'on'},409);
+ await add('A',a,{label:'합성 잘못된 선택',type:'select',options:'합성 중복'+String.fromCharCode(10)+'합성 중복',enabled:'on'},400);
+ await edit('B',b,'join-field-toggle',{fieldId:f1},404);
+ await edit('B',b,'join-field-delete',{fieldId:f1,confirmDelete:'on'},404);
+
+ await post(v,join('A'),'member-join',{...common,[x1]:''},400);
+ await post(v,join('A'),'member-join',{...common,[x2]:'없는 선택'},400);
+ await post(v,join('A'),'member-join',{...common,[x3]:''},400);
+ await post(v,join('A'),'member-join',{...common,[x1]:'실제 정보'},400);
+ await post(v,join('A'),'member-join',{...common,[x1]:'합성 010-1234-5678'},400);
+ await post(v,join('A'),'member-join',{...common,[x1]:'합성 sample@example.invalid'},400);
+ await post(v,join('A'),'member-join',{...common,'extra:forged':'합성 값'},400);
+ await post(v,join('A'),'member-join',{...common,[x1]:['합성 하나','합성 둘']},400);
+ await post(v,join('A'),'member-join',{...common,name:['합성 하나','합성 둘']},400);
+ await post(v,join('A'),'member-join',{...common,terms:''},400);
+ await post(v,join('A'),'member-join',{...common,schemaVersion:'bogus'},409);
+ await post(v,join('A'),'member-join',{...common,termsVersion:'bogus'},409);
+ const {schemaVersion:ignoreSchema,termsVersion:ignoreTerms,privacyVersion:ignorePrivacy,...noVersions}=common;
+ await post(v,join('A'),'member-join',noVersions,409);
+ same(a0,'A','invalid/tampered public requests did not mutate data');same(b0,'B');
+ say('required/custom type/synthetic and sensitive input, unknown/duplicate fields, invalid/stale/missing consent versions all refused atomically');
+ const stale=versions('A'),staleRevision=String(snap('A').revision);
+ await edit('A',a,'join-field-toggle',{fieldId:f3});
+ assert.doesNotMatch(await get(v,join('A')),new RegExp('name="extra:'+f3+'"'));
+ const beforeStale=snap('A');
+ await post(v,join('A'),'member-join',{...common,...versions('A')},409,join('A'),staleRevision);
+ await post(v,join('A'),'member-join',{...common,...stale},409);
+ await post(v,join('A'),'member-join',{...common,...versions('A')},400);
+ same(beforeStale,'A');
+ await edit('A',a,'join-field-toggle',{fieldId:f3});
+ const oldTerms=versions('A');await config('A',a,'approval','합성 이용약관 새 버전','합성 개인정보 안내 새 버전',{onmamVisible:''});
+ const fresh=versions('A');assert.notEqual(fresh.termsVersion,oldTerms.termsVersion);assert.notEqual(fresh.privacyVersion,oldTerms.privacyVersion);
+ assert.match(await get(v,join('A')),/name="onmam" checked/);
+ await config('A',a,'approval','합성 이용약관 새 버전','합성 개인정보 안내 새 버전',{afterJoin:'https://example.invalid/'},400);
+ const preConsent=snap('A');await post(v,join('A'),'member-join',{...common,...oldTerms},409);same(preConsent,'A');
+ say('disabled field hidden and forged disabled denied; stale server revision/schema/terms fail; legacy shared-consent display preference cannot remove default');
+ const pendingPost=await submit('A','합성 승인 대기',{...valid,onmam:''});assert.equal(pendingPost.location,join('A'));assert.match(await get(v,pendingPost.location),/data-join-result/);
+ let pending=data('A').members.find(x=>x.name==='합성 승인 대기');assert.equal(pending.status,'pending');assert.equal(pending.consents.onmam,false);assert.equal(pending.consents.onmamAt,null);
+ assert.equal(pending.consents.schemaVersion,fresh.schemaVersion);assert.equal(pending.consents.termsVersion,fresh.termsVersion);assert.equal(pending.consents.privacyVersion,fresh.privacyVersion);
+ assert.equal(pending.extraFields.length,3);assert.ok(JSON.stringify(pending.extraFields).includes('합성 관심'));assert.ok(JSON.stringify(pending.extraFields).includes('합성 초급'));
+ const pendingSnapshot=structuredClone(pending.extraFields);
+ await post(a,members('A','list'),'member-approve',{memberId:pending.id});
+ pending=data('A').members.find(x=>x.id===pending.id);assert.equal(pending.status,'active');
+ await config('A',a,'instant','합성 이용약관 새 버전','합성 개인정보 안내 새 버전',{afterJoin:'home'});
+ const instantPost=await submit('A','합성 즉시 가입',{...valid,onmam:'on'});assert.equal(instantPost.location,pub('A'));assert.match(await get(v,instantPost.location),/data-join-result/);
+ const instant=data('A').members.find(x=>x.name==='합성 즉시 가입');assert.equal(instant.status,'active');assert.equal(instant.consents.onmam,true);assert.ok(instant.consents.onmamAt);
+ await edit('A',a,'join-field-delete',{fieldId:f2},400);
+ await edit('A',a,'join-field-delete',{fieldId:f2,confirmDelete:'on'});
+ assert.deepEqual(data('A').members.find(x=>x.id===pending.id).extraFields,pendingSnapshot);
+ const boardId=getId(await post(a,menu('A'),'menu-add',{kind:'board',name:'합성게시판',visible:'on',visibility:'all',boardType:'basic',preset:'public'}));
+ await post(m,page('A',boardId),'post-create',{boardId,title:'합성 즉시 게시 글',body:'합성 공개 글'});
+ assert.match(await get(v,page('A',boardId)),/합성 즉시 게시 글/);
+ same(b0,'B');
+ say('approval/instant synthetic records, independent shared-consent checked/unchecked snapshots, deleted schema field preserves earlier member data; C2 member write immediate');
+ const ar=String(snap('A').revision),br=String(snap('B').revision);
+ await get(s,members('A'),403);await get(b,members('A'),403);await get(m,members('A'),403);
+ await post(s,members('A'),'join-field-add',{label:'합성 권한 우회',type:'text',enabled:'on'},403,menu('A'),ar);
+ await post(b,members('A'),'join-field-add',{label:'합성 타 교회',type:'text',enabled:'on'},403,members('B'),ar);
+ const beforePriv=snap('A');
+ await post(m,join('A'),'member-join',{...common,...versions('A')},403,page('A',boardId),ar);
+ await post(s,join('A'),'member-join',{...common,...versions('A')},403,menu('A'),ar);
+ await post(b,join('A'),'member-join',{...common,...versions('A')},403,members('B'),ar);
+ same(beforePriv,'A');same(b0,'B');
+ const preview=await get(a,join('A')+'?preview=1');assert.ok(!/name="action" value="member-join"/.test(preview)||/<button[^>]+disabled/.test(preview),'manager preview cannot submit');await get(v,join('A')+'?preview=1',403);await get(m,join('A')+'?preview=1',403);
+ await config('A',a,'closed','합성 이용약관 새 버전','합성 개인정보 안내 새 버전');
+ assert.doesNotMatch(await get(v,join('A')),/name="action" value="member-join"/);
+ assert.doesNotMatch(await get(v,pub('A')),/data-join-entry|href="\/sample\/A\/join"/);
+ const closed=snap('A');await submit('A','합성 폐쇄 거절',{[x1]:'합성 입력',[x3]:'on'},403,join('A'),String(closed.revision));same(closed,'A');
+ assert.match(await get(v,join('B')),/name="onmam" checked/);
+ say('support/foreign/member direct POST and management denied, manager preview read-only; closed no CTA/form, forged join 403; B unaffected');
+ const aFinal=snap('A'),bFinal=snap('B');await stop();await start(folder);same(aFinal,'A');same(bFinal,'B');assert.doesNotMatch(await get(v,join('A')),/name="action" value="member-join"/);assert.match(await get(v,join('B')),/name="onmam" checked/);assert.match(await get(v,page('A',boardId)),/합성 즉시 게시 글/);
+ say('SQLite restart preserves schema/consents, enrollment states, independent C2 post and B isolation');
+ console.log(passed+'/'+passed+' U04 loopback HTTP checkpoints passed; synthetic local data only');
+}finally{await stop();if(folder)rmSync(folder,{recursive:true,force:true})}

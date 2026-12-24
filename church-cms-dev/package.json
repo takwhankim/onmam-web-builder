@@ -1,0 +1,13 @@
+{
+  "name": "onmam-church-cms-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.22.0 <25"},
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test *.test.mjs",
+    "test:http": "node run-test-suite.mjs http",
+    "test:browser": "node run-test-suite.mjs browser"
+  }
+}

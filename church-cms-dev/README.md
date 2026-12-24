@@ -1,9 +1,13 @@
 # Church CMS — local synthetic code review
 
 ## 실행 방법
-- Node.js 22.22+ (built-in SQLite), no paid API or external credentials.
-- `cd church-cms-dev`, `node server.mjs`. Open only the loopback URL printed for a synthetic role. Temporary fixture access links must not be shared.
-- `node --test *.test.mjs`. The included HTTP scripts in `tests/` run against temporary synthetic data.
+- Node.js 24 LTS 권장; 현재 Node.js 22.22에서도 검수 가능. 내장 SQLite 사용, 별도 npm 의존성·유료 API 없음.
+- cd church-cms-dev
+- npm start — 합성 로컬 실행. 기본 127.0.0.1 / 자동 포트. PORT=8101 설정 시 고정 포트. 발급된 합성 검수 URL은 공유하지 않습니다.
+- npm test — 전체 단위 시험.
+- npm run test:http — 포함된 모든 HTTP 검수 스크립트와 단계 검수. 실패한 파일과 합계를 출력합니다.
+- npm run test:browser — 포함된 모든 브라우저 검수 스크립트. 현재 Mac Chrome 경로를 쓰며 CHROME_PATH 통합은 다음 단계입니다. 선택 시험 예시: npm run test:browser -- --match=browser-seo-info.
+- 환경값 이름은 .env.example 참고. 실제 설정 파일, 자료 DB, 파일, 캡처, 로그인 링크는 저장소에 올리지 않습니다. DATA_DIR은 소유자 전용 빈 폴더 또는 이미 초기화된 합성 전용 폴더만 허용합니다. 실제 서버 설치·외부 접근은 이 검수 범위가 아닙니다.
 
 ## 현재 되는 것
 - 두 독립 합성 교회 홈페이지와 관리자에서 메뉴·페이지/3단계·3종 탐색(기본 전체 폭 메가메뉴, 마우스/키보드 및 저장 전 모양 미리보기)·공개/회원/등급/관리자 범위와 상위 권한, 한국시간 예약 공개·기기별 화면 표시(보안 권한과 별개), 배너·위젯·팝업, 공지, 연혁, 교회 정보, 디자인의 초안·미리보기·반영.

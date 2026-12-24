@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+data/
+files/
+backup/
+captures/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+browser-*.json
+fixture-access*
+.onmam-fixture-store
+.DS_Store
