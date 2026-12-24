@@ -136,8 +136,8 @@ test('three levels, subtree moves, cycle and fourth level rejected',()=>{
  assert.equal(edit(s,h.id,{parentId:''}).ok,true);assert.equal(menuDepth(s.menus,s.menus.find(n=>n.id===p.id)),2);
 });
 test('ancestor visibility/membership and malformed chain fails closed; style isolated',()=>{
- const a=state('A'),b=state('B');assert.equal(menuStyle(a),'dropdown');
- assert.equal(perform(a,'menu-style',{style:'expanded'}).ok,true);assert.equal(menuStyle(a),'expanded');assert.equal(menuStyle(b),'dropdown');
+ const a=state('A'),b=state('B');assert.equal(menuStyle(a),'expanded');
+ assert.equal(perform(a,'menu-style',{style:'expanded'}).ok,true);assert.equal(perform(b,'menu-style',{style:'dropdown'}).ok,true);assert.equal(menuStyle(b),'dropdown');assert.equal(perform(b,'menu-style',{style:'expanded'}).ok,true);assert.equal(menuStyle(a),'expanded');assert.equal(menuStyle(b),'expanded');
  assert.equal(perform(a,'menu-style',{style:'horizontal'},'member').status,403);
  assert.equal(perform(a,'menu-style',{style:'bogus'}).ok,false);assert.equal(menuStyle(a),'expanded');
  assert.equal(add(a,{kind:'group',name:'첫묶음',visibility:'members'}).ok,true);const g=a.menus.find(n=>n.name==='첫묶음');
