@@ -30,7 +30,7 @@ try{
   for(const w of [390,768,1024,1440]){
    await width(w);await nav(pub);assert.equal(await ev("document.querySelectorAll('[data-banner]').length"),6);
    await ev("document.querySelector('[data-pause]').click();true");const visible=()=>ev("Array.from(document.querySelectorAll('[data-banner]')).filter(x=>getComputedStyle(x).display!=='none').map(x=>x.dataset.banner)");
-   assert.deepEqual(await visible(),[first]);await ev("document.querySelector('[data-next]').click();true");assert.equal((await visible()).length,1);assert.notEqual((await visible())[0],first);assert.equal(await ev("document.querySelector('[data-slide-label]').textContent"),'2 / 6');await ev("document.querySelector('[data-prev]').click();true");assert.deepEqual(await visible(),[first]);await overflow(site+' banner '+w);await shot('banner-multiple-'+site+'-'+w);logs.push({site,w});
+   assert.deepEqual(await visible(),[first]);await ev("document.querySelector('[data-next]').click();true");await sleep(300);assert.equal((await visible()).length,1);assert.notEqual((await visible())[0],first);assert.equal(await ev("document.querySelector('[data-slide-label]').textContent"),'2 / 6');await ev("document.querySelector('[data-prev]').click();true");await sleep(300);assert.deepEqual(await visible(),[first]);await overflow(site+' banner '+w);await shot('banner-multiple-'+site+'-'+w);logs.push({site,w});
   }
  }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);writeFileSync('browser-banner-multiple.json',JSON.stringify({logs,errors,external},null,2));console.log('PASS',logs.length,'A/B six public banners and controls');

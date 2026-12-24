@@ -1,6 +1,6 @@
 import {e} from './common.mjs';
 import {createHash} from 'node:crypto';
-export const revisionGroups=Object.freeze({banners:'메인 배너',sections:'첫 화면 영역',shortcuts:'바로가기',settings:'로고·색·스타일',slideSeconds:'슬라이드 간격'});
+export const revisionGroups=Object.freeze({banners:'메인 배너',sections:'첫 화면 영역',shortcuts:'바로가기',settings:'로고·색·스타일',slideSeconds:'슬라이드 간격',slideAuto:'배너 자동 넘김'});
 const cp=x=>JSON.parse(JSON.stringify(x));
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const labels={title:'제목',body:'설명',titleColor:'제목 색',titleSize:'제목 크기',bodyColor:'설명 색',bodySize:'설명 크기',imagePc:'PC 이미지',imageMobile:'모바일 이미지',logoImage:'로고 이미지',logoText:'로고 글자',logoType:'로고 종류',width:'폭',heightPc:'PC 높이',heightMobile:'모바일 높이',start:'시작',end:'종료',enabled:'표시',align:'정렬',order:'순서',boardId:'연결 게시판',widget:'위젯 유형',count:'표시 개수',visible:'표시',responsive:'기기별 설정',widgetAccess:'역할',widgetStart:'표시 시작',widgetEnd:'표시 종료',label:'버튼명',link:'연결 주소',primaryColor:'대표 색',font:'글꼴',styleId:'스타일',themeMode:'테마 모드',ctaLabel:'버튼명'};
@@ -15,11 +15,11 @@ function listDiff(a,b){
  }return out;
 }
 export function revisionDifferences(draft,history){
- return Object.entries(revisionGroups).map(([key,label])=>{const a=draft[key],b=history[key];return {key,label,changed:!equal(a,b),rows:Array.isArray(a)&&Array.isArray(b)?listDiff(a,b):key==='settings'?fields(a,b):equal(a,b)?[]:[{label,draft:value(a),saved:value(b)}]}});
+ return Object.entries(revisionGroups).map(([key,label])=>{const a=key==='slideAuto'?draft[key]!==false:draft[key],b=key==='slideAuto'?history[key]!==false:history[key];return {key,label,changed:!equal(a,b),rows:Array.isArray(a)&&Array.isArray(b)?listDiff(a,b):key==='settings'?fields(a,b):equal(a,b)?[]:[{label,draft:value(a),saved:value(b)}]}});
 }
 export function restoreRevisionGroups(draft,snapshot,keys){
- if(!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||keys.some(k=>!Object.hasOwn(revisionGroups,k)||!Object.hasOwn(snapshot,k)))throw Error('복원 영역을 하나 이상 정확히 선택하세요.');
- const next=cp(draft);for(const key of keys)next[key]=cp(snapshot[key]);return next
+ if(!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||keys.some(k=>!Object.hasOwn(revisionGroups,k)||(k!=='slideAuto'&&!Object.hasOwn(snapshot,k))))throw Error('복원 영역을 하나 이상 정확히 선택하세요.');
+ const next=cp(draft);for(const key of keys)next[key]=key==='slideAuto'?snapshot[key]!==false:cp(snapshot[key]);return next
 }
 export function revisionComparison(draft,record,formHtml){
  const rows=revisionDifferences(draft,record.snapshot);
