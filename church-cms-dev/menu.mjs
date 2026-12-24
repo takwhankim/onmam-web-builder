@@ -1,3 +1,4 @@
+import {sensitiveBoard,sensitiveLabel} from './sensitive-board.mjs';
 import {scheduleInput,scheduleVisible,scheduleLabel,hasSchedule,anchorInTree,scheduledAncestor} from './menu-schedule.mjs';
 // Church CMS functional local menu module.
 // M-01–04 / MM-01: persisted plain-text page, five board types, three-level menu.
@@ -141,6 +142,8 @@ function nodeInput(ctx,nodes,existing=null){
  if(kind==='board'){
    v.boardType=str(f,'boardType')||existing?.boardType||'basic';
    v.preset=str(f,'preset')||existing?.preset||'public';
+   // Preserve the search exclusion on renamed sensitive boards. Explicit marking cannot expand ACL.
+   v.sensitiveBoard=sensitiveBoard(nodes,existing)||sensitiveBoard(nodes,v)||check(f,'sensitiveBoard');
    v.intro=str(f,'intro');
    if(!has(boardTypes,v.boardType)||!has(presets,v.preset)||(str(f,'introFormat')!=='rich'&&v.intro.length>1000))return err('게시판 설정을 확인해 주세요.');
    for(const k of ['showViews','useBible','showComments','showAuthor'])v[k]=check(f,k);
@@ -283,7 +286,8 @@ export function menuAction(ctx){
    const input=nodeInput(ctx,nodes,n);if(!input.ok)return input;
    const oldParent=n.parentId??null,newParent=input.value.parentId;
    if(newParent!==oldParent)input.value.order=menuChildren(nodes,newParent).length;
-   return withRich(ctx,input.value,rich=>withHeader(ctx,rich,validated=>{nodes[nodes.indexOf(n)]={...validated,id:n.id};
+   return withRich(ctx,input.value,rich=>withHeader(ctx,rich,validated=>{for(const b of nodes)if(sensitiveBoard(nodes,b))b.sensitiveBoard=true;nodes[nodes.indexOf(n)]={...validated,id:n.id};
+   for(const b of nodes)if(sensitiveBoard(nodes,b))b.sensitiveBoard=true;
    normalizeOrder(nodes,oldParent);normalizeOrder(nodes,newParent);
    ctx.state.menus=nodes;return success('변경사항을 저장했습니다.',n.id)}));
  }
@@ -369,6 +373,7 @@ function menuFields(ctx,n,adding=false){
  '<p class="muted">직접 본문을 작성할 때 기존 자리 연결은 해제하세요. 본문 꾸미기와 HTML 원본은 서버에서 안전 검증합니다.</p>';
  if(kind==='board')html+=field('게시판 모양',sel('boardType',boardTypes,n?.boardType||'basic'))+
  field('권한 기본형',sel('preset',presets,n?.preset||'public'))+
+ '<div data-sensitive-board-form data-sensitive-existing="'+(sensitiveBoard(nodes,n)?'1':'0')+'" data-sensitive-parents="'+esc(JSON.stringify(nodes.filter(x=>x.kind==='group'&&(sensitiveLabel(x.name)||sensitiveLabel(parentPath(nodes,x)))).map(x=>x.id)))+'"><label><input type="checkbox" name="sensitiveBoard"'+(sensitiveBoard(nodes,n)?' checked disabled':'')+'> 개인정보 주의 게시판 (검색·공유 제외)</label><p class="muted">새가족·기도·개인정보 관련 메뉴는 자동으로 검색·공유 제외 표시를 유지합니다. 공개 범위를 자동 변경하지 않습니다.</p><p data-sensitive-live-warning hidden role="status" style="background:#fff4e2;border:1px solid #c47b24;color:#713700;padding:10px;border-radius:6px">공개 주의: 비회원이 열람할 수 있는 게시판에는 개인정보를 올리지 마세요. 검색 노출 방지 지시는 접근 제한이 아니므로 회원만 보기와 등급 권한을 확인하세요. 외부 검색 삭제는 보장하지 않습니다.</p></div>'+
  richEditor(ctx,n,'intro','게시판 위 안내 문구',1000)+
  '<div class="row">'+['showViews','useBible','showComments','showAuthor'].map((key,i)=>checkbox(key,['조회수 표시','성경 본문 사용(설정만)','댓글 표시','글쓴이 표시'][i],n?.[key]??key==='showAuthor')).join('')+'</div>';
  if(kind==='history')html+='<p class="muted">이 메뉴는 교회 연혁 기록을 표시합니다. 연혁 기록은 별도 관리 화면에서 작성합니다.</p><p><a href="/admin/'+esc(ctx.site)+'/history">교회 연혁 기록 관리</a></p>';
@@ -386,8 +391,8 @@ function tree(ctx,nodes,parentId=null,selected=''){
  const children=menuChildren(nodes,parentId);
  if(!children.length)return '<p class="muted">아직 메뉴가 없습니다.</p>';
  return '<ul class="menu-tree" style="padding-left:18px">'+children.map(n=>{
- const privateWarning=n.kind==='board'&&/새가족|기도|개인정보/.test(n.name)&&menuCanReadTree(nodes,n,{role:'visitor'});
- const label=esc(n.name)+' <span class="muted">('+menuDepth(nodes,n)+'단 · '+esc(kinds[n.kind])+')</span>'+(n.visible?'':' <strong>숨김</strong>')+(n.visible&&hasSchedule(n)?' <strong>'+esc(scheduleLabel(n))+'</strong>':'')+(privateWarning?' <strong style="color:#9A5200">비회원 공개 주의</strong>':'');
+ const privateWarning=sensitiveBoard(nodes,n)&&menuCanReadTree(nodes,n,{role:'visitor'});
+ const label=esc(n.name)+' <span class="muted">('+menuDepth(nodes,n)+'단 · '+esc(kinds[n.kind])+')</span>'+(n.visible?'':' <strong>숨김</strong>')+(n.visible&&hasSchedule(n)?' <strong>'+esc(scheduleLabel(n))+'</strong>':'')+(privateWarning?' <strong data-sensitive-warning style="color:#9A5200">비회원 공개 주의 · 검색 노출</strong>':'');
  return '<li data-tree-id="'+esc(n.id)+'" data-tree-parent="'+esc(n.parentId||'')+'" style="margin:10px 0;overflow-wrap:anywhere;opacity:'+(n.visible?1:.65)+'"><div class="row"><span draggable="true" data-menu-drag="'+esc(n.id)+'" title="같은 단계에서 순서 이동" aria-hidden="true" style="cursor:grab">⠿</span><a href="?id='+encodeURIComponent(n.id)+'" '+(n.id===selected?'aria-current="page"':'')+'>'+label+'</a>'+form(ctx,'menu-toggle',hidden('id',n.id)+'<button type="submit" aria-label="'+esc(n.name)+' '+(n.visible?'숨기기':'표시')+'">'+(n.visible?'숨기기':'표시')+'</button>')+'</div>'+(n.kind==='group'?'<details open data-menu-fold><summary>하위 메뉴</summary>'+tree(ctx,nodes,n.id,selected)+'<a href="?add=page&amp;parent='+encodeURIComponent(n.id)+'">+ '+esc(n.name)+'에 추가</a></details>':'')+'</li>'
  }).join('')+'</ul>';
 }
@@ -396,8 +401,8 @@ function matrixPage(ctx,nodes){
  if(!boards.length)return '<section class="card"><h2>M-04 · 등급별 권한 전체 표</h2><p>아직 게시판이 없습니다.</p><a href="?">메뉴로 돌아가기</a></section>';
  const options=g=>Object.fromEntries(Object.entries(levels).filter(([k])=>g.id!=='visitor'||!['write','manage'].includes(k)));
  const rows=boards.map(b=>{
-   const warn=/새가족|기도|개인정보/.test(b.name)&&menuCanReadTree(nodes,b,{role:'visitor'});
-   return '<tr><th scope="row">'+esc(parentPath(nodes,b))+(warn?' <strong style="color:#9A5200">공개 주의</strong>':'')+'</th>'+grades.map(g=>{
+   const warn=sensitiveBoard(nodes,b)&&menuCanReadTree(nodes,b,{role:'visitor'});
+   return '<tr><th scope="row">'+esc(parentPath(nodes,b))+(warn?' <strong data-sensitive-warning style="color:#9A5200">공개 주의 · 검색 노출</strong>':'')+'</th>'+grades.map(g=>{
      const value=b.permissions?.[g.id]||levelFor(b,g.id==='visitor'?{role:'visitor'}:{role:'member',gradeId:g.id});
      return '<td><label><span>'+esc(b.name)+' · '+esc(g.name)+'</span>'+sel('perm:'+b.id+':'+g.id,options(g),value)+'</label></td>';
    }).join('')+'</tr>';
@@ -425,6 +430,7 @@ export function menuPage(ctx){
   if(n.kind==='page')right+='<h3>페이지 미리보기 · M-03</h3><div class="card"><strong>'+esc(n.name)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+(sanitizeRich(n.bodyHtml||'',ctx.site)||esc(n.body||'작성한 내용 없음'))+'</div></div>'+
    form(ctx,'menu-duplicate',hidden('id',n.id)+field('복제 이름',input('copyName','','required maxlength="10"'))+'<button type="submit">페이지 복제</button>');
   if(n.kind==='board'){
+   if(sensitiveBoard(nodes,n))right+='<section class="card" data-sensitive-saved style="background:#fff4e2;border-color:#c47b24;color:#713700"><h3>개인정보 주의 · 검색 노출 안내</h3><p data-sensitive-access="'+(menuCanReadTree(nodes,n,{role:'visitor'})?'public':'restricted')+'">'+(menuCanReadTree(nodes,n,{role:'visitor'})?'현재 비회원도 열람할 수 있습니다. 개인정보는 게시하지 마세요.':'현재 비회원은 열람할 수 없습니다. 공개·등급 변경 시 다시 확인하세요.')+'</p><p>검색 색인·검색 미리보기 제외 지시와 글 공유 도구 제한 적용. 검색엔진의 실제 삭제를 보장하지 않으며, 기존 공개 권한은 그대로입니다. 민감 자료는 회원만 보기와 적절한 등급 권한을 사용하세요.</p></section>';
    right+='<h3>게시판 목록 표시</h3><p class="muted">제목은 항상 보입니다. 목록에서만 표시 항목을 고릅니다. 조회는 로컬 공개 상세 요청 수이며 실제 방문자 통계가 아닙니다.</p>'+
     form(ctx,'board-list-save',hidden('id',n.id)+
     checkbox('showAuthor','작성자 표시',n.showAuthor!==false)+checkbox('showDate','등록일 표시',n.showDate!==false)+checkbox('showViews','조회수 표시',!!n.showViews)+checkbox('showThumbnail','사진 썸네일 표시',n.showThumbnail!==false)+checkbox('showLikes','좋아요 수 표시',!!n.showLikes)+
@@ -454,7 +460,7 @@ export function menuPage(ctx){
 
 }
 
-const menuScript=`<script>(()=>{for(const b of document.querySelectorAll('[data-fold-all]'))b.onclick=()=>document.querySelectorAll('[data-menu-fold]').forEach(d=>d.open=b.dataset.foldAll==='open');const f=document.querySelector('[data-drop-form]')?.closest('form');let from=null;for(const h of document.querySelectorAll('[data-menu-drag]')){h.ondragstart=e=>{from=h.closest('[data-tree-id]');e.dataTransfer.setData('text/plain',h.dataset.menuDrag);e.dataTransfer.effectAllowed='move'};h.ondragend=()=>{from=null;document.querySelectorAll('[data-tree-id]').forEach(n=>n.style.outline='')}};for(const n of document.querySelectorAll('[data-tree-id]')){const row=n.firstElementChild;row.ondragover=e=>{if(from&&from!==n&&from.dataset.treeParent===n.dataset.treeParent){e.preventDefault();e.stopPropagation();row.style.outline='2px solid #C20A54'}};row.ondragleave=()=>row.style.outline='';row.ondrop=e=>{row.style.outline='';if(!from||from===n||from.dataset.treeParent!==n.dataset.treeParent||!f)return;e.preventDefault();e.stopPropagation();f.elements.id.value=from.dataset.treeId;f.elements.targetId.value=n.dataset.treeId;const r=row.getBoundingClientRect();f.elements.where.value=e.clientY<r.top+r.height/2?'before':'after';f.requestSubmit()}};for(const out of document.querySelectorAll('[data-menu-count]')){const form=out.closest('form'),name=form.elements.name,parent=form.elements.parentId;const update=()=>{const max=parent.value?10:8;name.maxLength=max;out.value=Array.from(name.value).length+' / '+max+'자'};name.oninput=update;parent.onchange=update;update()}})();</script>`;
+const menuScript=`<script>(()=>{for(const box of document.querySelectorAll('[data-sensitive-board-form]')){const f=box.closest('form'),w=box.querySelector('[data-sensitive-live-warning]'),parents=JSON.parse(box.dataset.sensitiveParents);const update=()=>{const risky=box.dataset.sensitiveExisting==='1'||/새가족|기도|개인정보/.test(f.elements.name.value.normalize('NFKC').replace(/\\s+/g,''))||parents.includes(f.elements.parentId.value)||f.elements.sensitiveBoard.checked;w.hidden=!risky||!f.elements.visible.checked||f.elements.visibility.value!=='all'||f.elements.preset.value!=='public'};f.addEventListener('input',update);f.addEventListener('change',update);update()};for(const b of document.querySelectorAll('[data-fold-all]'))b.onclick=()=>document.querySelectorAll('[data-menu-fold]').forEach(d=>d.open=b.dataset.foldAll==='open');const f=document.querySelector('[data-drop-form]')?.closest('form');let from=null;for(const h of document.querySelectorAll('[data-menu-drag]')){h.ondragstart=e=>{from=h.closest('[data-tree-id]');e.dataTransfer.setData('text/plain',h.dataset.menuDrag);e.dataTransfer.effectAllowed='move'};h.ondragend=()=>{from=null;document.querySelectorAll('[data-tree-id]').forEach(n=>n.style.outline='')}};for(const n of document.querySelectorAll('[data-tree-id]')){const row=n.firstElementChild;row.ondragover=e=>{if(from&&from!==n&&from.dataset.treeParent===n.dataset.treeParent){e.preventDefault();e.stopPropagation();row.style.outline='2px solid #C20A54'}};row.ondragleave=()=>row.style.outline='';row.ondrop=e=>{row.style.outline='';if(!from||from===n||from.dataset.treeParent!==n.dataset.treeParent||!f)return;e.preventDefault();e.stopPropagation();f.elements.id.value=from.dataset.treeId;f.elements.targetId.value=n.dataset.treeId;const r=row.getBoundingClientRect();f.elements.where.value=e.clientY<r.top+r.height/2?'before':'after';f.requestSubmit()}};for(const out of document.querySelectorAll('[data-menu-count]')){const form=out.closest('form'),name=form.elements.name,parent=form.elements.parentId;const update=()=>{const max=parent.value?10:8;name.maxLength=max;out.value=Array.from(name.value).length+' / '+max+'자'};name.oninput=update;parent.onchange=update;update()}})();</script>`;
 
 const richScript=String.raw`<style>[data-rich-editor] img,.cms-rich-preview img{max-width:100%;height:auto}[data-rich-content] table,.cms-rich-preview table{border-collapse:collapse;max-width:100%}[data-rich-content] td,[data-rich-content] th,.cms-rich-preview td,.cms-rich-preview th{border:1px solid #999;padding:6px;min-width:3em}[data-rich-editor] [hidden]{display:none!important}</style><script>(()=>{for(const box of document.querySelectorAll('[data-rich-editor]')){
 const mode=box.querySelector('[data-rich-mode]'),plain=box.querySelector('[data-rich-plain]'),panel=box.querySelector('[data-rich-panel]'),editor=box.querySelector('[data-rich-content]'),field=plain.querySelector('textarea'),source=box.querySelector('[data-rich-source]'),sourcePanel=box.querySelector('[data-rich-source-panel]'),toggle=box.querySelector('[data-rich-source-toggle]'),hidden=box.querySelector('[data-rich-hidden]'),form=box.closest('form'),url=box.querySelector('[data-rich-url]');let range=null,sourceOn=false;
