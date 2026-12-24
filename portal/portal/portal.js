@@ -398,7 +398,8 @@
       scrollTo({top:s.y});
       [...document.querySelectorAll('main a')].find(a => s.id && a.getAttribute('href') === s.id && a.getClientRects().length)?.focus({preventScroll:true});
     };
-    if (document.readyState === 'complete') settle(); else addEventListener('load', settle, {once:true});
+    if (document.readyState === 'complete') settle();
+    else document.addEventListener('readystatechange', () => { if (document.readyState === 'complete') settle(); });
   }
   if (LIST_PAGES.includes(page)) {
     const wanted = store.get(BACK_KEY) === page;

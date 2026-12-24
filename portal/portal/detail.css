@@ -29,7 +29,7 @@
 .d-note--pink { background: #fdecf3; color: #1a1a1f; font-weight: 500; }
 .d-sec { padding-top: 40px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
 .d-sec h2, .d-side h2, .d-more h2 { font-size: 22px; line-height: 32px; font-weight: 700; }
-.d-sec h2:focus { outline: none; }
+.detail-page :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 .d-table { border-top: 2px solid #1a1a1f; font-size: 15px; line-height: 24px; }
 .d-table > div { display: grid; grid-template-columns: 22% minmax(0, 1fr); border-bottom: 1px solid #e6e6ea; }
 .d-table dt { padding: 12px 16px; font-weight: 600; color: #5c5c66; }
