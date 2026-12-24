@@ -93,7 +93,7 @@
 .a-field > label, .a-field > .l { font-size: 15px; line-height: 24px; font-weight: 700; padding: 0; }
 .a-field i { font-style: normal; font-weight: 600; font-size: 13px; color: #c20a54; }
 .a-field i.o { color: #6e6e78; }
-.a-field input, .a-field select, .a-field textarea { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #8a8a94; border-radius: 8px; background: #fff; color: #1a1a1f; font: 400 16px/26px Pretendard, 'Apple SD Gothic Neo', sans-serif; }
+.a-field input, .a-field select, .a-field textarea { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #8a8a94; border-radius: 8px; background: #fff; color: #1a1a1f; font: 400 16px/26px "Onmam Sans", Pretendard, 'Apple SD Gothic Neo', sans-serif; }
 .a-field textarea { min-height: 132px; resize: vertical; }
 .a-field [aria-invalid="true"] { border: 2px solid #b3261e; }
 .a-err { color: #b3261e; font-size: 15px; line-height: 24px; font-weight: 600; }
