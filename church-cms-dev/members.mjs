@@ -1,6 +1,7 @@
 import {maskedEmail,maskedPhone,revealFixtureContact,contactControls,syntheticContactAuditPage} from './contact-mask.mjs';
 import {admissionHeld,admissionPending,admissionRejected,admissionReason,recordAdmission,admissionHistory} from './admission.mjs';
 import {trashItems,archivedMenu} from './menu-trash.mjs';
+import {sanitizeRich,richText} from './rich.mjs';
 import {collectAttachments} from './board-attachments.mjs';
 import {adminCommentAction,adminComments} from './board-comments.mjs';
 import {pendingReportedPosts,reportReviewAction,reportReviewMarkup,closePendingReports} from './report-review.mjs';
@@ -76,12 +77,20 @@ function canReadAncestors(ctx,node,m){
 export function canMemberWrite(ctx,node){
  const m=actor(ctx);return ctx.role==='member'&&node?.kind==='board'&&m?.status==='active'&&m.gradeId!=='visitor'&&!m.writeBlocked&&canReadAncestors(ctx,node,m)&&menuCanWrite(node,{role:'member',gradeId:m.gradeId});
 }
+function postContent(ctx){
+ const f=ctx.form,raw=f.get('bodyHtml');
+ if(f.getAll('bodyHtml').length>1||raw!==null&&(typeof raw!=='string'||raw.length>32000))return fail('서식 본문 입력을 확인하세요.');
+ let body=get(ctx,'body'),bodyHtml='';
+ if(raw&&raw.trim()){try{bodyHtml=sanitizeRich(raw,ctx.site,{allowedImages:[]});body=richText(bodyHtml)}catch{return fail('서식 본문 형식을 확인하세요.')}}
+ if(!body||body.length>10000||/\u0000/.test(body))return fail('본문을 확인해 주세요.');
+ return {ok:true,body,bodyHtml};
+}
 export function memberPostAction(ctx){
  if(ctx.role!=='member')return fail('해당 교회 회원만 글을 쓸 수 있습니다.',403);
  const node=board(ctx);if(!node)return fail('게시판을 찾을 수 없습니다.',404);
  if(!canMemberWrite(ctx,node))return fail('글쓰기 권한이 없습니다.',403);
- const title=get(ctx,'title'),body=get(ctx,'body'),url=get(ctx,'youtubeUrl');
- if(!cleaned(title,120)||!body||body.length>10000||/\u0000/.test(body))return fail('제목 또는 본문을 확인해 주세요.');
+ const title=get(ctx,'title'),url=get(ctx,'youtubeUrl'),content=postContent(ctx);if(!content.ok)return content;
+ const {body,bodyHtml}=content;if(!cleaned(title,120))return fail('제목을 확인해 주세요.');
  let youtubeUrl='';
  if(['sermon','video'].includes(node.boardType)&&!url)return fail('설교·영상 글에는 YouTube 영상 주소를 입력해 주세요.');
  if(url){if(!['sermon','video'].includes(node.boardType))return fail('이 게시판에는 영상 주소를 넣을 수 없습니다.');
@@ -101,7 +110,7 @@ export function memberPostAction(ctx){
  }
  const finish=attachmentResult=>{if(!attachmentResult.ok)return attachmentResult;
  const images=(ctx.form?.getAll('galleryImages')||[]).filter(v=>typeof v!=='string'&&v.size>0);
- const persist=extra=>{ctx.state.posts.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,authorId:actorId(ctx),title,body,status:'public',createdAt:ISO(),...(youtubeUrl?{youtubeUrl}:{}),...metadata,...(attachmentResult.attachments.length?{attachments:attachmentResult.attachments}:{}),...extra});onPublishedLevel(ctx.state,ctx.site,actor(ctx));return {ok:true,status:200,message:'글이 검토 없이 바로 게시되었습니다.'}};
+ const persist=extra=>{ctx.state.posts.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,authorId:actorId(ctx),title,body,...(bodyHtml?{bodyHtml}:{}),status:'public',createdAt:ISO(),...(youtubeUrl?{youtubeUrl}:{}),...metadata,...(attachmentResult.attachments.length?{attachments:attachmentResult.attachments}:{}),...extra});onPublishedLevel(ctx.state,ctx.site,actor(ctx));return {ok:true,status:200,message:'글이 검토 없이 바로 게시되었습니다.'}};
  if(node.boardType==='gallery')return (async()=>{
    if(images.length<1||images.length>3)return fail('갤러리에는 사진 1~3장을 선택해 주세요.');
    const alt=get(ctx,'galleryAlt');if(alt&&!cleaned(alt,120))return fail('사진 설명을 확인해 주세요.');
@@ -128,10 +137,11 @@ export function memberOwnPostAction(ctx,node,post){
  if(f.getAll('boardId').length!==1||f.getAll('postId').length!==1||get(ctx,'boardId')!==node.id||get(ctx,'postId')!==post.id)return fail('글 주소와 요청 대상이 일치하지 않습니다.',400);
  const before=post.status,at=ISO();let changed=[];
  if(a==='post-own-edit'){
-  if(f.getAll('title').length!==1||f.getAll('body').length!==1||[...f.keys()].some(k=>!['action','boardId','postId','title','body'].includes(k)))return fail('제목과 본문만 수정할 수 있습니다.');
-  const title=get(ctx,'title'),body=get(ctx,'body');if(!cleaned(title,120)||!body||body.length>10000||/\u0000/.test(body))return fail('제목 또는 본문을 확인해 주세요.');
-  changed=[...(title!==post.title?['title']:[]),...(body!==post.body?['body']:[])];if(!changed.length)return fail('변경된 내용이 없습니다.',409);
-  post.title=title;post.body=body;post.updatedAt=at;
+  if(f.getAll('title').length!==1||f.getAll('body').length!==1||[...f.keys()].some(k=>!['action','boardId','postId','title','body','bodyHtml'].includes(k)))return fail('제목과 본문만 수정할 수 있습니다.');
+  const title=get(ctx,'title'),content=postContent(ctx);if(!cleaned(title,120)||!content.ok)return fail('제목 또는 본문을 확인해 주세요.');
+  const {body}=content,bodyHtml=f.has('bodyHtml')?content.bodyHtml:body===post.body?post.bodyHtml||'':'';
+  changed=[...(title!==post.title?['title']:[]),...(body!==post.body||bodyHtml!==(post.bodyHtml||'')?['body']:[])];if(!changed.length)return fail('변경된 내용이 없습니다.',409);
+  post.title=title;post.body=body;if(bodyHtml)post.bodyHtml=bodyHtml;else delete post.bodyHtml;post.updatedAt=at;
  }else if(a==='post-own-delete'){
   if(f.getAll('confirmDelete').length!==1||get(ctx,'confirmDelete')!=='on'||[...f.keys()].some(k=>!['action','boardId','postId','confirmDelete'].includes(k)))return fail('본인 글 삭제를 확인해 주세요.',409);
   post.status='deleted';post.deletedAt=at;closePendingReports(ctx.state,ctx.site,post,m.id,'작성자 본인 삭제',at);changed=['status'];
