@@ -197,6 +197,21 @@ export function membersAction(ctx){
  if(['level-policy','level-manual'].includes(a)){const r=levelAction(ctx,m,actorId(ctx),isOwner(ctx));return r.ok?good(ctx,r.message,'grades'):r;}
  if(['report-hide','report-dismiss'].includes(a)){const report=(ctx.state.reports||[]).find(x=>x.id===get(ctx,'reportId'));const post=ctx.state.posts.find(x=>x.id===report?.postId&&x.siteId===ctx.site);if(post&&archivedMenu(ctx.state,post.boardId))return fail('휴지통 게시판은 먼저 복구하세요.',409);const r=reportReviewAction(ctx,actorId(ctx));return r.ok?good(ctx,r.message,'posts&filter=report-history'):r;}
  if(['comment-admin-hide','comment-admin-delete'].includes(a)){const r=adminCommentAction(ctx);return r.ok?good(ctx,r.message,'posts'):r;}
+ if(['notice-pin','notice-unpin','notice-pin-move'].includes(a)){
+  if(!isOwner(ctx))return fail('공지 고정은 교회 운영자만 가능합니다. 부운영자 권한은 결정 대기입니다.',403);
+  if(ctx.form.getAll('postId').length!==1)return fail('공지 글을 확인하세요.');
+  const p=ctx.state.posts.find(x=>x.id===get(ctx,'postId')&&x.siteId===ctx.site),n=p&&ctx.state.menus.find(x=>x.id===p.boardId&&x.kind==='board'&&x.boardType==='notice');
+  if(!p||!n)return fail('해당 교회 공지 게시판의 글을 찾을 수 없습니다.',404);
+  if(p.status!=='public'||archivedMenu(ctx.state,p.boardId))return fail('공개된 공지 글만 고정 순서를 편집할 수 있습니다.',409);
+  const ids=[...(ctx.state.noticePins?.[n.id]||[])],idx=ids.indexOf(p.id);
+  if(a==='notice-pin'){if(idx>=0)return fail('이미 고정했습니다.',409);ids.push(p.id)}
+  else if(a==='notice-unpin'){if(idx<0)return fail('고정된 글이 아닙니다.',409);ids.splice(idx,1)}
+  else{if(idx<0||ctx.form.getAll('direction').length!==1||!['up','down'].includes(get(ctx,'direction')))return fail('이동 방향을 확인하세요.');
+   const valid=ids.filter(id=>ctx.state.posts.some(x=>x.id===id&&x.siteId===ctx.site&&x.boardId===n.id&&x.status==='public')),j=valid.indexOf(p.id)+(get(ctx,'direction')==='up'?-1:1);
+   if(j<0||j>=valid.length)return fail('더 이동할 수 없습니다.',409);const target=ids.indexOf(valid[j]);[ids[idx],ids[target]]=[ids[target],ids[idx]]
+  }
+  ctx.state.noticePins={...(ctx.state.noticePins||{}),[n.id]:ids};audit(ctx,a,[p.id],{boardId:n.id});return good(ctx,'공지 고정 순서를 저장했습니다.','posts')
+ }
  if(['post-hide','post-delete'].includes(a)){
   const p=ctx.state.posts.find(x=>x.id===get(ctx,'postId')&&x.siteId===ctx.site);
   if(!p)return fail('이 교회 글을 찾을 수 없습니다.',404);
@@ -341,7 +356,13 @@ function detailPage(ctx,m){
  (protectedRole(ctx,m)||m.status==='withdrawn'?'':ctx.formHtml('member-edit',hidden(e,'memberId',m.id)+'<label>합성 이름 <input name="name" maxlength="45" value="'+e(m.name)+'" required></label><label>등급 <select name="gradeId">'+opts(ctx,m.gradeId)+'</select></label><button type="submit">수정</button>')+ctx.formHtml('member-memo',hidden(e,'memberId',m.id)+'<label>관리자 전용 합성 메모 <textarea name="memo" maxlength="200" placeholder="합성 검수 메모">'+e(m.adminMemo||'')+'</textarea></label><p class="muted">실제 개인정보 입력 금지.</p><button>메모 저장</button>')+'<div class="row">'+memberButtons(ctx,m)+'</div>')+
  '</section>'+admissionHistory(ctx,m)+departmentGrantPanel(ctx,m,isOwner(ctx))+verificationPanel(ctx,m)+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+(x.withdrawPosts?' · '+(x.withdrawPosts==='keep'?'공개 상태 유지(정책 미확정)':'결정 대기')+' · '+(x.affectedPostIds?.length||0)+'개':'')+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
 }
-function postButtons(ctx,p){if(archivedMenu(ctx.state,p.boardId))return '<span>휴지통 게시판 · 복구 전 글 상태 변경 없음</span>';const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+ctx.formHtml('post-delete',hidden(ctx.e,'postId',p.id)+'<input type="hidden" name="confirmDelete" value=""><button type="submit" data-confirm-post-delete>삭제</button>');}
+function noticePinButtons(ctx,p){
+ if(!isOwner(ctx)||p.status!=='public'||!ctx.state.menus.some(n=>n.id===p.boardId&&n.kind==='board'&&n.boardType==='notice'))return '';
+ const pins=ctx.state.noticePins?.[p.boardId]||[],idx=pins.indexOf(p.id),h=hidden(ctx.e,'postId',p.id);
+ if(idx<0)return ctx.formHtml('notice-pin',h+'<button type="submit">공지 고정</button>');
+ return '<span data-notice-pin-order>고정 '+(pins.filter(id=>ctx.state.posts.some(x=>x.id===id&&x.boardId===p.boardId&&x.status==='public')).indexOf(p.id)+1)+'</span>'+ctx.formHtml('notice-unpin',h+'<button type="submit">고정 해제</button>')+['up','down'].map(d=>ctx.formHtml('notice-pin-move',h+hidden(ctx.e,'direction',d)+'<button type="submit">'+(d==='up'?'고정 위':'고정 아래')+'</button>')).join('');
+}
+function postButtons(ctx,p){if(archivedMenu(ctx.state,p.boardId))return '<span>휴지통 게시판 · 복구 전 글 상태 변경 없음</span>';const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기')+noticePinButtons(ctx,p):'')+ctx.formHtml('post-delete',hidden(ctx.e,'postId',p.id)+'<input type="hidden" name="confirmDelete" value=""><button type="submit" data-confirm-post-delete>삭제</button>');}
 const confirmDeleteScript='<script data-confirm-delete-client>(()=>{document.addEventListener("submit",e=>{const f=e.target;if(f.elements?.action?.value==="grade-delete"){const v=f.elements.confirmGradeDelete;if(!v)return;v.value="";if(!window.confirm("사용되지 않는 등급을 삭제할까요?")){e.preventDefault();return}v.value="on";return}if(!["post-delete","comment-admin-delete"].includes(f.elements?.action?.value))return;const confirm=f.elements.confirmDelete;if(!confirm)return;confirm.value="";if(!window.confirm(f.elements.action.value==="comment-admin-delete"?"이 댓글을 삭제할까요? 원글과 다른 댓글은 유지됩니다.":"이 글을 삭제할까요? 공개 목록과 상세에서 사라집니다.")){e.preventDefault();return}confirm.value="on"})})();</script>';
 function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId===ctx.site),reports=(ctx.state.reports||[]).filter(r=>r.siteId===ctx.site),filter=param(ctx,'filter')||'all',pending=pendingReportedPosts(ctx.state,ctx.site),rows=filter==='reports'?pending:posts.filter(p=>filter==='report-history'?reports.some(r=>r.postId===p.id):filter==='hidden'?p.status==='hidden':p.status!=='deleted');
  return '<section class="card"><h2>회원 글 · 신고</h2><p>회원 글은 관리자 확인 없이 바로 게시됩니다. 운영자는 게시 뒤 숨기거나 삭제합니다. 복원 정책은 아직 확정하지 않았습니다.</p><div class="row"><a href="?tab=posts&filter=reports">신고된 글 '+pending.length+'</a><a href="?tab=posts&filter=report-history">신고 처리 이력</a><a href="?tab=posts&filter=hidden">숨긴 글 '+posts.filter(p=>p.status==='hidden').length+'</a><a href="?tab=posts">모든 회원 글</a></div>'+
