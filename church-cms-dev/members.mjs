@@ -31,6 +31,12 @@ const syntheticAlias=v=>cleaned(v,45)&&/^(합성|가상|테스트)(?:[ -]|$)/.te
 const member=(ctx,id)=>ctx.state.members.find(m=>m.id===id&&m.siteId===ctx.site);
 const actor=ctx=>member(ctx,actorId(ctx));
 const grade=(state,id)=>state.grades.find(g=>g.id===id);
+export function gradeUsage(state,site,id){
+ const all=state.members.filter(m=>m.siteId===site&&m.gradeId===id);
+ const menus=(state.menus||[]).filter(n=>Object.hasOwn(n.permissions||{},id)||n.allowedReadGrades?.includes(id));
+ return {all,active:all.filter(m=>m.status!=='withdrawn'),historical:all.filter(m=>m.status==='withdrawn'),menus};
+}
+
 const scopedMembers=ctx=>ctx.state.members.filter(m=>m.siteId===ctx.site);
 const board=ctx=>ctx.state.menus?.find(n=>n.id===(get(ctx,'boardId')||param(ctx,'boardId'))&&n.kind==='board');
 const isAdmin=ctx=>ctx.role==='admin'&&Boolean(actor(ctx)?.status==='active'&&['owner','subowner'].includes(actor(ctx)?.role));
@@ -53,7 +59,7 @@ export function selfWithdrawAction(ctx){
  if(!choice||f.getAll('confirmWithdraw').length!==1||get(ctx,'confirmWithdraw')!=='on'||[...f.keys()].some(k=>!['action','confirmWithdraw','withdrawPosts'].includes(k)))return fail('탈퇴 안내와 작성 글 처리 방식을 확인하세요.');
  const affected=withdrawFixture(ctx,m,choice);audit(ctx,'self-withdraw',[m.id],{withdrawPosts:choice,affectedPostIds:affected});return {ok:true,status:200,message:'합성 회원 탈퇴 완료. 실제 개인정보 파기는 운영 정책 확인 전 수행하지 않았습니다.'}
 }
-const withdrawControlsScript='<script data-withdraw-controls>(()=>{for(const x of document.querySelectorAll("select[name=withdrawPosts]")){x.addEventListener("change",()=>{const c=x.form?.elements.confirmWithdraw||x.form?.elements.confirmBulk;if(c)c.checked=false})}})();</script>';
+const withdrawControlsScript='<script data-withdraw-controls>(()=>{for(const x of document.querySelectorAll("select[name=targetGradeId]")){x.addEventListener("change",()=>{if(x.form?.elements.confirmGradeTransfer)x.form.elements.confirmGradeTransfer.checked=false})}for(const x of document.querySelectorAll("select[name=withdrawPosts]")){x.addEventListener("change",()=>{const c=x.form?.elements.confirmWithdraw||x.form?.elements.confirmBulk;if(c)c.checked=false})}})();</script>';
 const withdrawOptions='<label>쓴 글은 남길까요? <select name="withdrawPosts"><option value="keep">기존 공개 상태 변경 안 함 (합성 검수)</option><option value="hide" disabled>숨김 (대표님 결정 대기)</option></select></label>';
 export function selfWithdrawPage(ctx){
  return '<section class="card" data-self-withdraw><h1>합성 회원 탈퇴</h1><p>탈퇴하면 이 교회 회원 전용 내용과 글쓰기를 이용할 수 없습니다. 복구는 제공하지 않습니다. 글·댓글 공개 처리와 회원 이력의 실제 파기·분리 보관은 결정 대기입니다. 이 검수에서는 기존 공개 상태를 변경하지 않습니다.</p>'+ctx.formHtml('self-withdraw',withdrawOptions+'<label><input type="checkbox" name="confirmWithdraw" required> 탈퇴와 작성 글 처리 방식을 확인했습니다.</label><button type="submit">탈퇴하기</button>')+'</section>'+withdrawControlsScript
@@ -225,12 +231,23 @@ export function membersAction(ctx){
   const name=get(ctx,'name'),description=get(ctx,'description');if(!cleaned(name,30)||description.length>200||ctx.state.grades.some(x=>x.name===name))return fail('등급 이름을 확인하세요.');
   ctx.state.grades.push({id:randomUUID(),name,description,fixed:false});return good(ctx,'등급을 추가했습니다.','grades');
  }
- if(['grade-edit','grade-delete'].includes(a)){
-  const g=grade(ctx.state,get(ctx,'gradeId'));if(!g)return fail('등급을 찾을 수 없습니다.',404);
+ if(['grade-edit','grade-delete','grade-transfer'].includes(a)){
+  const g=grade(ctx.state,get(ctx,'gradeId'));if(ctx.form.getAll('gradeId').length!==1||!g)return fail('등급을 찾을 수 없습니다.',404);
   if(g.fixed)return fail('기본 등급은 변경·삭제하지 않습니다.',403);
   if(a==='grade-edit'){const name=get(ctx,'name'),description=get(ctx,'description');if(!cleaned(name,30)||description.length>200||ctx.state.grades.some(x=>x.name===name&&x.id!==g.id))return fail('등급 이름을 확인하세요.');g.name=name;g.description=description;return good(ctx,'등급을 수정했습니다.','grades');}
-  if(ctx.state.members.some(x=>x.gradeId===g.id)||ctx.state.menus?.some(x=>Object.hasOwn(x.permissions||{},g.id)||x.allowedReadGrades?.includes(g.id)))return fail('이 등급에 속한 회원 또는 연결된 메뉴 권한이 있습니다. 먼저 옮기거나 권한을 해제하세요.',409);
-  ctx.state.grades=ctx.state.grades.filter(x=>x.id!==g.id);return good(ctx,'사용되지 않는 등급을 삭제했습니다.','grades');
+  const usage=gradeUsage(ctx.state,ctx.site,g.id);
+  if(a==='grade-transfer'){
+   const target=grade(ctx.state,get(ctx,'targetGradeId'));
+   if(ctx.form.getAll('targetGradeId').length!==1||!target||target.id==='visitor'||target.id===g.id||ctx.form.getAll('confirmGradeTransfer').length!==1||get(ctx,'confirmGradeTransfer')!=='on')return fail('이동할 다른 회원 등급과 확인을 선택해 주세요.');
+   if(!usage.active.length)return fail('옮길 회원이 없습니다. 탈퇴 기록은 변경하지 않습니다.',409);
+   if(usage.active.some(m=>protectedRole(ctx,m)||m.role!=='member'))return fail('보호된 관리자가 포함된 등급은 일괄 이동하지 않습니다.',403);
+   for(const m of usage.active)m.gradeId=target.id;
+   audit(ctx,'grade-transfer',usage.active.map(m=>m.id),{fromGrade:g.id,toGrade:target.id});
+   return good(ctx,'회원 '+usage.active.length+'명을 선택 등급으로 옮겼습니다. 메뉴 권한과 탈퇴 기록은 변경하지 않았습니다. 삭제 조건을 다시 확인하세요.','grades');
+  }
+  if(usage.all.length||usage.menus.length){const names=usage.menus.map(n=>n.name).join(', ');return fail('사용 중인 등급은 삭제할 수 없습니다. 대상 회원 '+usage.active.length+'명, 탈퇴 기록 '+usage.historical.length+'명'+(names?' · 연결 메뉴: '+names:'')+' . 먼저 회원과 권한 연결을 확인하세요. 탈퇴 기록은 변경하지 않습니다.',409);}
+  if(ctx.form.getAll('confirmGradeDelete').length!==1||get(ctx,'confirmGradeDelete')!=='on')return fail('사용되지 않는 등급 삭제를 확인해 주세요.',409);
+  ctx.state.grades=ctx.state.grades.filter(x=>x.id!==g.id);audit(ctx,'grade-delete',[],{gradeId:g.id});return good(ctx,'사용되지 않는 등급을 삭제했습니다.','grades');
  }
  if(!m)return fail('이 교회의 회원을 찾을 수 없습니다.',404);
  if(protectedRole(ctx,m))return fail('운영자 또는 권한이 높은 관리자는 이 작업의 대상이 아닙니다.',403);
@@ -297,7 +314,7 @@ function detailPage(ctx,m){
  '</section>'+departmentGrantPanel(ctx,m,isOwner(ctx))+verificationPanel(ctx,m)+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+(x.withdrawPosts?' · '+(x.withdrawPosts==='keep'?'공개 상태 유지(정책 미확정)':'결정 대기')+' · '+(x.affectedPostIds?.length||0)+'개':'')+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
 }
 function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+ctx.formHtml('post-delete',hidden(ctx.e,'postId',p.id)+'<input type="hidden" name="confirmDelete" value=""><button type="submit" data-confirm-post-delete>삭제</button>');}
-const confirmDeleteScript='<script data-confirm-delete-client>(()=>{document.addEventListener("submit",e=>{const f=e.target;if(!["post-delete","comment-admin-delete"].includes(f.elements?.action?.value))return;const confirm=f.elements.confirmDelete;if(!confirm)return;confirm.value="";if(!window.confirm(f.elements.action.value==="comment-admin-delete"?"이 댓글을 삭제할까요? 원글과 다른 댓글은 유지됩니다.":"이 글을 삭제할까요? 공개 목록과 상세에서 사라집니다.")){e.preventDefault();return}confirm.value="on"})})();</script>';
+const confirmDeleteScript='<script data-confirm-delete-client>(()=>{document.addEventListener("submit",e=>{const f=e.target;if(f.elements?.action?.value==="grade-delete"){const v=f.elements.confirmGradeDelete;if(!v)return;v.value="";if(!window.confirm("사용되지 않는 등급을 삭제할까요?")){e.preventDefault();return}v.value="on";return}if(!["post-delete","comment-admin-delete"].includes(f.elements?.action?.value))return;const confirm=f.elements.confirmDelete;if(!confirm)return;confirm.value="";if(!window.confirm(f.elements.action.value==="comment-admin-delete"?"이 댓글을 삭제할까요? 원글과 다른 댓글은 유지됩니다.":"이 글을 삭제할까요? 공개 목록과 상세에서 사라집니다.")){e.preventDefault();return}confirm.value="on"})})();</script>';
 function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId===ctx.site),reports=(ctx.state.reports||[]).filter(r=>r.siteId===ctx.site),filter=param(ctx,'filter')||'all',pending=pendingReportedPosts(ctx.state,ctx.site),rows=filter==='reports'?pending:posts.filter(p=>filter==='report-history'?reports.some(r=>r.postId===p.id):filter==='hidden'?p.status==='hidden':p.status!=='deleted');
  return '<section class="card"><h2>회원 글 · 신고</h2><p>회원 글은 관리자 확인 없이 바로 게시됩니다. 운영자는 게시 뒤 숨기거나 삭제합니다. 복원 정책은 아직 확정하지 않았습니다.</p><div class="row"><a href="?tab=posts&filter=reports">신고된 글 '+pending.length+'</a><a href="?tab=posts&filter=report-history">신고 처리 이력</a><a href="?tab=posts&filter=hidden">숨긴 글 '+posts.filter(p=>p.status==='hidden').length+'</a><a href="?tab=posts">모든 회원 글</a></div>'+
  rows.map(p=>'<article class="card"><h3>'+e(p.title)+'</h3><p>'+e(ctx.state.menus?.find(n=>n.id===p.boardId)?.name||'미확인 게시판')+' · '+e(member(ctx,p.authorId)?.name||'탈퇴 회원')+' · '+e(classifyPost(p))+' · '+e(p.createdAt)+'</p>'+(p.status==='deleted'?'<p>삭제된 글 · 본문 미표시</p>':'<p>'+e(p.body)+'</p>')+(p.updatedAt?'<p>수정됨 · '+e(p.updatedAt)+'</p>':'') +adminComments(ctx,p)+reports.filter(r=>r.postId===p.id).map(r=>reportReviewMarkup(ctx,r,p)).join('')+'<div class="row">'+postButtons(ctx,p)+'</div></article>').join('')+(rows.length?'':'<p>표시할 회원 글이 없습니다.</p>')+'</section><section class="card" data-post-audit><h2>회원 본인 글 변경 이력</h2>'+((ctx.state.postAudit||[]).filter(x=>x.siteId===ctx.site).slice(-30).reverse().map(x=>'<p>'+e(new Date(x.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}))+' · '+e(x.action==='post-own-edit'?'본인 글 수정':'본인 글 삭제')+' · '+e(x.actorId)+' · '+e(x.changed.join(', '))+'</p>').join('')||'<p>기록 없음</p>')+'</section>';
@@ -310,7 +327,10 @@ function joinPage(ctx){
 function gradesPage(ctx){
  const e=ctx.e,rows=scopedMembers(ctx);
  return '<section class="card"><h2>등급</h2><p>기본 등급은 유지합니다. 사용 중인 등급은 회원을 옮기거나 권한을 해제해야 삭제할 수 있습니다.</p>'+
- ctx.state.grades.map(g=>'<article class="card"><h3>'+e(g.name)+'</h3><p>'+e(g.description||'')+' · '+rows.filter(x=>x.gradeId===g.id).length+'명 · 연결 권한 메뉴 '+(ctx.state.menus||[]).filter(n=>n.allowedReadGrades?.includes(g.id)||n.kind==='board'&&Object.hasOwn(n.permissions||{},g.id)).length+'개'+(g.fixed?' · 기본 등급':'')+'</p>'+(g.fixed?'':ctx.formHtml('grade-edit',hidden(e,'gradeId',g.id)+'<label>등급명 <input name="name" required maxlength="30" value="'+e(g.name)+'"></label><label>설명 <input name="description" maxlength="200" value="'+e(g.description||'')+'"></label><button type="submit">수정</button>')+btnForm(ctx,'grade-delete','gradeId',g.id,'삭제'))+'</article>').join('')+
+ ctx.state.grades.map(g=>{const u=gradeUsage(ctx.state,ctx.site,g.id),inUse=u.all.length||u.menus.length;
+  return '<article class="card" data-grade-card="'+e(g.id)+'"><h3>'+e(g.name)+'</h3><p>'+e(g.description||'')+' · 현재/대기/차단 회원 '+u.active.length+'명 · 탈퇴 기록 '+u.historical.length+'명 · 연결 메뉴 '+u.menus.length+'개'+(g.fixed?' · 기본 등급':'')+'</p>'+(u.menus.length?'<p data-grade-linked>연결된 메뉴: '+u.menus.map(n=>'<a href="/admin/'+ctx.site+'/menu?id='+encodeURIComponent(n.id)+'">'+e(n.name)+'</a>').join(' · ')+'</p>':'')+(u.historical.length?'<p>탈퇴 기록 보존 중 · 역사 등급을 임의 변경하지 않습니다.</p>':'')+(g.fixed?'':ctx.formHtml('grade-edit',hidden(e,'gradeId',g.id)+'<label>등급명 <input name="name" required maxlength="30" value="'+e(g.name)+'"></label><label>설명 <input name="description" maxlength="200" value="'+e(g.description||'')+'"></label><button type="submit">수정</button>')+(u.active.length?ctx.formHtml('grade-transfer',hidden(e,'gradeId',g.id)+'<label>현재/대기/차단 회원을 옮길 등급 <select name="targetGradeId">'+opts(ctx,'junior',x=>x.id!=='visitor'&&x.id!==g.id)+'</select></label><p>회원의 접근 권한이 바뀔 수 있습니다. 메뉴 권한과 탈퇴 기록은 그대로 유지합니다.</p><label><input type="checkbox" name="confirmGradeTransfer" required> 회원 '+u.active.length+'명과 대상 등급을 확인했습니다.</label><button type="submit">등급 이동</button>'):'')+(inUse?'<p data-grade-delete-blocked>사용 중인 등급: 위 회원을 옮기고 메뉴 연결을 해제해야 삭제할 수 있습니다. 탈퇴 기록만 남아도 보호합니다.</p>':ctx.formHtml('grade-delete',hidden(e,'gradeId',g.id)+hidden(e,'confirmGradeDelete','')+'<button data-confirm-grade-delete type="submit">등급 삭제</button>')))+'</article>'
+ }).join('')+
+
  ctx.formHtml('grade-add','<label>등급명 <input name="name" required maxlength="30"></label><label>설명 <input name="description" maxlength="200"></label><button type="submit">등급 추가</button>')+'</section><section class="card"><h2>관리자</h2><p>운영자만 부운영자를 부여하거나 회수합니다. 본사는 운영에 관여하지 않고 지원 권한으로 교회 홈페이지를 수정할 수 있습니다. 수정 기록 정책은 확인 중입니다.</p>'+
  rows.filter(m=>m.status==='active').map(m=>'<article><strong>'+e(m.name)+'</strong> · '+e(roleText[m.role]||m.role)+(isOwner(ctx)&&m.role!=='owner'?ctx.formHtml('member-role',hidden(e,'memberId',m.id)+'<label>역할 <select name="role"><option value="member"'+(m.role==='member'?' selected':'')+'>회원</option><option value="subowner"'+(m.role==='subowner'?' selected':'')+'>부운영자</option></select></label><button type="submit">변경</button>'):'')+'</article>').join('')+'</section>';
 }

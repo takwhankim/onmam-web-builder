@@ -96,7 +96,7 @@ test('grade add/edit/delete reference protection and fixed grade protection',()=
  call(a,'member-grade',{memberId:'member-A',gradeId:id});assert.equal(call(a,'grade-delete',{gradeId:id}).status,409);
  call(a,'member-grade',{memberId:'member-A',gradeId:'regular'});a.menus.at(-1).permissions={[id]:'read'};
  assert.equal(call(a,'grade-delete',{gradeId:id}).status,409);a.menus.at(-1).permissions={};
- assert.equal(call(a,'grade-delete',{gradeId:id}).ok,true);
+ assert.equal(call(a,'grade-delete',{gradeId:id,confirmGradeDelete:'on'}).ok,true);
 });
 test('join settings versions and required consent, immediate vs pending vs closed',()=>{
  const a=fixture(),join=(alias,fields={})=>memberJoinAction(request(a,{role:'visitor',fields:{name:alias,terms:'on',privacy:'on',onmam:'on',...fields}}));
