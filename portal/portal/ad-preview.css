@@ -581,3 +581,17 @@
  .kohelet-book-row .kohelet-book-cover { width:80px; }
 }
 [data-page="kohelet"] .layout--compact .kohelet-carousel-item { padding-block:0 !important; }
+
+/* 12/24 approval: on the long PC list pages the side ad follows the scroll, inside its own column only.
+   Mobile and short windows keep the ad in place. */
+@media (min-width:1024px) and (min-height:400px) {
+ .layout--wide .ad-preview-grid:is(.ad-preview-grid--jobs,.ad-preview-grid--sale,.ad-preview-grid--campus,.ad-preview-grid--events) > .ad-preview--side {
+  position:sticky; top:24px;
+ }
+ /* Kohelet and news keep other boxes under the ad: the ad follows only after those boxes have passed. */
+ .layout--wide .ad-follow.is-following > .ad-preview--side { order:1; position:sticky; top:24px; margin-top:20px; }
+ .layout--wide .ad-follow.is-following > .ad-follow__space { display:block; }
+}
+.layout--wide .ad-follow { display:flex; flex-direction:column; }
+.ad-follow__space { display:none; flex:none; width:100%; aspect-ratio:6 / 5; }
+.layout--wide .portal-content .ad-follow > .ad-follow__mark { flex:none; height:0; margin-top:20px; }

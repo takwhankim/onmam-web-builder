@@ -30,7 +30,22 @@
   const sampleTitles = new Set([
     '개신교 호감도 3위, 감소 폭은 가장 큰 종교로 나타나','네패스그룹, 국경 넘는 성탄 헌금 캠페인 진행',
     '쇠락하던 유럽 기독교, 회복의 조짐 보인다','과테말라 슛돌이들에게 복음을 전한 사연',
-    '"예수 탄생 예언은 전쟁 속에서 주신 것"','우리나라 최초 서비스 커피는 아펜젤러 커피','[내용 필요] 기사 제목'
+    '"예수 탄생 예언은 전쟁 속에서 주신 것"','우리나라 최초 서비스 커피는 아펜젤러 커피','[내용 필요] 기사 제목',
+    // 뉴스 목록 견본 제목. 실제 기사가 아니다.
+    '[견본] 지역 교회들이 함께 준비한 성탄 나눔 이야기',
+    '[견본] 해외 선교지에서 보내온 겨울 편지',
+    '[견본] 방학을 맞은 주일학교, 겨울 프로그램 살펴보기',
+    '[견본] 추운 겨울 이웃을 찾아간 봉사자들',
+    '[견본] 새로 나온 찬양 음반과 공연 소식 모음',
+    '[견본] 새해를 여는 교단별 신년 예배 일정 안내',
+    '[견본] 단기 선교를 준비하는 교회를 위한 점검표',
+    '[견본] 겨울밤에 읽기 좋은 신앙 서적 고르기',
+    '[견본] 청년들이 직접 꾸민 예배 현장 스케치',
+    '[견본] 동네 사랑방이 된 교회 카페 탐방',
+    '[견본] 작은 교회를 돕는 연합 모임 이모저모',
+    '[견본] 예배당 건축으로 읽는 우리 동네 역사',
+    '[견본] 다문화 가정과 함께하는 한글 교실',
+    '[견본] 새해 달라지는 교회 봉사 활동 문답 풀이',
   ]);
   const article = p.get('article');
   if (page === 'news-summary' && sampleTitles.has(article)) {
@@ -63,6 +78,50 @@
   if (monthEnd.getUTCMonth() !== desiredMonth) monthEnd.setUTCDate(0);
   const monthDays = (monthEnd.getTime()-today)/DAY;
   const days = row => row.dataset.deadline ? Math.round((Date.parse(row.dataset.deadline+'T00:00:00Z')-today)/DAY) : NaN;
+  // 견본 자료의 날짜는 오늘로부터의 날수(data-*-day)로 적어 두어, 언제 열어도 지난 자료처럼 보이지 않게 한다.
+  const sampleDate = n => new Date(today + Number(n) * DAY);
+  const isoDay = n => sampleDate(n).toISOString().slice(0, 10);
+  document.querySelectorAll('[data-day]').forEach(el => {
+    const d = sampleDate(el.dataset.day), m = d.getUTCMonth()+1, date = d.getUTCDate();
+    const week = '(' + '일월화수목금토'[d.getUTCDay()] + ')';
+    if (el.dataset.dayFormat === 'ymd') el.textContent = [d.getUTCFullYear(), String(m).padStart(2,'0'), String(date).padStart(2,'0')].join('.');
+    else if (el.dataset.dayFormat === 'mdw') el.replaceChildren(m + '.' + date, document.createElement('br'), week);
+    else el.textContent = m + '.' + date;
+  });
+  document.querySelectorAll('[data-deadline-day]').forEach(row => { row.dataset.deadline = isoDay(row.dataset.deadlineDay); });
+  function periodMatches(row, selected) {
+    const day = today + Number(row.dataset.eventDay) * DAY;
+    if (selected === '이번 주') {
+      const start = today - new Date(today).getUTCDay() * DAY;
+      return day >= start && day < start + 7 * DAY;
+    }
+    const now = new Date(today), d = new Date(day);
+    const months = (d.getUTCFullYear()-now.getUTCFullYear())*12 + d.getUTCMonth()-now.getUTCMonth();
+    return months === {'이번 달':0,'다음 달':1}[selected];
+  }
+  // 행사 달력: 이번 달 칸을 그리고, 목록에 있는 견본 행사 날짜에 점을 찍는다.
+  for (const grid of document.querySelectorAll('[data-calendar]')) {
+    const view = grid.closest('main'), now = new Date(today);
+    const year = now.getUTCFullYear(), month = now.getUTCMonth();
+    view.querySelector('[data-calendar-title]').textContent = year + '년 ' + (month+1) + '월';
+    const marked = new Set([...view.querySelectorAll('[data-event-day]')]
+      .filter(row => !row.hasAttribute('data-event-cancelled') && periodMatches(row,'이번 달'))
+      .map(row => sampleDate(row.dataset.eventDay).getUTCDate()));
+    const cells = [...grid.children].filter(el => el.tagName === 'DIV');
+    const blank = cells[0].cloneNode(true);
+    const dot = cells.map(c => c.querySelector('span')).find(Boolean)?.cloneNode(true);
+    blank.querySelector('b').textContent = '';
+    cells.forEach(c => c.remove());
+    const lead = new Date(Date.UTC(year,month,1)).getUTCDay(), last = new Date(Date.UTC(year,month+1,0)).getUTCDate();
+    for (let i = 0; i < Math.ceil((lead+last)/7)*7; i++) {
+      const cell = blank.cloneNode(true), date = i-lead+1;
+      if (date >= 1 && date <= last) {
+        cell.querySelector('b').textContent = String(date);
+        if (dot && marked.has(date)) cell.append(dot.cloneNode(true));
+      }
+      grid.append(cell);
+    }
+  }
   function deadlineMatches(row, selected) {
     if (!selected) return true;
     if (!['모집 중','마감 임박'].includes(row.dataset.status)) return false;
@@ -90,6 +149,7 @@
         li.dataset.status = f.state || '모집 중';
         li.dataset.deadlineKind = f.kind;
         if (f.n !== undefined) li.dataset.deadline = new Date(today + f.n * DAY).toISOString().slice(0, 10);
+        else delete li.dataset.deadline;
         const tag = li.querySelector('.tag');
         tag.textContent = li.dataset.status;
         tag.style.background = f.state ? '#f6f6f8' : '#e40e64';
@@ -104,7 +164,7 @@
       note.className = 'preview-strip';
       note.textContent = '마감일 필터 검수용 합성 데이터 · 실제 공고가 아닙니다.';
       cards.before(note);
-      const a = view.querySelector('.qa-link a'); a.href = 'jobs.html'; a.textContent = '첨부 디자인의 [내용 필요] 목록으로 돌아가기';
+      const a = view.querySelector('.qa-link a'); a.href = 'jobs.html'; a.textContent = '견본 목록으로 돌아가기';
     }
   }
   function renderFilters() {
@@ -119,6 +179,7 @@
       }
       for (const row of rows) {
         row.hidden = !active.every(([k,v]) => k === 'deadline' ? deadlineMatches(row,v) :
+          k === 'period' && page === 'events' ? periodMatches(row,v) :
           k === 'status' && page === 'jobs' && v === '마감 임박' ? (
             ['모집 중','마감 임박'].includes(row.dataset.status) && days(row) >= 0 && days(row) <= 3
           ) : row.dataset[k] === v);
@@ -128,7 +189,7 @@
       if (feedback) {
         feedback.hidden = !active.length;
         feedback.textContent = !active.length ? '' : count ? '검수 화면에서 조건에 맞는 항목 ' + count + '건' :
-          '검수 화면에서 조건에 맞는 항목이 없습니다. [내용 필요] 항목은 확인된 값으로 간주하지 않습니다.';
+          '검수 화면에서 조건에 맞는 항목이 없습니다.';
       }
       if (page === 'jobs') {
         view.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
@@ -180,6 +241,26 @@
     }
     if (page === 'menu' && e.key === 'Escape' && !preview.open) { const from = p.get('from'); location.assign(destinations.has(from) ? from : 'index.html'); }
   });
+  // 코헬렛·뉴스 PC: 광고 아래 상자들이 다 지나간 뒤 같은 광고가 그 밑에서 따라 내려온다. 광고 수는 늘지 않는다.
+  if (page === 'kohelet' || page === 'news') {
+    const ad = document.querySelector('.layout--wide .portal-content .ad-preview--side');
+    const space = document.createElement('div'), mark = document.createElement('div');
+    space.className = 'ad-follow__space';
+    mark.className = 'ad-follow__mark';
+    ad.before(space);
+    ad.after(mark);
+    ad.parentElement.classList.add('ad-follow');
+    const wide = matchMedia('(min-width:1024px) and (min-height:400px)');
+    let queued = false;
+    const follow = () => {
+      queued = false;
+      ad.parentElement.classList.toggle('is-following', wide.matches && mark.getBoundingClientRect().top < 0);
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(follow); } };
+    addEventListener('scroll', queue, {passive:true});
+    addEventListener('resize', queue);
+    follow();
+  }
   if (['jobs','sale','events','campus'].includes(page)) renderFilters();
   if (page === 'search') renderCategory();
 })();
