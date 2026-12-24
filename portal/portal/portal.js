@@ -99,29 +99,44 @@
     const months = (d.getUTCFullYear()-now.getUTCFullYear())*12 + d.getUTCMonth()-now.getUTCMonth();
     return months === {'이번 달':0,'다음 달':1}[selected];
   }
-  // 행사 달력: 이번 달 칸을 그리고, 목록에 있는 견본 행사 날짜에 점을 찍는다.
-  for (const grid of document.querySelectorAll('[data-calendar]')) {
-    const view = grid.closest('main'), now = new Date(today);
-    const year = now.getUTCFullYear(), month = now.getUTCMonth();
-    view.querySelector('[data-calendar-title]').textContent = year + '년 ' + (month+1) + '월';
-    const marked = new Set([...view.querySelectorAll('[data-event-day]')]
-      .filter(row => !row.hasAttribute('data-event-cancelled') && periodMatches(row,'이번 달'))
-      .map(row => sampleDate(row.dataset.eventDay).getUTCDate()));
+  // 행사 달력: 고른 달의 칸을 그리고, 목록에 있는 견본 행사 날짜에 점을 찍는다. PC와 모바일은 같은 달을 보여 준다.
+  const calendars = [...document.querySelectorAll('[data-calendar]')].map(grid => {
+    const view = grid.closest('main');
     const cells = [...grid.children].filter(el => el.tagName === 'DIV');
     const blank = cells[0].cloneNode(true);
-    const dot = cells.map(c => c.querySelector('span')).find(Boolean)?.cloneNode(true);
+    blank.querySelector('span')?.remove();
     blank.querySelector('b').textContent = '';
-    cells.forEach(c => c.remove());
-    const lead = new Date(Date.UTC(year,month,1)).getUTCDay(), last = new Date(Date.UTC(year,month+1,0)).getUTCDate();
-    for (let i = 0; i < Math.ceil((lead+last)/7)*7; i++) {
-      const cell = blank.cloneNode(true), date = i-lead+1;
-      if (date >= 1 && date <= last) {
-        cell.querySelector('b').textContent = String(date);
-        if (dot && marked.has(date)) cell.append(dot.cloneNode(true));
+    return {grid, title:view.querySelector('[data-calendar-title]'), blank,
+      dot:cells.map(c => c.querySelector('span')).find(Boolean)?.cloneNode(true),
+      eventDays:[...view.querySelectorAll('[data-event-day]')]
+        .filter(row => !row.hasAttribute('data-event-cancelled')).map(row => isoDay(row.dataset.eventDay))};
+  });
+  let calendarMonth = 0;
+  function renderCalendar() {
+    const now = new Date(today), first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()+calendarMonth, 1));
+    const year = first.getUTCFullYear(), month = first.getUTCMonth(), prefix = first.toISOString().slice(0, 8);
+    const lead = first.getUTCDay(), last = new Date(Date.UTC(year,month+1,0)).getUTCDate();
+    for (const {grid,title,blank,dot,eventDays} of calendars) {
+      const marked = new Set(eventDays.filter(day => day.startsWith(prefix)).map(day => Number(day.slice(8))));
+      const dates = [...marked].sort((a,b) => a-b);
+      title.textContent = year + '년 ' + (month+1) + '월';
+      grid.setAttribute('aria-label', title.textContent + ' 달력. ' + (dates.length ? '행사 있는 날: ' + dates.map(d => d+'일').join(', ') : '등록된 행사 없음'));
+      [...grid.children].forEach(el => { if (el.tagName === 'DIV') el.remove(); });
+      for (let i = 0; i < Math.ceil((lead+last)/7)*7; i++) {
+        const cell = blank.cloneNode(true), date = i-lead+1;
+        if (date >= 1 && date <= last) {
+          cell.querySelector('b').textContent = String(date);
+          if (dot && marked.has(date)) cell.append(dot.cloneNode(true));
+        }
+        grid.append(cell);
       }
-      grid.append(cell);
     }
   }
+  renderCalendar();
+  document.querySelectorAll('[data-calendar-step]').forEach(button => button.addEventListener('click', () => {
+    calendarMonth += Number(button.dataset.calendarStep);
+    renderCalendar();
+  }));
   function deadlineMatches(row, selected) {
     if (!selected) return true;
     if (!['모집 중','마감 임박'].includes(row.dataset.status)) return false;
