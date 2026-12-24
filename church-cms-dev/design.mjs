@@ -1,5 +1,5 @@
 import {restoreRevisionGroups,revisionComparison} from './revision-compare.mjs';
-import {previewForm} from './role-preview.mjs';
+import {previewForm,devicePreviewPanel} from './role-preview.mjs';
 /* Local synthetic church design module. No payment, no remote fetch. */
 import {devices,accessModes,widgetDeviceSettings,widgetDevice} from './widget-responsive.mjs';
 import {buttonStyles,buttonAccess,buttonIcons,buttonOptions,validateButtonLink} from './button-settings.mjs';
@@ -219,11 +219,12 @@ function markup(ctx){
  const section=(title,body)=>'<section class="card"><h2>'+h(title)+'</h2>'+body+'</section>';
  const row=(s)=>'<div class="row" style="flex-wrap:wrap">'+s+'</div>';
  const dirty=JSON.stringify(d)!==JSON.stringify(live);
- const tab=['banner','sections','style','popup','history'].includes(params?.get('tab'))?params.get('tab'):'banner';
+ const tab=['banner','sections','style','popup','history','preview'].includes(params?.get('tab'))?params.get('tab'):'banner';
  const selected=params?.get('id');
- let out='<div class="row" style="flex-wrap:wrap">'+[['banner','메인 배너'],['sections','첫 화면 영역·바로가기'],['style','로고·색·스타일'],['popup','팝업'],['history','되돌리기']].map(([k,label])=>'<a href="?tab='+k+'" '+(tab===k?'aria-current="page"':'')+'>'+h(label)+'</a>').join('')+'</div>';
+ let out='<div class="row" style="flex-wrap:wrap">'+[['banner','메인 배너'],['sections','첫 화면 영역·바로가기'],['style','로고·색·스타일'],['popup','팝업'],['preview','기기별 미리보기'],['history','되돌리기']].map(([k,label])=>'<a href="?tab='+k+'" '+(tab===k?'aria-current="page"':'')+'>'+h(label)+'</a>').join('')+'</div>';
  out+=section('홈페이지 디자인', '<p class="muted">초안 저장과 공개를 분리합니다. 새로 만든 배너에는 원본 문구가 들어가지 않습니다. 실제 운영이 아닌 가상 데이터 검수입니다.</p>'+row('<a href="/sample/'+site+'?preview=1" target="_blank" rel="noopener">초안 방문자 미리보기</a><a href="/sample/'+site+'" target="_blank" rel="noopener">현재 공개 화면</a><strong>'+(dirty?'반영하지 않은 초안 있음':'공개본과 동일')+'</strong>'+formHtml('design-publish',btn('홈페이지에 반영','class="primary"'))));
  out+=section('역할·예약 시점 홈 미리보기','<p class="muted">저장된 초안을 합성 방문자·일반 회원·관리자 기준으로, 배너·관리형 위젯·팝업 예약 시점에 확인합니다. 홈에서만 검수하며 실제 로그인·저장·공개에는 영향을 주지 않습니다.</p>'+previewForm(site,null,ctx.role==='support'));
+ if(tab==='preview')out+=devicePreviewPanel(site,ctx.role==='support');
  if(tab==='banner'){
   out+=section('메인 배너 · 최대 6장', '<p>제목·설명 비우면 글자 없음. 색·크기와 PC/모바일 높이는 각각 설정합니다. 배너 폭은 전체화면 또는 본문 기준입니다.</p>'+'<p data-banner-count>등록 '+d.banners.length+' / 6장</p>'+formHtml('design-banner-add',btn('배너 추가',d.banners.length>=6?'disabled aria-disabled="true"':''))+formHtml('design-slides-save',hidden('slideAutoConfig','1')+chk('slideAuto','배너 자동 넘김',d.slideAuto!==false)+fields('slideSeconds','배너 넘김 간격(초)',d.slideSeconds??5,'number','min="3" max="15" required')+btn('넘김 초안 저장'))+
    (d.banners.length?d.banners.map(b=>'<article class="card" data-banner-draft="'+h(b.id)+'"><span draggable="true" data-banner-handle="'+h(b.id)+'" style="cursor:grab" aria-hidden="true">⠿ 끌어서 순서 변경</span><h3>'+h(b.order)+'. '+h(b.title||'제목 없음')+'</h3><p>'+h(stateOf(b.start,b.end))+' · '+(b.enabled?'표시':'숨김')+'</p>'+row('<a href="?tab=banner&id='+h(b.id)+'">편집</a>'+movement('banner',b))+'</article>').join(''):'<p>등록된 배너가 없습니다.</p>'));
