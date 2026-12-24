@@ -48,7 +48,8 @@
 .d-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .d-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #e6e6ea; }
 .d-pic { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #f6f6f8; color: #6e6e78; font-size: 13px; line-height: 20px; }
-.d-pic--sale { aspect-ratio: 3 / 2; }
+.d-pic--sale { aspect-ratio: 3 / 2; max-height: 460px; }
+.d-sec .d-pic { max-height: 320px; }
 .d-gallery { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; font-size: 15px; font-weight: 600; }
 .d-gallery .btn { min-width: 44px; padding: 8px 12px !important; }
 .d-poster { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; align-items: start; }
