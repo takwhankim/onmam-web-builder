@@ -78,7 +78,7 @@ function ctxFor({site,state,who,u,revision,form=null,actorRole}){
  const formHtml=(action,body)=>'<form method="post" enctype="multipart/form-data" action="'+e(pagePath)+'"><input type="hidden" name="_csrf" value="'+who.csrf+'"><input type="hidden" name="_rev" value="'+revision+'"><input type="hidden" name="action" value="'+e(action)+'">'+body+'</form>';
  return {site,state,role:actorRole||who.role,user:who.user,params:u.searchParams,form,e,formHtml,revision}
 }
-function shell(opts){const notifications=opts.role==='admin'?notificationSummary(JSON.parse(get.get(opts.site).payload),opts.site):null;return baseShell({...opts,notifications})}
+function shell(opts){const notifications=opts.role==='admin'?notificationSummary(JSON.parse(get.get(opts.site).payload),opts.site):null;return baseShell({...opts,notifications,account:opts.who?{csrf:opts.who.csrf}:null})}
 const moduleMap={home:[homePage,null],notice:[noticePage,noticeAction],menu:[menuPage,menuAction],design:[designPage,designAction],members:[membersPage,membersAction],settings:[settingsPage,settingsAction],history:[historyPage,historyAction],profile:[profilePage,profileAction]};
 function safeRedirect(s,u,site){if(typeof s!=='string'||!s)return u.pathname+u.search;if(s.startsWith('?'))return u.pathname+s;if(s.startsWith('/admin/'+site+'/')||s.startsWith('/sample/'+site))return s;return u.pathname}
 db.exec("CREATE TABLE IF NOT EXISTS fixture_change_audit(site TEXT NOT NULL CHECK(site IN('A','B')), revision INTEGER NOT NULL, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, screen TEXT NOT NULL, targets TEXT NOT NULL, PRIMARY KEY(site,revision))");
@@ -134,25 +134,39 @@ const server=createServer(async(req,res)=>{try{
    return send(res,200,plain('합성 기능 활성화','<h1 data-feature-enabled>이 교회 기능 켜짐</h1><p>합성 기능 활성화 검수 화면입니다. 실제 상품이나 결제는 연결하지 않았습니다.</p><a href="/admin/'+site+'/requests">신청 화면으로</a>'))
   }
   const cr=getCatalog.get(),cat=JSON.parse(cr.payload),ctx=ctxFor({site,state,who,u,revision:row.revision});
-  if(req.method==='GET')return send(res,200,shell({site,role:who.role,screen:'settings',body:featureRequestPage(ctx,cat,cr.revision),revision:row.revision}));
+  if(req.method==='GET')return send(res,200,shell({site,who,role:who.role,screen:'settings',body:featureRequestPage(ctx,cat,cr.revision),revision:row.revision}));
   if(req.method!=='POST')return fail(res,405,'지원하지 않는 신청 작업');
   ctx.form=await readForm(req,origin,who,row.revision);const current=getCatalog.get(),r=createFeatureRequest(ctx,JSON.parse(current.payload),current.revision);
-  if(!r.ok)return send(res,r.status||400,shell({site,role:who.role,screen:'settings',body:featureRequestPage(ctx,JSON.parse(current.payload),current.revision),msg:r.message,revision:row.revision}));
+  if(!r.ok)return send(res,r.status||400,shell({site,who,role:who.role,screen:'settings',body:featureRequestPage(ctx,JSON.parse(current.payload),current.revision),msg:r.message,revision:row.revision}));
   if(!mutate(site,row.revision,state,{who,screen:'requests',action:String(ctx.form.get('action'))}))return fail(res,409,'다시 확인해 주세요.');
   return redirect(res,u.pathname)
+ }
+ const selfRoute=/^\/admin\/([AB])\/self(?:\/(logout))?$/.exec(u.pathname);
+ if(selfRoute){
+  const site=selfRoute[1],row=get.get(site),state=JSON.parse(row.payload);
+  if(!managers(who,site,state))return fail(res,403,'이 교회 관리 권한이 없습니다.');
+  if(selfRoute[2]){
+   if(req.method!=='POST')return fail(res,405,'로그아웃은 관리자 화면 버튼을 사용하세요.');
+   const f=await readForm(req,origin,who,row.revision);if(f.get('action')!=='admin-fixture-logout'||[...f.keys()].length!==1)return fail(res,400,'로그아웃 작업 확인 오류.');
+   sessions.delete(token);return send(res,200,plain('합성 관리자 로그아웃','<h1>합성 관리자 로그아웃 완료</h1><p>현재 검수 세션을 종료했습니다. 다시 시작하려면 새로운 로컬 검수 세션이 필요합니다. 실제 온맘 계정 변경 없음.</p>'),{'Set-Cookie':'functional_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'});
+  }
+  if(req.method!=='GET')return fail(res,405,'내 정보는 읽기 전용입니다.');
+  const own=who.role==='admin'?state.members.find(m=>m.id===who.user&&m.siteId===site):null;
+  const body='<section class="card" data-admin-self><h2>내 정보 (합성)</h2><p>검수 역할: '+e(who.label)+' · '+e(own?.role||'본사 지원')+'</p><p>실제 개인정보·계정 연동 없음. 이 화면에서 권한·비밀번호·개인정보를 변경하지 않습니다.</p></section><section class="card" id="support"><h2>고객센터 · 문의하기</h2><p>전화·이메일·카카오톡·문의 접수는 공식 안내 및 승인 전 미연결입니다. 가상 연락처를 만들거나 보내지 않습니다.</p><p><a href="/admin/'+site+'/notice?guide=1">운영 가이드 읽기</a></p></section>';
+  return send(res,200,shell({site,who,role:who.role,screen:'settings',body,revision:row.revision}));
  }
  const changeRoute=/^\/admin\/([AB])\/change-audit$/.exec(u.pathname);
  if(changeRoute){const site=changeRoute[1],row=get.get(site),state=JSON.parse(row.payload);const owner=state.members.find(m=>m.id===who.user&&m.siteId===site&&m.status==='active'&&m.role==='owner');
   if(who.role!=='admin'||who.site!==site||!owner)return fail(res,403,'이 교회의 운영자만 변경 기록을 확인할 수 있습니다.');
   if(req.method!=='GET')return fail(res,405,'변경 기록은 읽기 전용입니다.');
-  return send(res,200,shell({site,role:who.role,screen:'members',body:changeAuditPage(ctxFor({site,state,who,u,revision:row.revision}),readAudit.all(site)),revision:row.revision}));
+  return send(res,200,shell({site,who,role:who.role,screen:'members',body:changeAuditPage(ctxFor({site,state,who,u,revision:row.revision}),readAudit.all(site)),revision:row.revision}));
  }
  const auditRoute=/^\/admin\/([AB])\/support-audit$/.exec(u.pathname);
  if(auditRoute){
   const site=auditRoute[1],row=get.get(site),state=JSON.parse(row.payload);
   if(!managers(who,site,state))return fail(res,403,'이 교회의 수정 기록 권한이 없습니다.');
   if(req.method!=='GET')return fail(res,405,'수정 기록은 읽기 전용입니다.');
-  return send(res,200,shell({site,role:who.role,screen:'design',body:supportAuditPage(ctxFor({site,state,who,u,revision:row.revision})),revision:row.revision}))
+  return send(res,200,shell({site,who,role:who.role,screen:'design',body:supportAuditPage(ctxFor({site,state,who,u,revision:row.revision})),revision:row.revision}))
  }
  const dep=/^\/admin\/([AB])\/department$/.exec(u.pathname);
  if(dep){
@@ -172,12 +186,12 @@ const server=createServer(async(req,res)=>{try{
   if(!managers(who,site,state)||who.role==='support'&&screen==='members')return fail(res,403,'이 교회 관리 권한이 없습니다.');
   const [page,action]=moduleMap[screen];
   if(req.method==='GET'&&screen==='notice'&&u.searchParams.has('id')&&!visibleNotice(u.searchParams.get('id')))return fail(res,404,'공개된 온맘 공지를 찾을 수 없습니다.');
-  if(req.method==='GET'){const k=who.csrf+site,flash=messageMap.get(k);messageMap.delete(k);return send(res,200,shell({site,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(ctxFor({site,state,who,u,revision:row.revision})),msg:flash,revision:row.revision}))}
+  if(req.method==='GET'){const k=who.csrf+site,flash=messageMap.get(k);messageMap.delete(k);return send(res,200,shell({site,who,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(ctxFor({site,state,who,u,revision:row.revision})),msg:flash,revision:row.revision}))}
   if(req.method!=='POST'||!action)return fail(res,405,'지원하지 않는 작업');
   const form=await readForm(req,origin,who,row.revision),ctx=ctxFor({site,state,who,u,revision:row.revision,form}),result=await action(ctx);
-  if(!result.ok)return send(res,result.status||400,shell({site,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision})),msg:result.message,status:result.status||400,revision:row.revision}));
+  if(!result.ok)return send(res,result.status||400,shell({site,who,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision})),msg:result.message,status:result.status||400,revision:row.revision}));
   if(result.mutated===false&&screen==='notice'){messageMap.set(who.csrf+site,result.message||'읽음 상태를 확인했습니다.');return redirect(res,safeRedirect(result.redirect,u,site))}
-  if(result.mutated===false&&['history','menu'].includes(screen)){const view=ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision});view.previewRows=result.preview;view.previewText=result.previewText??result.bulk;view.bulk=result.bulk;view.previewRich=result.previewRich;view.previewDraft=result.previewDraft;view.previewNode=result.previewNode;view.previewText=result.previewText;view.previewKind=result.previewKind;view.previewFields=result.previewFields;return send(res,200,shell({site,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(view),msg:result.message,revision:row.revision}))}
+  if(result.mutated===false&&['history','menu'].includes(screen)){const view=ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision});view.previewRows=result.preview;view.previewText=result.previewText??result.bulk;view.bulk=result.bulk;view.previewRich=result.previewRich;view.previewDraft=result.previewDraft;view.previewNode=result.previewNode;view.previewText=result.previewText;view.previewKind=result.previewKind;view.previewFields=result.previewFields;return send(res,200,shell({site,who,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(view),msg:result.message,revision:row.revision}))}
   if(who.role==='support'){try{recordSupportAudit(JSON.parse(row.payload),state,{site,screen,action:String(form.get('action')),staff:who.label,revision:row.revision})}catch(err){return fail(res,409,err.message)}}
   if(!mutate(site,row.revision,state,{who,screen,action:String(form.get('action'))}))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
   if(screen==='members'&&result.contactReveal){const x=result.contactReveal;return send(res,200,plain('합성 연락처 열람','<section class="card" data-contact-reveal><h1>합성 연락처 확인</h1><p>실제 연락처가 아닌 가상 예시입니다. 열람 사유와 처리자·시각은 합성 기록에 남겼습니다.</p><p data-email-fixture>'+e(x.email)+'</p><p data-phone-fixture>'+e(x.phone)+'</p><a href="/admin/'+site+'/members?tab=list&amp;id='+encodeURIComponent(x.memberId)+'">회원 상세로 돌아가기</a></section>'))}
