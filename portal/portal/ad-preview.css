@@ -600,3 +600,17 @@
 @media (min-width:1280px) and (min-height:580px) {
  .layout--wide .ad-preview-grid--events .ad-preview-primary > div > div:first-child > .card { position:sticky; top:24px; }
 }
+/* 12/24 approval: list search, paging, sorting and the Kohelet themes work on the six list pages. */
+.portal-content .list-page { width:44px; padding:0; font-weight:700; cursor:pointer; }
+.portal-content .list-page[aria-current="page"] { background:#1a1a1f; border-color:#1a1a1f; color:#fff; }
+.portal-content .list-page:disabled { color:#b4b4be; cursor:default; }
+.list-pages--empty { visibility:hidden; }
+.portal-content [data-list-more] { cursor:pointer; }
+.list-scope { display:flex; align-items:center; padding:0 14px; border:0; background:#fff; color:#5c5c66; font:inherit; font-size:15px; font-weight:500; cursor:pointer; }
+.list-scope[aria-pressed="true"] { background:#1a1a1f; color:#fff; font-weight:700; }
+.list-scope:focus-visible { outline-offset:-3px; }
+.list-tab { height:48px; display:inline-flex; align-items:center; padding:0 16px; border:0; background:transparent; color:#5c5c66; font:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+.list-tab[aria-pressed="true"] { color:#c20a54; box-shadow:inset 0 -3px #c20a54; }
+.news-preview-row[hidden], .kohelet-book-row[hidden] { display:none !important; }
+.sort-control[aria-pressed="true"] { color:#c20a54 !important; font-weight:700 !important; }
+.sort-control[aria-pressed="false"] { color:#6e6e78 !important; font-weight:500 !important; }

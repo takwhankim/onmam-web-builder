@@ -46,6 +46,26 @@
     '[견본] 예배당 건축으로 읽는 우리 동네 역사',
     '[견본] 다문화 가정과 함께하는 한글 교실',
     '[견본] 새해 달라지는 교회 봉사 활동 문답 풀이',
+    '[견본] 이웃 교회와 함께 쓰는 예배당 이야기',
+    '[견본] 작은 섬마을을 찾은 의료 봉사팀',
+    '[견본] 어린이 성경 이야기 대회 현장',
+    '[견본] 손글씨로 옮겨 쓴 성경 전시',
+    '[견본] 함께 만드는 이웃 밥상 나눔',
+    '[견본] 농어촌 교회를 잇는 모임 소식',
+    '[견본] 청소년이 직접 만든 교회 신문',
+    '[견본] 유학생과 함께하는 저녁 식탁',
+    '[견본] 오래된 풍금을 되살린 사람들',
+    '[견본] 헌 옷을 모아 전한 교회 이야기',
+    '[견본] 교회 행정 담당자 모임 이모저모',
+    '[견본] 온 가족이 함께하는 성경 읽기',
+    '[견본] 선교지 학교에 보낸 책 꾸러미',
+    '[견본] 동네 합창단의 첫 무대 뒷이야기',
+    '[견본] 홀로 사는 어르신의 말벗이 된 청년들',
+    '[견본] 마을 축제에 함께한 교회들',
+    '[견본] 주일학교 교사들의 하루 배움터',
+    '[견본] 창가에서 듣는 성경 낭독회',
+    '[견본] 통역 봉사자가 전하는 현장 이야기',
+    '[견본] 버려진 화분을 가꾸는 교회 마당',
   ]);
   const article = p.get('article');
   if (page === 'news-summary' && sampleTitles.has(article)) {
@@ -64,7 +84,11 @@
   }
 
   const choices = {};
-  let sort = '최신순', category = '0';
+  let sort = page === 'campus' ? '인기순' : '최신순', category = '0';
+  // 목록 여섯 곳: 검색말, 찾을 곳(코헬렛), 쪽 번호. PC는 쪽마다, 모바일은 더 보기로 이어서 보여 준다.
+  const LIST_PAGES = ['jobs','sale','events','campus','kohelet','news'];
+  const pageSize = ['sale','campus'].includes(page) ? 21 : 20;
+  let query = '', scope = 'title', listPage = 1;
   const DAY = 86400000;
   function seoulDay(now = new Date()) {
     const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
@@ -182,39 +206,103 @@
       const a = view.querySelector('.qa-link a'); a.href = 'jobs.html'; a.textContent = '견본 목록으로 돌아가기';
     }
   }
+  const squash = text => text.toLowerCase().replace(/\s+/g, '');
+  function queryMatches(row) {
+    if (!query) return true;
+    const text = squash((page === 'kohelet' ? row.dataset[scope] : row.dataset.search) || '');
+    return query.toLowerCase().split(/\s+/).every(word => text.includes(word));
+  }
+  const num = (row, key, missing) => row.dataset[key] === undefined ? missing : Number(row.dataset[key]);
+  const deadlineRank = r => ['모집 중','마감 임박'].includes(r.dataset.status) && Number.isFinite(days(r)) && days(r)>=0 ? days(r) : Infinity;
+  // 견본의 조회 수(data-views)는 임시 숫자다. 가격은 매매가나 보증금으로 견주고, 미공개는 맨 뒤에 둔다.
+  const sortKeys = {
+    '최신순': r => page === 'jobs' ? 0 : -num(r,'posted',0),
+    '마감일 빠른순': deadlineRank,
+    '가격 낮은순': r => num(r,'amount',Infinity),
+    '면적 넓은순': r => -num(r,'size',0),
+    '인기순': r => -num(r,'views',0),
+    '많이 본 순': r => -num(r,'views',0),
+    '짧은 순': r => num(r,'minutes',Infinity),
+  };
+  const compare = (a,b) => a === b ? 0 : a < b ? -1 : 1;
+  function pageButton(label, target, options = {}) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn list-page'; b.textContent = label;
+    b.dataset.listPage = String(target);
+    if (options.name) b.setAttribute('aria-label', options.name);
+    if (options.current) b.setAttribute('aria-current', 'page');
+    b.disabled = Boolean(options.disabled);
+    return b;
+  }
+  function renderPages(nav, pages) {
+    const first = Math.max(1, Math.min(listPage-2, pages-4)), last = Math.min(pages, first+4);
+    const buttons = [pageButton('‹', listPage-1, {name:'이전', disabled:listPage <= 1})];
+    for (let n = first; n <= last; n++) buttons.push(pageButton(String(n), n, {name:n+'쪽', current:n === listPage}));
+    buttons.push(pageButton('›', listPage+1, {name:'다음', disabled:listPage >= pages}));
+    nav.replaceChildren(...buttons);
+  }
+  // 검색, 조건, 정렬을 거친 목록에서 지금 볼 만큼만 보여 준다.
   function renderFilters() {
     for (const view of views) {
       const rows = [...view.querySelectorAll('[data-job], [data-local-row]')];
       if (!rows.length) continue;
+      const compact = view.parentElement.classList.contains('layout--compact');
       const active = Object.entries(choices).filter(([,v]) => Boolean(v));
       for (const control of view.querySelectorAll('[data-filter]')) {
         const v = choices[control.dataset.filter] || '';
         if (control.tagName === 'SELECT') control.value = v;
         else control.setAttribute('aria-pressed', String(control.dataset.value === v));
       }
-      for (const row of rows) {
-        row.hidden = !active.every(([k,v]) => k === 'deadline' ? deadlineMatches(row,v) :
-          k === 'period' && page === 'events' ? periodMatches(row,v) :
-          k === 'status' && page === 'jobs' && v === '마감 임박' ? (
-            ['모집 중','마감 임박'].includes(row.dataset.status) && days(row) >= 0 && days(row) <= 3
-          ) : row.dataset[k] === v);
+      view.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
+      view.querySelectorAll('[data-sort-select]').forEach(s => { s.value = sort; });
+      view.querySelectorAll('[data-list-scope]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.listScope === scope)));
+      rows.forEach((r,i) => { if (!r.hasAttribute('data-order')) r.dataset.order = String(i); });
+      if (page !== 'events' && page !== 'kohelet') {
+        const key = sortKeys[sort], before = rows.slice();
+        rows.sort((a,b) => compare(key(a),key(b)) || Number(a.dataset.order)-Number(b.dataset.order));
+        if (rows.some((r,i) => r !== before[i])) rows[0].parentElement.append(...rows);
       }
-      const count = rows.filter(r => !r.hidden).length;
+      const found = rows.filter(row => queryMatches(row) && active.every(([k,v]) => k === 'deadline' ? deadlineMatches(row,v) :
+        k === 'period' && page === 'events' ? periodMatches(row,v) :
+        k === 'status' && page === 'jobs' && v === '마감 임박' ? (
+          ['모집 중','마감 임박'].includes(row.dataset.status) && days(row) >= 0 && days(row) <= 3
+        ) : row.dataset[k] === v));
+      const pages = Math.max(1, Math.ceil(found.length/pageSize));
+      listPage = Math.min(Math.max(1, listPage), pages);
+      const shown = new Set(found.slice(compact ? 0 : (listPage-1)*pageSize, listPage*pageSize));
+      for (const row of rows) row.hidden = !shown.has(row);
+      const nav = view.querySelector('[data-list-pages]'), more = view.querySelector('[data-list-more]');
+      if (nav) { renderPages(nav, pages); nav.classList.toggle('list-pages--empty', !found.length); }
+      if (more) more.hidden = listPage >= pages;
+      const total = view.querySelector('[data-list-count]');
+      if (total) total.textContent = String(found.length);
+      const narrowed = Boolean(active.length || query);
       const feedback = view.querySelector('.filter-feedback');
       if (feedback) {
-        feedback.hidden = !active.length;
-        feedback.textContent = !active.length ? '' : count ? '검수 화면에서 조건에 맞는 항목 ' + count + '건' :
-          '검수 화면에서 조건에 맞는 항목이 없습니다.';
+        const subject = query ? '“' + query + '” 검색 결과' : '조건에 맞는 항목';
+        feedback.hidden = !narrowed;
+        feedback.textContent = !narrowed ? '' : found.length ? subject + ' ' + found.length + '건' :
+          query ? subject + '가 없습니다. 다른 말로 찾아보거나 조건을 바꿔 보세요.' : subject + '이 없습니다. 조건을 바꿔 보세요.';
       }
-      if (page === 'jobs') {
-        view.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
-        view.querySelectorAll('[data-sort-select]').forEach(s => s.value = sort);
-        rows.forEach((r,i) => { if(!r.hasAttribute('data-order')) r.dataset.order = String(i); });
-        const rank = r => ['모집 중','마감 임박'].includes(r.dataset.status) && Number.isFinite(days(r)) && days(r)>=0 ? days(r) : Infinity;
-        rows.sort((a,b) => (sort === '마감일 빠른순' ? rank(a)-rank(b) : 0) || Number(a.dataset.order)-Number(b.dataset.order));
-        rows[0].parentElement.append(...rows);
-      }
+      // 코헬렛은 추천 글 자리가 목록 위에 크게 있어, 찾는 동안에는 접어 결과가 바로 보이게 한다.
+      if (page === 'kohelet') view.querySelectorAll('.kohelet-promo').forEach(promo => { (promo.closest('.kohelet-carousel-item') || promo).hidden = narrowed; });
     }
+    dispatchEvent(new Event('resize'));
+  }
+  function changeList(change) { change(); listPage = 1; renderFilters(); }
+  function runSearch(input) {
+    const value = input.value.trim().replace(/\s+/g, ' ').slice(0, 60);
+    changeList(() => { query = value; });
+    document.querySelectorAll('[data-list-query]').forEach(el => { if (el !== input) el.value = value; });
+  }
+  function goToPage(target, nav) {
+    const label = document.activeElement?.closest?.('[data-list-page]')?.getAttribute('aria-label');
+    listPage = target;
+    renderFilters();
+    const buttons = [...nav.querySelectorAll('button')];
+    (buttons.find(b => b.getAttribute('aria-label') === label && !b.disabled) || nav.querySelector('[aria-current]')).focus({preventScroll:true});
+    const list = nav.closest('main').querySelector('[data-job]:not([hidden]), [data-local-row]:not([hidden])').parentElement;
+    scrollTo({top:Math.max(0, list.getBoundingClientRect().top + scrollY - 96)});
   }
   function renderCategory() {
     for (const view of views) {
@@ -227,10 +315,20 @@
     }
   }
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-state], [data-filter], [data-sort], [data-category], [data-accordion]');
+    const t = e.target.closest('[data-state], [data-filter], [data-sort], [data-category], [data-accordion], [data-list-search], [data-list-scope], [data-list-page], [data-list-more]');
     if (!t) return;
-    if (t.matches('button[data-filter]')) { choices[t.dataset.filter]=t.dataset.value; renderFilters(); }
-    if (t.matches('[data-sort]')) { sort=t.dataset.sort; renderFilters(); }
+    if (t.matches('button[data-filter]')) changeList(() => { choices[t.dataset.filter]=t.dataset.value; });
+    if (t.matches('[data-sort]')) changeList(() => { sort=t.dataset.sort; });
+    if (t.matches('[data-list-search]')) runSearch(t.closest('main').querySelector('[data-list-query]'));
+    if (t.matches('[data-list-scope]')) changeList(() => { scope=t.dataset.listScope; });
+    if (t.matches('[data-list-page]')) goToPage(Number(t.dataset.listPage), t.closest('nav'));
+    if (t.matches('[data-list-more]')) {
+      const main = t.closest('main'), shown = main.querySelectorAll('[data-job]:not([hidden]), [data-local-row]:not([hidden])').length;
+      listPage += 1;
+      renderFilters();
+      const next = main.querySelectorAll('[data-job]:not([hidden]), [data-local-row]:not([hidden])')[shown];
+      if (t.hidden) next?.querySelector('a')?.focus({preventScroll:true});
+    }
     if (t.matches('[data-category]')) { category=t.dataset.category; renderCategory(); }
     if (t.matches('[data-accordion]')) {
       const content = document.getElementById(t.getAttribute('aria-controls'));
@@ -241,19 +339,20 @@
       e.preventDefault();
       show(t,'언론사 원문','원문 주소: [내용 필요]. 이 검수본에서는 새 창을 열지 않습니다.');
     }
-    if (t.dataset.state === 'list-search') show(t,'목록 검색','실제 목록 검색은 이 검수본에 연결되어 있지 않습니다.');
     if (t.matches('a[data-state="social"]')) { e.preventDefault(); if (!preview.open) show(t,t.dataset.provider+' 로그인','실제 소셜 로그인·회원가입은 이 검수본에 연결되어 있지 않습니다.'); }
     if (t.matches('a[data-state="inquiry"]')) { e.preventDefault(); if (!preview.open) show(t,'홈페이지 제작·개편 문의','문의 접수는 이 검수본에 연결되어 있지 않습니다.'); }
   });
   document.addEventListener('change', e => {
     const t=e.target;
-    if(t.matches('select[data-filter]')) { choices[t.dataset.filter]=t.value; renderFilters(); }
-    if(t.matches('[data-sort-select]')) { sort=t.value; renderFilters(); }
+    if(t.matches('select[data-filter]')) changeList(() => { choices[t.dataset.filter]=t.value; });
+    if(t.matches('[data-sort-select]')) changeList(() => { sort=t.value; });
+  });
+  // 검색말을 지우면 전체 목록으로 돌아간다.
+  document.addEventListener('input', e => {
+    if (e.target.matches('[data-list-query]') && !e.target.value.trim() && query) runSearch(e.target);
   });
   document.addEventListener('keydown', e => {
-    if (e.target.matches('[data-list-query]') && e.key==='Enter') {
-      e.preventDefault();show(e.target,'목록 검색','실제 목록 검색은 이 검수본에 연결되어 있지 않습니다.');
-    }
+    if (e.target.matches('[data-list-query]') && e.key==='Enter' && !e.isComposing) { e.preventDefault(); runSearch(e.target); }
     if (page === 'menu' && e.key === 'Escape' && !preview.open) { const from = p.get('from'); location.assign(destinations.has(from) ? from : 'index.html'); }
   });
   // 코헬렛·뉴스 PC: 광고 아래 상자들이 다 지나간 뒤 같은 광고가 그 밑에서 따라 내려온다. 광고 수는 늘지 않는다.
@@ -276,6 +375,6 @@
     addEventListener('resize', queue);
     follow();
   }
-  if (['jobs','sale','events','campus'].includes(page)) renderFilters();
+  if (LIST_PAGES.includes(page)) renderFilters();
   if (page === 'search') renderCategory();
 })();
