@@ -95,6 +95,11 @@ export async function designAction(ctx){
     if(f.getAll(key).length>1)throw Error('모바일 글자 설정은 한 번만 입력하세요.');
     if(f.has(key))b[key]=kind==='color'?color(f,key):size(f,key,kind==='title'?sizesTitle:sizesBody);else if(old[key]!==undefined)b[key]=old[key];
    }
+   for(const key of ['verticalAlign','titleWeight','bodyWeight','overlay'])if(f.getAll(key).length>1)throw Error('배너 글자 위치·가독성 항목 중복');
+   b.verticalAlign=f.has('verticalAlign')?enumV(f,'verticalAlign',['top','center','bottom']):old.verticalAlign||'center';
+   b.titleWeight=f.has('titleWeight')?Number(enumV(f,'titleWeight',['400','500','600','700','800'])):old.titleWeight||700;
+   b.bodyWeight=f.has('bodyWeight')?Number(enumV(f,'bodyWeight',['400','500','600','700','800'])):old.bodyWeight||400;
+   b.overlay=f.has('overlay')?num(f,'overlay',0,80):old.overlay||0;
    // Button displayed only with label + destination. Empty copy never falls back.
    if(!!b.ctaLabel!==!!b.link)throw Error('버튼 글자와 연결 주소는 함께 입력 또는 함께 비우기');
    d.banners[i]=b;state.designDraft=d;return ok('배너 초안 저장됨','banner',id)
@@ -210,7 +215,7 @@ function markup(ctx){
     fields('title','제목 (30자, 빈칸은 표시하지 않음)',b.title,'text','maxlength="30"')+row(fields('titleColor','PC 제목 색',b.titleColor,'color')+select('titleSize','PC 제목 크기(px)',b.titleSize,sizesTitle.map(v=>[v,v]))+fields('titleColorMobile','모바일 제목 색',b.titleColorMobile??b.titleColor,'color')+select('titleSizeMobile','모바일 제목 크기(px)',b.titleSizeMobile??b.titleSize,sizesTitle.map(v=>[v,v])))+
     fields('body','설명 (60자, 빈칸은 표시하지 않음)',b.body,'text','maxlength="60"')+row(fields('bodyColor','PC 설명 색',b.bodyColor,'color')+select('bodySize','PC 설명 크기(px)',b.bodySize,sizesBody.map(v=>[v,v]))+fields('bodyColorMobile','모바일 설명 색',b.bodyColorMobile??b.bodyColor,'color')+select('bodySizeMobile','모바일 설명 크기(px)',b.bodySizeMobile??b.bodySize,sizesBody.map(v=>[v,v])))+
     row(select('width','배너 폭',b.width,[['full','전체 화면 폭'],['body','홈페이지 본문 폭']])+fields('heightPc','PC 높이(px)',b.heightPc,'number','min="200" max="1000" required')+fields('heightMobile','모바일 높이(px)',b.heightMobile,'number','min="180" max="900" required'))+
-    select('align','문구 위치',b.align,[['left','왼쪽'],['center','중앙'],['right','오른쪽']])+fields('ctaLabel','버튼 글자 (선택)',b.ctaLabel,'text','maxlength="30"')+
+    select('align','문구 가로 위치',b.align,[['left','왼쪽'],['center','중앙'],['right','오른쪽']])+select('verticalAlign','문구 세로 위치',b.verticalAlign||'center',[['top','위'],['center','가운데'],['bottom','아래']])+row(select('titleWeight','제목 굵기',b.titleWeight||700,[400,500,600,700,800].map(v=>[v,v]))+select('bodyWeight','설명 굵기',b.bodyWeight||400,[400,500,600,700,800].map(v=>[v,v]))+fields('overlay','사진 위 어두운 정도 (%)',b.overlay||0,'number','min="0" max="80" required'))+'<p class="muted">배경 사진에 따라 대비가 달라집니다. 실제 미리보기에서 글자 가독성을 확인하세요. 글자와 버튼이 모두 비어 있는 배너는 사진 그대로 표시됩니다.</p>'+fields('ctaLabel','버튼 글자 (선택)',b.ctaLabel,'text','maxlength="30"')+
     linkField('link','버튼 연결 주소 (선택)',b.link)+chk('newWindow','새 창',b.newWindow)+select('buttonStyle','버튼 모양',b.buttonStyle||'solid',Object.entries(buttonStyles))+select('buttonIcon','버튼 아이콘',b.buttonIcon||'',buttonIcons.map(x=>[x,x||'없음']))+select('buttonAccess','버튼 접근 범위',b.buttonAccess||'all',Object.entries(buttonAccess))+row(fields('start','표시 시작(KST, 비우면 즉시)',b.start,'datetime-local')+fields('end','표시 종료(KST, 비우면 제한 없음)',b.end,'datetime-local'))+chk('enabled','배너 표시',b.enabled)+btn('배너 초안 저장','class="primary"')));
  }
  if(tab==='sections'){
