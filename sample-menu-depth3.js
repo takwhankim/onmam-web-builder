@@ -54,16 +54,16 @@ function list(s,rs,mobile=false){const ul=E('ul',undefined,'depth3-list');for(co
  ul.append(li)}return ul}
 function nav(s,host){
  const menu=read(s),desktop=E('div',undefined,'depth3-desktop'),mobile=E('details',undefined,'depth3-mobile'),summary=E('summary','메뉴'),panel=E('div',undefined,'depth3-panel');panel.hidden=true;
- mobile.append(summary,list(s,menu.rows,true));desktop.dataset.mode=menu.mode;desktop.append(panel);let active=null,buttons=[];
- function close(focus=false){panel.hidden=true;for(const b of buttons)b.setAttribute('aria-expanded','false');if(focus)active?.focus();active=null}
- function reveal(r,b){active=b;buttons.forEach(x=>x.setAttribute('aria-expanded',String(x===b)));panel.replaceChildren();panel.hidden=false;panel.dataset.mode=menu.mode;
+ mobile.append(summary,list(s,menu.rows,true));desktop.dataset.mode=menu.mode;desktop.append(panel);let active=null,buttons=[],openedByHover=false;
+ function close(focus=false){panel.hidden=true;for(const b of buttons)b.setAttribute('aria-expanded','false');if(focus)active?.focus();active=null;openedByHover=false}
+ function reveal(r,b,source='click'){active=b;openedByHover=source==='hover';buttons.forEach(x=>x.setAttribute('aria-expanded',String(x===b)));panel.replaceChildren();panel.hidden=false;panel.dataset.mode=menu.mode;
    const groups=menu.mode==='mega'?visible(menu.rows):[r];
    for(const g of groups){const col=E('div',undefined,'depth3-col');const a=link(s,g);a.className='depth3-group';col.append(a,list(s,g.children));panel.append(col)}
    panel.style.setProperty('--panel-top',Math.max(0,host.getBoundingClientRect().bottom)+'px');
    if(menu.mode==='dropdown'){const rect=b.getBoundingClientRect();panel.style.setProperty('--panel-left',Math.min(rect.left,Math.max(0,innerWidth-260))+'px')}
  }
  for(const r of visible(menu.rows)){const b=button(r.label);b.className='depth3-root';b.dataset.root=r.id;b.setAttribute('aria-expanded','false');buttons.push(b);desktop.insertBefore(b,panel);
-   b.addEventListener('click',()=>active===b&&!panel.hidden?close():reveal(r,b));b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')reveal(r,b)})
+   b.addEventListener('click',()=>{if(active===b&&!panel.hidden){if(openedByHover){openedByHover=false;return}close()}else reveal(r,b)});b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&(panel.hidden||active!==b))reveal(r,b,'hover')});b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(e.repeat)return;if(active===b&&!panel.hidden)close();else reveal(r,b)}})
  }
  desktop.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!desktop.contains(document.activeElement))close()});
  desktop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close(true)}});
