@@ -111,4 +111,6 @@ a.menu-trigger:hover { color: #c20a54; }
   .layout--compact .portal-content .fb button.chip { height: 40px; padding-inline: 14px; }
   .layout--compact .portal-content .list-author { padding-block: 10px; margin-block: -10px; }
   .layout--compact .portal-content .calendar-day { min-height: 40px; }
+  /* 아래에 붙은 단추가 추천 글의 화살표보다 위에 오고, 화면 가장자리에 닿지 않게 한다. */
+  .layout--compact .portal-content:has(>.list-bottom-action) > .list-bottom-action { padding-inline: var(--gutter) !important; z-index: 3; }
 }
