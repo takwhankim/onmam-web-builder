@@ -1,3 +1,4 @@
+import {requestCatalogDefault,isFixtureFeature,featureEnabled,createFeatureRequest,changeCatalog,processFeatureRequest,featureRequestPage,featureDeskPage} from './feature-requests.mjs';
 import {assignedBoards,departmentPage,departmentAction} from './department-moderation.mjs';
 // Isolated loopback-only functional church CMS. Synthetic data exclusively.
 import {createServer} from 'node:http';
@@ -32,8 +33,12 @@ const boardViews=db.prepare('SELECT post,views FROM fixture_board_views WHERE si
 const init=site=>({menus:initialMenu(site),designDraft:initialDesign(site),designLive:initialDesign(site),designHistory:[],...initialMembers(site),settings:initialSettings(site),noticeReads:{},history:initialHistory(site),profileDraft:initialProfile(site),profileLive:initialProfile(site)});
 const insert=db.prepare('INSERT OR IGNORE INTO fixture_tenants VALUES (?,1,?)');for(const site of ['A','B'])insert.run(site,JSON.stringify(init(site)));
 const get=db.prepare('SELECT revision,payload FROM fixture_tenants WHERE site=?'),save=db.prepare('UPDATE fixture_tenants SET payload=?,revision=revision+1 WHERE site=? AND revision=?');
+db.exec("CREATE TABLE IF NOT EXISTS fixture_request_catalog(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,payload TEXT NOT NULL)");
+db.prepare('INSERT OR IGNORE INTO fixture_request_catalog VALUES (1,1,?)').run(JSON.stringify(requestCatalogDefault()));
+const getCatalog=db.prepare('SELECT revision,payload FROM fixture_request_catalog WHERE id=1'),saveCatalog=db.prepare('UPDATE fixture_request_catalog SET payload=?,revision=revision+1 WHERE id=1 AND revision=?');
+
 const sessions=new Map(),links={};
-for(const label of ['A-admin','B-admin','A-subowner','B-subowner','A-member','B-member','support','visitor']){
+for(const label of ['A-admin','B-admin','A-subowner','B-subowner','A-member','B-member','support','requeststaff','visitor']){
  const token=randomBytes(24).toString('hex'),csrf=randomBytes(24).toString('hex'),[x,r]=label.split('-'),site=r?x:null,role=r==='subowner'?'admin':r||x,user=r==='subowner'?'subowner-'+site:role==='admin'?'admin-'+site:role==='member'?'member-'+site:null;
  sessions.set(token,{site,role,user,csrf,label});links[label]=token;
 }
@@ -76,8 +81,48 @@ const server=createServer(async(req,res)=>{try{
  if(u.pathname==='/logout')return send(res,200,plain('가상 로그아웃','<h1>가상 로그아웃</h1><p>터미널에 출력된 새 검수 링크를 다시 열어 주세요.</p>'),{'Set-Cookie':'functional_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'});
  const token=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('functional_session='))?.slice('functional_session='.length),who=sessions.get(token);
  if(!who)return fail(res,403,'터미널의 가상 검수 역할 링크를 사용하세요.');
- if(u.pathname==='/'&&req.method==='GET'){const adminLinks=who.role==='support'?['A','B']:who.role==='admin'?[who.site]:[];return send(res,200,plain('온맘 CMS 가상 검수','<h1>교회 CMS 1단계 · 기능 로컬 검수</h1><p class="warning">역할 '+e(who.label)+' · 실제 개인자료/운영 서버/LYNX 연결 금지</p><div class="grid">'+['A','B'].map(site=>'<section class="card"><h2>'+e(sampleName[site])+'</h2><p><a href="/sample/'+site+'">방문자 홈페이지</a></p>'+(adminLinks.includes(site)?'<a class="button" href="/admin/'+site+'/home">교회 관리자</a>':'')+(who.role==='member'&&who.site===site&&assignedBoards(JSON.parse(get.get(site).payload),site,who.user).length?'<a class="button" href="/admin/'+site+'/department">담당 부서 게시판</a>':'')+'</section>').join('')+'</div>'))}
+ if(u.pathname==='/'&&req.method==='GET'){const adminLinks=who.role==='support'?['A','B']:who.role==='admin'?[who.site]:[];return send(res,200,plain('온맘 CMS 가상 검수','<h1>교회 CMS 1단계 · 기능 로컬 검수</h1><p class="warning">역할 '+e(who.label)+' · 실제 개인자료/운영 서버/LYNX 연결 금지</p><div class="grid">'+['A','B'].map(site=>'<section class="card"><h2>'+e(sampleName[site])+'</h2><p><a href="/sample/'+site+'">방문자 홈페이지</a></p>'+(adminLinks.includes(site)?'<a class="button" href="/admin/'+site+'/home">교회 관리자</a>':'')+(who.role==='member'&&who.site===site&&assignedBoards(JSON.parse(get.get(site).payload),site,who.user).length?'<a class="button" href="/admin/'+site+'/department">담당 부서 게시판</a>':'')+'</section>').join('')+'</div>'+(who.role==='requeststaff'?'<p><a class="button" href="/fixture-requests">합성 신청 접수함</a></p>':'')))}
  const article=/^\/portal-fixture\/article\/(news-[1-5])$/.exec(u.pathname);if(article&&req.method==='GET'){const a=news.find(n=>n.id===article[1]);return send(res,200,plain(a.title,'<h1>'+e(a.title)+'</h1><p>가상 기사 자리 · 실제 포털 보도와 무관합니다.</p>'))}
+
+ // New request process is local fixture only, with an isolated synthetic desk role (not LYNX or HQ admin).
+ if(u.pathname==='/fixture-requests'){
+  if(who.role!=='requeststaff')return fail(res,403,'가상 신청 접수 담당 전용입니다.');
+  const cr=getCatalog.get(),cat=JSON.parse(cr.payload),tenants=['A','B'].map(site=>{const row=get.get(site);return {site,revision:row.revision,state:JSON.parse(row.payload)}});
+  if(req.method==='GET'){
+   const catalogForm=ctxFor({site:'A',state:{},who,u:new URL('/fixture-requests?catalog=1',origin),revision:cr.revision}).formHtml;
+   const tenantForm=(site,action,body)=>{const t=tenants.find(x=>x.site===site);return ctxFor({site,state:t.state,who,u:new URL('/fixture-requests?site='+site,origin),revision:t.revision}).formHtml(action,body)};
+   return send(res,200,plain('합성 기능 신청 접수함',featureDeskPage({e,catalog:cat,catalogForm,tenants,tenantForm})))
+  }
+  if(req.method!=='POST'||u.searchParams.size!==1)return fail(res,405,'지원하지 않는 접수 작업입니다.');
+  if(u.searchParams.get('catalog')==='1'){
+   const form=await readForm(req,origin,who,cr.revision),r=changeCatalog(form,cat);
+   if(!r.ok)return fail(res,r.status,r.message);
+   if(saveCatalog.run(JSON.stringify(r.catalog),cr.revision).changes!==1)return fail(res,409,'표시 설정이 바뀌었습니다.');
+  }else{
+   const t=tenants.find(x=>x.site===u.searchParams.get('site'));if(!t)return fail(res,404,'합성 교회 선택 오류.');
+   const form=await readForm(req,origin,who,t.revision),r=processFeatureRequest(ctxFor({site:t.site,state:t.state,who,u,revision:t.revision,form}));
+   if(!r.ok)return fail(res,r.status,r.message);
+   if(!mutate(t.site,t.revision,t.state))return fail(res,409,'다시 확인해 주세요.');
+  }
+  return redirect(res,'/fixture-requests')
+ }
+ const requestRoute=/^\/admin\/([AB])\/(requests|request-demo)$/.exec(u.pathname);
+ if(requestRoute){
+  const [,site,screen]=requestRoute,row=get.get(site),state=JSON.parse(row.payload);
+  if(who.role!=='admin'||who.site!==site||!managers(who,site,state))return fail(res,403,'이 교회의 신청 관리 권한이 없습니다.');
+  if(screen==='request-demo'){
+   const id=u.searchParams.get('feature');
+   if(req.method!=='GET'||u.searchParams.size!==1||!isFixtureFeature(id)||!featureEnabled(state,site,id))return fail(res,404,'활성화된 합성 기능이 없습니다.');
+   return send(res,200,plain('합성 기능 활성화','<h1 data-feature-enabled>이 교회 기능 켜짐</h1><p>합성 기능 활성화 검수 화면입니다. 실제 상품이나 결제는 연결하지 않았습니다.</p><a href="/admin/'+site+'/requests">신청 화면으로</a>'))
+  }
+  const cr=getCatalog.get(),cat=JSON.parse(cr.payload),ctx=ctxFor({site,state,who,u,revision:row.revision});
+  if(req.method==='GET')return send(res,200,shell({site,role:who.role,screen:'settings',body:featureRequestPage(ctx,cat,cr.revision),revision:row.revision}));
+  if(req.method!=='POST')return fail(res,405,'지원하지 않는 신청 작업');
+  ctx.form=await readForm(req,origin,who,row.revision);const current=getCatalog.get(),r=createFeatureRequest(ctx,JSON.parse(current.payload),current.revision);
+  if(!r.ok)return fail(res,r.status,r.message);
+  if(!mutate(site,row.revision,state))return fail(res,409,'다시 확인해 주세요.');
+  return redirect(res,u.pathname)
+ }
  const dep=/^\/admin\/([AB])\/department$/.exec(u.pathname);
  if(dep){
   const site=dep[1],row=get.get(site),state=JSON.parse(row.payload);
