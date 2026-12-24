@@ -1,3 +1,4 @@
+import {closePendingReports} from './report-review.mjs';
 /* Isolated synthetic department moderator: post-hoc hide/delete only. No global admin or content publishing privilege. */
 import {randomUUID} from 'node:crypto';
 const fail=(message,status=400)=>({ok:false,message,status}),good=message=>({ok:true,message,status:200});
@@ -35,7 +36,7 @@ export function departmentAction(ctx){
  if(a==='department-hide'&&p.status==='public')p.status='hidden';
  else if(a==='department-delete'&&field(ctx.form,'confirmDelete')==='on')p.status='deleted';
  else return fail('사후 숨김 또는 확인된 삭제만 가능합니다.',409);
- p.moderatedAt=new Date().toISOString();audit(ctx.state,{siteId:ctx.site,actorId:ctx.user,boardId,postId,action:a,reason});return good('담당 게시글을 '+(p.status==='hidden'?'숨김':'삭제')+' 처리했습니다.')
+ p.moderatedAt=new Date().toISOString();closePendingReports(ctx.state,ctx.site,p,ctx.user,'담당 부서 사후관리',p.moderatedAt);audit(ctx.state,{siteId:ctx.site,actorId:ctx.user,boardId,postId,action:a,reason});return good('담당 게시글을 '+(p.status==='hidden'?'숨김':'삭제')+' 처리했습니다.')
 }
 export function departmentGrantPanel(ctx,m,owner){
  if(m.role!=='member')return '';
