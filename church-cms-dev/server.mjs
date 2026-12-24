@@ -1,3 +1,4 @@
+import {assignedBoards,departmentPage,departmentAction} from './department-moderation.mjs';
 // Isolated loopback-only functional church CMS. Synthetic data exclusively.
 import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
@@ -75,8 +76,20 @@ const server=createServer(async(req,res)=>{try{
  if(u.pathname==='/logout')return send(res,200,plain('가상 로그아웃','<h1>가상 로그아웃</h1><p>터미널에 출력된 새 검수 링크를 다시 열어 주세요.</p>'),{'Set-Cookie':'functional_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'});
  const token=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('functional_session='))?.slice('functional_session='.length),who=sessions.get(token);
  if(!who)return fail(res,403,'터미널의 가상 검수 역할 링크를 사용하세요.');
- if(u.pathname==='/'&&req.method==='GET'){const adminLinks=who.role==='support'?['A','B']:who.role==='admin'?[who.site]:[];return send(res,200,plain('온맘 CMS 가상 검수','<h1>교회 CMS 1단계 · 기능 로컬 검수</h1><p class="warning">역할 '+e(who.label)+' · 실제 개인자료/운영 서버/LYNX 연결 금지</p><div class="grid">'+['A','B'].map(site=>'<section class="card"><h2>'+e(sampleName[site])+'</h2><p><a href="/sample/'+site+'">방문자 홈페이지</a></p>'+(adminLinks.includes(site)?'<a class="button" href="/admin/'+site+'/home">교회 관리자</a>':'')+'</section>').join('')+'</div>'))}
+ if(u.pathname==='/'&&req.method==='GET'){const adminLinks=who.role==='support'?['A','B']:who.role==='admin'?[who.site]:[];return send(res,200,plain('온맘 CMS 가상 검수','<h1>교회 CMS 1단계 · 기능 로컬 검수</h1><p class="warning">역할 '+e(who.label)+' · 실제 개인자료/운영 서버/LYNX 연결 금지</p><div class="grid">'+['A','B'].map(site=>'<section class="card"><h2>'+e(sampleName[site])+'</h2><p><a href="/sample/'+site+'">방문자 홈페이지</a></p>'+(adminLinks.includes(site)?'<a class="button" href="/admin/'+site+'/home">교회 관리자</a>':'')+(who.role==='member'&&who.site===site&&assignedBoards(JSON.parse(get.get(site).payload),site,who.user).length?'<a class="button" href="/admin/'+site+'/department">담당 부서 게시판</a>':'')+'</section>').join('')+'</div>'))}
  const article=/^\/portal-fixture\/article\/(news-[1-5])$/.exec(u.pathname);if(article&&req.method==='GET'){const a=news.find(n=>n.id===article[1]);return send(res,200,plain(a.title,'<h1>'+e(a.title)+'</h1><p>가상 기사 자리 · 실제 포털 보도와 무관합니다.</p>'))}
+ const dep=/^\/admin\/([AB])\/department$/.exec(u.pathname);
+ if(dep){
+  const site=dep[1],row=get.get(site),state=JSON.parse(row.payload);
+  if(who.role!=='member'||who.site!==site||!assignedBoards(state,site,who.user).length)return fail(res,403,'담당 부서 게시판 관리 권한이 없습니다.');
+  const ctx=ctxFor({site,state,who,u,revision:row.revision});
+  if(req.method==='GET')return send(res,200,plain('담당 부서 게시판',departmentPage(ctx)));
+  if(req.method!=='POST')return fail(res,405,'지원하지 않는 작업');
+  ctx.form=await readForm(req,origin,who,row.revision);const result=departmentAction(ctx);
+  if(!result.ok)return fail(res,result.status,result.message);
+  if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
+  return redirect(res,u.pathname)
+ }
  const admin=/^\/admin\/([AB])(?:\/(home|notice|menu|design|members|settings|history|profile))?$/.exec(u.pathname);
  if(admin){
   const [,site,screen='home']=admin,row=get.get(site),state=JSON.parse(row.payload);
