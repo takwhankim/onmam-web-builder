@@ -89,6 +89,8 @@
   const LIST_PAGES = ['jobs','sale','events','campus','kohelet','news'];
   const pageSize = ['sale','campus'].includes(page) ? 21 : 20;
   let query = '', scope = 'title', listPage = 1;
+  // 행사: 직접 고른 기간과 달력에서 고른 날. 코헬렛: 테마별 또는 필진별 묶음.
+  let periodFrom = '', periodTo = '', pickedDay = '', group = 'theme';
   const DAY = 86400000;
   function seoulDay(now = new Date()) {
     const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
@@ -115,6 +117,11 @@
   document.querySelectorAll('[data-deadline-day]').forEach(row => { row.dataset.deadline = isoDay(row.dataset.deadlineDay); });
   function periodMatches(row, selected) {
     const day = today + Number(row.dataset.eventDay) * DAY;
+    if (selected === '기간 직접 선택') {
+      const [from,to] = periodFrom && periodTo && periodFrom > periodTo ? [periodTo,periodFrom] : [periodFrom,periodTo];
+      const iso = isoDay(row.dataset.eventDay);
+      return (!from || iso >= from) && (!to || iso <= to);
+    }
     if (selected === '이번 주') {
       const start = today - new Date(today).getUTCDay() * DAY;
       return day >= start && day < start + 7 * DAY;
@@ -145,12 +152,22 @@
       const dates = [...marked].sort((a,b) => a-b);
       title.textContent = year + '년 ' + (month+1) + '월';
       grid.setAttribute('aria-label', title.textContent + ' 달력. ' + (dates.length ? '행사 있는 날: ' + dates.map(d => d+'일').join(', ') : '등록된 행사 없음'));
-      [...grid.children].forEach(el => { if (el.tagName === 'DIV') el.remove(); });
+      [...grid.children].forEach(el => { if (el.tagName !== 'SPAN') el.remove(); });
       for (let i = 0; i < Math.ceil((lead+last)/7)*7; i++) {
-        const cell = blank.cloneNode(true), date = i-lead+1;
+        let cell = blank.cloneNode(true);
+        const date = i-lead+1;
         if (date >= 1 && date <= last) {
           cell.querySelector('b').textContent = String(date);
-          if (dot && marked.has(date)) cell.append(dot.cloneNode(true));
+          if (dot && marked.has(date)) {
+            // 행사가 있는 날은 눌러서 그날 행사만 볼 수 있다. 다시 누르면 풀린다.
+            const button = document.createElement('button'), iso = prefix + String(date).padStart(2,'0');
+            button.type = 'button'; button.className = 'calendar-day'; button.style.cssText = cell.style.cssText;
+            button.dataset.calendarDay = iso;
+            button.setAttribute('aria-label', (month+1) + '월 ' + date + '일 행사 보기');
+            button.setAttribute('aria-pressed', String(iso === pickedDay));
+            button.append(...cell.childNodes, dot.cloneNode(true));
+            cell = button;
+          }
         }
         grid.append(cell);
       }
@@ -241,12 +258,28 @@
     buttons.push(pageButton('›', listPage+1, {name:'다음', disabled:listPage >= pages}));
     nav.replaceChildren(...buttons);
   }
+  // 코헬렛 필진별 보기: 글에 적힌 필진 이름으로 단추를 만든다.
+  function renderGroup(view) {
+    view.querySelectorAll('.list-group').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.listGroup === group)));
+    const themes = [...view.querySelectorAll('[data-filter="theme"]')], bar = themes[0].parentElement;
+    themes.forEach(b => { b.hidden = group !== 'theme'; });
+    if (!bar.querySelector('[data-filter="author"]')) {
+      const names = [...new Set([...view.querySelectorAll('[data-author]')].map(r => r.dataset.author))].sort((a,b) => a.localeCompare(b,'ko'));
+      for (const name of ['', ...names]) {
+        const b = themes[0].cloneNode(false);
+        b.dataset.filter = 'author'; b.dataset.value = name; b.textContent = name || '전체 필진';
+        bar.append(b);
+      }
+    }
+    bar.querySelectorAll('[data-filter="author"]').forEach(b => { b.hidden = group !== 'author'; });
+  }
   // 검색, 조건, 정렬을 거친 목록에서 지금 볼 만큼만 보여 준다.
   function renderFilters() {
     for (const view of views) {
       const rows = [...view.querySelectorAll('[data-job], [data-local-row]')];
       if (!rows.length) continue;
       const compact = view.parentElement.classList.contains('layout--compact');
+      if (page === 'kohelet') renderGroup(view);
       const active = Object.entries(choices).filter(([,v]) => Boolean(v));
       for (const control of view.querySelectorAll('[data-filter]')) {
         const v = choices[control.dataset.filter] || '';
@@ -262,7 +295,7 @@
         rows.sort((a,b) => compare(key(a),key(b)) || Number(a.dataset.order)-Number(b.dataset.order));
         if (rows.some((r,i) => r !== before[i])) rows[0].parentElement.append(...rows);
       }
-      const found = rows.filter(row => queryMatches(row) && active.every(([k,v]) => k === 'deadline' ? deadlineMatches(row,v) :
+      const found = rows.filter(row => queryMatches(row) && (!pickedDay || isoDay(row.dataset.eventDay) === pickedDay) && active.every(([k,v]) => k === 'deadline' ? deadlineMatches(row,v) :
         k === 'period' && page === 'events' ? periodMatches(row,v) :
         k === 'status' && page === 'jobs' && v === '마감 임박' ? (
           ['모집 중','마감 임박'].includes(row.dataset.status) && days(row) >= 0 && days(row) <= 3
@@ -276,19 +309,35 @@
       if (more) more.hidden = listPage >= pages;
       const total = view.querySelector('[data-list-count]');
       if (total) total.textContent = String(found.length);
-      const narrowed = Boolean(active.length || query);
+      const narrowed = Boolean(active.length || query || pickedDay);
+      view.querySelectorAll('[data-period-range]').forEach(range => {
+        range.hidden = choices.period !== '기간 직접 선택';
+        range.querySelector('[data-period="from"]').value = periodFrom;
+        range.querySelector('[data-period="to"]').value = periodTo;
+      });
       const feedback = view.querySelector('.filter-feedback');
       if (feedback) {
-        const subject = query ? '“' + query + '” 검색 결과' : '조건에 맞는 항목';
+        const day = pickedDay ? Number(pickedDay.slice(5,7)) + '월 ' + Number(pickedDay.slice(8)) + '일 ' : '';
+        const subject = day + (query ? '“' + query + '” 검색 결과' : day ? '행사' : '조건에 맞는 항목');
         feedback.hidden = !narrowed;
         feedback.textContent = !narrowed ? '' : found.length ? subject + ' ' + found.length + '건' :
-          query ? subject + '가 없습니다. 다른 말로 찾아보거나 조건을 바꿔 보세요.' : subject + '이 없습니다. 조건을 바꿔 보세요.';
+          query ? subject + '가 없습니다. 다른 말로 찾아보거나 조건을 바꿔 보세요.' : subject + (day ? '가' : '이') + ' 없습니다. 조건을 바꿔 보세요.';
       }
       // 코헬렛은 추천 글 자리가 목록 위에 크게 있어, 찾는 동안에는 접어 결과가 바로 보이게 한다.
       if (page === 'kohelet') view.querySelectorAll('.kohelet-promo').forEach(promo => { (promo.closest('.kohelet-carousel-item') || promo).hidden = narrowed; });
     }
     dispatchEvent(new Event('resize'));
   }
+  // 달력에서 날을 고르면 기간 조건을 풀고, 기간 조건을 고르면 달력의 날을 푼다.
+  function pickDay(iso, view) {
+    changeList(() => { pickedDay = pickedDay === iso ? '' : iso; if (pickedDay) choices.period = ''; });
+    renderCalendar();
+    view.querySelector('[data-calendar-day="' + iso + '"]')?.focus({preventScroll:true});
+    const top = view.querySelector('.filter-feedback').parentElement.getBoundingClientRect().top;
+    if (!view.parentElement.classList.contains('layout--compact') && top < 0) scrollTo({top:top + scrollY - 24});
+  }
+  function pickPeriod(value) { choices.period = value; if (pickedDay) { pickedDay = ''; renderCalendar(); } }
+  function pickGroup(name, author = '') { group = name; choices.theme = ''; choices.author = author; }
   function changeList(change) { change(); listPage = 1; renderFilters(); }
   function runSearch(input) {
     const value = input.value.trim().replace(/\s+/g, ' ').slice(0, 60);
@@ -315,9 +364,19 @@
     }
   }
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-state], [data-filter], [data-sort], [data-category], [data-accordion], [data-list-search], [data-list-scope], [data-list-page], [data-list-more]');
+    const t = e.target.closest('[data-state], [data-filter], [data-sort], [data-category], [data-accordion], [data-list-search], [data-list-scope], [data-list-page], [data-list-more], [data-calendar-day], [data-list-group], [data-list-author]');
     if (!t) return;
-    if (t.matches('button[data-filter]')) changeList(() => { choices[t.dataset.filter]=t.dataset.value; });
+    if (t.matches('button[data-filter]')) changeList(() => { t.dataset.filter === 'period' ? pickPeriod(t.dataset.value) : (choices[t.dataset.filter]=t.dataset.value); });
+    if (t.matches('[data-calendar-day]')) pickDay(t.dataset.calendarDay, t.closest('main'));
+    if (t.matches('[data-list-group], [data-list-author]')) {
+      const main = t.closest('main');
+      changeList(() => { t.dataset.listAuthor ? pickGroup('author', t.dataset.listAuthor) : pickGroup(t.dataset.listGroup); });
+      if (!t.matches('.list-group')) {
+        const first = main.querySelector('[data-filter="author"][aria-pressed="true"]');
+        first.focus({preventScroll:true});
+        scrollTo({top:Math.max(0, first.getBoundingClientRect().top + scrollY - 96)});
+      }
+    }
     if (t.matches('[data-sort]')) changeList(() => { sort=t.dataset.sort; });
     if (t.matches('[data-list-search]')) runSearch(t.closest('main').querySelector('[data-list-query]'));
     if (t.matches('[data-list-scope]')) changeList(() => { scope=t.dataset.listScope; });
@@ -344,7 +403,8 @@
   });
   document.addEventListener('change', e => {
     const t=e.target;
-    if(t.matches('select[data-filter]')) changeList(() => { choices[t.dataset.filter]=t.value; });
+    if(t.matches('select[data-filter]')) changeList(() => { t.dataset.filter === 'period' ? pickPeriod(t.value) : (choices[t.dataset.filter]=t.value); });
+    if(t.matches('[data-period]')) changeList(() => { if (t.dataset.period === 'from') periodFrom=t.value; else periodTo=t.value; });
     if(t.matches('[data-sort-select]')) changeList(() => { sort=t.value; });
   });
   // 검색말을 지우면 전체 목록으로 돌아간다.
