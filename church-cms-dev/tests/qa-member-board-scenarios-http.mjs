@@ -48,7 +48,7 @@ try{
  await new Promise(r=>setTimeout(r,20));
  await post(m,path,'post-create',{boardId:id,title:'합성 최신 글',body:'합성 최신 본문'}); let h=await get(v,path);assert.ok(h.indexOf('합성 최신 글')<h.indexOf('합성 이전 글')&&h.includes('합성 최신 글')&&h.includes('합성 이전 글'));let link=ppost(h,'합성 최신 글');assert.match(await get(v,link),/합성 최신 본문/);mark('B01','통과','즉시 공개 및 최신 글 상단, 상세 200');
  await post(m,path,'post-create',{boardId:id,title:'',body:'합성 본문'},400);await post(m,path,'post-create',{boardId:id,title:'합성 본문 없음',body:''},400);assert.doesNotMatch(await get(v,path),/합성 본문 없음/);mark('B02','통과','제목/본문 빈 값 각각 400, 미등록');
- const denied=await get(v,restrictedPath,404);assert.doesNotMatch(denied,/등급게시판|name="action" value="post-create"/);mark('B09','실패','직접 링크 404로 콘텐츠 차단됨. 시나리오 요구 로그인 필요 안내/이동 미구현');
+ const denied=await get(v,restrictedPath,404);assert.doesNotMatch(denied,/등급게시판|name="action" value="post-create"/);assert.match(denied,/회원 전용 콘텐츠라면 로그인 후 확인/);assert.equal(denied,await get(v,board('A','nonexistent'),404));mark('B09','통과','직접 링크 404·일반 로그인 필요 안내, 누락/비공개 주소 같은 응답, 콘텐츠 비노출');
  const adminH=await get(a,aAdmin),cur=adminH.split('<article class="card">').find(x=>x.includes('합성 최신 글'));const postID=cur?.match(/name="postId" value="([^"]+)"/)?.[1];assert.ok(postID);
  await post(a,aAdmin,'post-hide',{postId:postID});assert.doesNotMatch(await get(v,path),/합성 최신 글/);assert.doesNotMatch(await get(m,path),/합성 최신 글/);assert.match(await get(a,aAdmin+'&filter=hidden'),/합성 최신 글/);mark('B10','통과','방문/회원 목록 비노출, 관리자 숨김 필터 확인');
  const gone=await get(v,link,404);assert.doesNotMatch(gone,/합성 최신 본문/);mark('B11','통과','숨김 전 주소 방문자 직접 404, 본문 없음');
