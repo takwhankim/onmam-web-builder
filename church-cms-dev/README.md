@@ -31,3 +31,5 @@
 - 메뉴/페이지 합성 휴지통: 영향 확인, 하위 글·자료 보존, 원래 ID와 권한에서만 복구, 연결 위젯·첨부 직접 주소 차단. `node tests/menu-trash-http.mjs`, `node tests/browser-menu-trash.mjs`. 자동·영구 삭제 및 실제 보관 기간 정책 미연결.
 
 - 독립 페이지 주소 중복 방지, 이전 UUID/주소·휴지통 주소 예약, 깨진 링크의 동일 교회 홈 안내: `node tests/page-address-http.mjs`, `node tests/browser-page-address.mjs`. 외부 실제 도메인 이전/운영 연결은 별도.
+
+- 가입 3모드 카드·신규 가입 폐쇄 안내 및 기존 회원 유지: `node tests/join-modes-http.mjs`, `node tests/browser-join-modes.mjs`. 실명/실제 로그인·법률 문안 미연결.
