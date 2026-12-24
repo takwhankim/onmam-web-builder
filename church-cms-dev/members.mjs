@@ -89,6 +89,24 @@ export function memberPostAction(ctx){
  return persist({});
 }
 // Idempotent member reaction within the same synthetic tenant and readable/writable board.
+export function memberOwnPostAction(ctx,node,post){
+ if(!post||post.siteId!==ctx.site||post.boardId!==node?.id||post.status!=='public')return fail('공개 게시글을 찾을 수 없습니다.',404);
+ const m=actor(ctx);if(!canMemberWrite(ctx,node)||!m||post.authorId!==m.id)return fail('본인의 공개 글만 수정하거나 삭제할 수 있습니다.',403);
+ const a=action(ctx),f=ctx.form;
+ if(f.getAll('boardId').length!==1||f.getAll('postId').length!==1||get(ctx,'boardId')!==node.id||get(ctx,'postId')!==post.id)return fail('글 주소와 요청 대상이 일치하지 않습니다.',400);
+ const before=post.status,at=ISO();let changed=[];
+ if(a==='post-own-edit'){
+  if(f.getAll('title').length!==1||f.getAll('body').length!==1||[...f.keys()].some(k=>!['action','boardId','postId','title','body'].includes(k)))return fail('제목과 본문만 수정할 수 있습니다.');
+  const title=get(ctx,'title'),body=get(ctx,'body');if(!cleaned(title,120)||!body||body.length>10000||/\u0000/.test(body))return fail('제목 또는 본문을 확인해 주세요.');
+  changed=[...(title!==post.title?['title']:[]),...(body!==post.body?['body']:[])];if(!changed.length)return fail('변경된 내용이 없습니다.',409);
+  post.title=title;post.body=body;post.updatedAt=at;
+ }else if(a==='post-own-delete'){
+  if(f.getAll('confirmDelete').length!==1||get(ctx,'confirmDelete')!=='on'||[...f.keys()].some(k=>!['action','boardId','postId','confirmDelete'].includes(k)))return fail('본인 글 삭제를 확인해 주세요.',409);
+  post.status='deleted';post.deletedAt=at;changed=['status'];
+ }else return fail('지원하지 않는 본인 글 작업입니다.',400);
+ ctx.state.postAudit??=[];ctx.state.postAudit.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,postId:post.id,actorId:m.id,action:a,changed,at,before,after:post.status});if(ctx.state.postAudit.length>1000)ctx.state.postAudit=ctx.state.postAudit.slice(-1000);
+ return {ok:true,status:200,message:'본인 글 '+(a==='post-own-edit'?'수정 사항이 바로 반영되었습니다.':'삭제했습니다.')};
+}
 export function memberLikeAction(ctx,node,post){
  const m=actor(ctx);
  if(!canMemberWrite(ctx,node)||!m)return fail('해당 교회 활동 회원의 권한이 필요합니다.',403);
@@ -255,7 +273,7 @@ function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label
 const confirmDeleteScript='<script data-confirm-delete-client>(()=>{document.addEventListener("submit",e=>{const f=e.target;if(f.elements?.action?.value!=="post-delete")return;const confirm=f.elements.confirmDelete;if(!confirm)return;confirm.value="";if(!window.confirm("이 글을 삭제할까요? 공개 목록과 상세에서 사라집니다.")){e.preventDefault();return}confirm.value="on"})})();</script>';
 function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId===ctx.site),reports=(ctx.state.reports||[]).filter(r=>r.siteId===ctx.site),filter=param(ctx,'filter')||'all',rows=posts.filter(p=>filter==='reports'?p.status==='public'&&reports.some(x=>x.postId===p.id):filter==='hidden'?p.status==='hidden':p.status!=='deleted');
  return '<section class="card"><h2>회원 글 · 신고</h2><p>회원 글은 관리자 확인 없이 바로 게시됩니다. 운영자는 게시 뒤 숨기거나 삭제합니다. 복원 정책은 아직 확정하지 않았습니다.</p><div class="row"><a href="?tab=posts&filter=reports">신고된 글 '+posts.filter(p=>p.status==='public'&&reports.some(x=>x.postId===p.id)).length+'</a><a href="?tab=posts&filter=hidden">숨긴 글 '+posts.filter(p=>p.status==='hidden').length+'</a><a href="?tab=posts">모든 회원 글</a></div>'+
- rows.map(p=>'<article class="card"><h3>'+e(p.title)+'</h3><p>'+e(ctx.state.menus?.find(n=>n.id===p.boardId)?.name||'미확인 게시판')+' · '+e(member(ctx,p.authorId)?.name||'탈퇴 회원')+' · '+e(classifyPost(p))+' · '+e(p.createdAt)+'</p><p>'+e(p.body)+'</p>'+reports.filter(r=>r.postId===p.id).map(r=>'<p class="muted">합성 신고: '+e(r.reason)+'</p>').join('')+'<div class="row">'+postButtons(ctx,p)+'</div></article>').join('')+(rows.length?'':'<p>표시할 회원 글이 없습니다.</p>')+'</section>';
+ rows.map(p=>'<article class="card"><h3>'+e(p.title)+'</h3><p>'+e(ctx.state.menus?.find(n=>n.id===p.boardId)?.name||'미확인 게시판')+' · '+e(member(ctx,p.authorId)?.name||'탈퇴 회원')+' · '+e(classifyPost(p))+' · '+e(p.createdAt)+'</p><p>'+e(p.body)+'</p>'+(p.updatedAt?'<p>수정됨 · '+e(p.updatedAt)+'</p>':'')+reports.filter(r=>r.postId===p.id).map(r=>'<p class="muted">합성 신고: '+e(r.reason)+'</p>').join('')+'<div class="row">'+postButtons(ctx,p)+'</div></article>').join('')+(rows.length?'':'<p>표시할 회원 글이 없습니다.</p>')+'</section><section class="card" data-post-audit><h2>회원 본인 글 변경 이력</h2>'+((ctx.state.postAudit||[]).filter(x=>x.siteId===ctx.site).slice(-30).reverse().map(x=>'<p>'+e(new Date(x.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}))+' · '+e(x.action==='post-own-edit'?'본인 글 수정':'본인 글 삭제')+' · '+e(x.actorId)+' · '+e(x.changed.join(', '))+'</p>').join('')||'<p>기록 없음</p>')+'</section>';
 }
 function joinPage(ctx){
  const e=ctx.e,j=ctx.state.join,modes=[['instant','가입 즉시 준회원'],['approval','운영자 확인 후 승인'],['closed','가입 받지 않음']];

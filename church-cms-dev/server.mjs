@@ -11,7 +11,7 @@ import {e,plain,shell,sampleName,goodId} from './common.mjs';
 import {initialMenu,menuPage,menuAction} from './menu.mjs';
 import {initialDesign,designPage,designAction} from './design.mjs';
 import {activePopup} from './popup.mjs';
-import {initialMembers,membersPage,membersAction,memberPostAction,memberLikeAction,memberJoinAction,memberReportAction,publicJoinPage} from './members.mjs';
+import {initialMembers,membersPage,membersAction,memberPostAction,memberOwnPostAction,memberLikeAction,memberJoinAction,memberReportAction,publicJoinPage} from './members.mjs';
 import {homePage,noticePage,noticeAction,news,visibleNotice} from './home.mjs';
 import {parseRolePreview} from './role-preview.mjs';
 import {renderParkingPreview} from './parking-preview.mjs';
@@ -30,7 +30,8 @@ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS fixture_tenants(site
 db.exec("CREATE TABLE IF NOT EXISTS fixture_board_views(site TEXT NOT NULL CHECK(site IN('A','B')),board TEXT NOT NULL,post TEXT NOT NULL,views INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(site,board,post))");
 const countView=db.prepare('INSERT INTO fixture_board_views VALUES (?,?,?,1) ON CONFLICT(site,board,post) DO UPDATE SET views=views+1');
 const boardViews=db.prepare('SELECT post,views FROM fixture_board_views WHERE site=? AND board=?');
-const init=site=>({menus:initialMenu(site),designDraft:initialDesign(site),designLive:initialDesign(site),designHistory:[],...initialMembers(site),settings:initialSettings(site),noticeReads:{},history:initialHistory(site),profileDraft:initialProfile(site),profileLive:initialProfile(site)});
+const extraMemberFixture=process.env.ONMAM_QA_SECOND_MEMBER==='1';
+const init=site=>{const state={menus:initialMenu(site),designDraft:initialDesign(site),designLive:initialDesign(site),designHistory:[],...initialMembers(site),settings:initialSettings(site),noticeReads:{},history:initialHistory(site),profileDraft:initialProfile(site),profileLive:initialProfile(site)};if(extraMemberFixture){const m=structuredClone(state.members.find(x=>x.id==='member-'+site));m.id='member2-'+site;m.name='합성 '+site+' 두번째 회원';state.members.push(m)}return state};
 const insert=db.prepare('INSERT OR IGNORE INTO fixture_tenants VALUES (?,1,?)');for(const site of ['A','B'])insert.run(site,JSON.stringify(init(site)));
 const get=db.prepare('SELECT revision,payload FROM fixture_tenants WHERE site=?'),save=db.prepare('UPDATE fixture_tenants SET payload=?,revision=revision+1 WHERE site=? AND revision=?');
 db.exec("CREATE TABLE IF NOT EXISTS fixture_request_catalog(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,payload TEXT NOT NULL)");
@@ -38,8 +39,8 @@ db.prepare('INSERT OR IGNORE INTO fixture_request_catalog VALUES (1,1,?)').run(J
 const getCatalog=db.prepare('SELECT revision,payload FROM fixture_request_catalog WHERE id=1'),saveCatalog=db.prepare('UPDATE fixture_request_catalog SET payload=?,revision=revision+1 WHERE id=1 AND revision=?');
 
 const sessions=new Map(),links={};
-for(const label of ['A-admin','B-admin','A-subowner','B-subowner','A-member','B-member','support','requeststaff','visitor']){
- const token=randomBytes(24).toString('hex'),csrf=randomBytes(24).toString('hex'),[x,r]=label.split('-'),site=r?x:null,role=r==='subowner'?'admin':r||x,user=r==='subowner'?'subowner-'+site:role==='admin'?'admin-'+site:role==='member'?'member-'+site:null;
+for(const label of ['A-admin','B-admin','A-subowner','B-subowner','A-member','B-member','support','requeststaff','visitor',...(extraMemberFixture?['A-member2','B-member2']:[])]){
+ const token=randomBytes(24).toString('hex'),csrf=randomBytes(24).toString('hex'),[x,r]=label.split('-'),site=r?x:null,role=r==='subowner'?'admin':r==='member2'?'member':r||x,user=r==='subowner'?'subowner-'+site:r==='member2'?'member2-'+site:role==='admin'?'admin-'+site:role==='member'?'member-'+site:null;
  sessions.set(token,{site,role,user,csrf,label});links[label]=token;
 }
 const managers=(who,site,state)=>{
@@ -181,13 +182,14 @@ const server=createServer(async(req,res)=>{try{
   const action=form.get('action');let result;
   if(joinPath){result=await memberJoinAction(ctx)}
   else if(selected?.kind==='board'&&action==='post-create'&&form.get('boardId')===selected.id)result=await memberPostAction(ctx);
+  else if(selected?.kind==='board'&&['post-own-edit','post-own-delete'].includes(action)&&selectedPost)result=memberOwnPostAction(ctx,selected,selectedPost);
   else if(selected?.kind==='board'&&action==='post-like'&&selectedPost)result=memberLikeAction(ctx,selected,selectedPost);
   else if(selected?.kind==='board'&&action==='post-report'&&(state.posts||[]).some(p=>p.id===form.get('postId')&&p.boardId===selected.id&&p.siteId===site))result=await memberReportAction(ctx);
   else return fail(res,403,'해당 회원 게시판만 글쓰기 가능합니다.');
   if(!result?.ok)return fail(res,result?.status||400,result?.message||'등록 실패');
   if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
   if(joinPath){const path=state.join?.afterJoin==='home'?'/sample/'+site:u.pathname;joinMessageMap.set(who.csrf+site,{path,message:result.message||'합성 가입 상태를 저장했습니다. 실제 계정 생성 없음.'});return redirect(res,path)}
-  return redirect(res,action==='post-like'?u.pathname+'?post='+encodeURIComponent(selectedPost.id):u.pathname)
+  return redirect(res,['post-like','post-own-edit'].includes(action)?u.pathname+'?post='+encodeURIComponent(selectedPost.id):u.pathname)
  }
  return fail(res,404,'로컬 검수 경로가 없습니다.')
  }catch(err){if(!res.headersSent){console.error('fixture error:',err.message);fail(res,err.status||500,err.status?err.message:'로컬 검수 오류')}}});

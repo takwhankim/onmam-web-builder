@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialMembers,membersPage,membersAction,memberPostAction,memberJoinAction,memberReportAction,canMemberWrite,publicJoinPage} from './members.mjs';
+import {initialMembers,membersPage,membersAction,memberPostAction,memberOwnPostAction,memberJoinAction,memberReportAction,canMemberWrite,publicJoinPage} from './members.mjs';
 import {initialMenu} from './menu.mjs';
 import {e} from './common.mjs';
 function fixture(site='A'){
@@ -198,4 +198,21 @@ test('U02 synthetic memo is admin-only, role grant/revoke owner-only and local m
  assert.equal(call(a,'member-role',{memberId:'member-A',role:'member'}).ok,true);
  const html=membersPage(request(a,{query:'tab=list&id=member-A'}));assert.match(html,/합성 검수/);assert.match(html,/data-member-audit/);assert.match(html,/member-role/);
  assert.doesNotMatch(membersPage(request(a,{role:'support',query:'tab=list&id=member-A'})),/합성 검수/);
+});
+test('own post scope, updated timestamp, changed fields only and confirmation required',()=>{
+ const s=fixture();assert.equal(post(s).ok,true);const p=s.posts[0],n=s.menus.find(x=>x.id===p.boardId);s.members.push({...find(s,'member-A'),id:'member2-A'});
+ const edit=(a,other={},fields={})=>memberOwnPostAction(request(s,{role:'member',...other,fields:{action:a,boardId:n.id,postId:p.id,...fields}}),n,p);
+ assert.equal(edit('post-own-edit',{user:'member2-A'},{title:'합성 변경',body:'합성 본문'}).status,403);
+ assert.equal(edit('post-own-edit',{}, {title:'합성 변경',body:'합성 본문',status:'hidden'}).status,400);
+ assert.equal(edit('post-own-edit',{}, {title:'합성 변경',body:'합성 본문'}).ok,true);assert.ok(p.updatedAt);assert.deepEqual(s.postAudit[0].changed,['title']);assert.equal(Object.hasOwn(s.postAudit[0],'body'),false);
+ assert.equal(edit('post-own-delete',{}, {confirmDelete:['on','on']}).status,409);p.status='hidden';assert.equal(edit('post-own-delete',{}, {confirmDelete:'on'}).status,404);p.status='public';
+ assert.equal(edit('post-own-delete',{}, {confirmDelete:'on'}).ok,true);assert.equal(p.status,'deleted');assert.ok(p.deletedAt);assert.equal(s.postAudit.length,2)
+});
+test('own edit keeps media and taxonomy metadata unchanged across supported board types',()=>{
+ for(const mode of ['basic','gallery','sermon','video','notice']){
+  const s=fixture(),n=s.menus.find(x=>x.id==='board-A');n.boardType=mode;
+  const p={id:'post-fixture',siteId:'A',boardId:n.id,authorId:'member-A',status:'public',title:'합성 원본',body:'합성 본문',metadataWitness:{mode,keep:true},galleryImages:[{data:'fixture',alt:'합성 사진'}]};s.posts.push(p);
+  const witness=JSON.stringify([p.metadataWitness,p.galleryImages]);
+  const r=memberOwnPostAction(request(s,{role:'member',fields:{action:'post-own-edit',boardId:n.id,postId:p.id,title:'합성 변경',body:'합성 내용'}}),n,p);assert.equal(r.ok,true,mode);assert.equal(JSON.stringify([p.metadataWitness,p.galleryImages]),witness)
+ }
 });
