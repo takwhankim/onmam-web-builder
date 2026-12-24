@@ -40,7 +40,24 @@ const roleText={owner:'운영자',subowner:'부운영자',member:'회원'};
 const tabs=[['list','회원 목록'],['posts','회원 글'],['join','가입 방법'],['grades','등급·관리자']];
 const classifyPost=p=>p.status==='public'?'보임':p.status==='hidden'?'숨김':'삭제';
 const protectedRole=(ctx,m)=>m.id===actorId(ctx)||m.role==='owner'||(m.role==='subowner'&&!isOwner(ctx));
-const audit=(ctx,action,ids)=>{ctx.state.memberAudit??=[];ctx.state.memberAudit.push({id:randomUUID(),siteId:ctx.site,action,actorId:actorId(ctx),targetIds:[...ids],createdAt:ISO()});if(ctx.state.memberAudit.length>1000)ctx.state.memberAudit=ctx.state.memberAudit.slice(-1000)};
+const audit=(ctx,action,ids,extra={})=>{ctx.state.memberAudit??=[];ctx.state.memberAudit.push({id:randomUUID(),siteId:ctx.site,action,actorId:actorId(ctx),targetIds:[...ids],createdAt:ISO(),...extra});if(ctx.state.memberAudit.length>1000)ctx.state.memberAudit=ctx.state.memberAudit.slice(-1000)};
+const withdrawChoice=ctx=>ctx.form.getAll('withdrawPosts').length===1&&get(ctx,'withdrawPosts')==='keep'?get(ctx,'withdrawPosts'):null;
+function withdrawFixture(ctx,m,choice){
+ const at=ISO(),affected=[];
+ m.status='withdrawn';m.role='member';m.withdrawnAt=at;m.withdrawnBy=actorId(ctx);m.withdrawPosts=choice;m.writeBlocked=true;
+ return affected;
+}
+export function selfWithdrawAction(ctx){
+ const m=actor(ctx),choice=withdrawChoice(ctx),f=ctx.form;
+ if(ctx.role!=='member'||m?.role!=='member'||m.status!=='active')return fail('이 교회의 활동 회원 본인만 탈퇴할 수 있습니다.',403);
+ if(!choice||f.getAll('confirmWithdraw').length!==1||get(ctx,'confirmWithdraw')!=='on'||[...f.keys()].some(k=>!['action','confirmWithdraw','withdrawPosts'].includes(k)))return fail('탈퇴 안내와 작성 글 처리 방식을 확인하세요.');
+ const affected=withdrawFixture(ctx,m,choice);audit(ctx,'self-withdraw',[m.id],{withdrawPosts:choice,affectedPostIds:affected});return {ok:true,status:200,message:'합성 회원 탈퇴 완료. 실제 개인정보 파기는 운영 정책 확인 전 수행하지 않았습니다.'}
+}
+const withdrawControlsScript='<script data-withdraw-controls>(()=>{for(const x of document.querySelectorAll("select[name=withdrawPosts]")){x.addEventListener("change",()=>{const c=x.form?.elements.confirmWithdraw||x.form?.elements.confirmBulk;if(c)c.checked=false})}})();</script>';
+const withdrawOptions='<label>쓴 글은 남길까요? <select name="withdrawPosts"><option value="keep">기존 공개 상태 변경 안 함 (합성 검수)</option><option value="hide" disabled>숨김 (대표님 결정 대기)</option></select></label>';
+export function selfWithdrawPage(ctx){
+ return '<section class="card" data-self-withdraw><h1>합성 회원 탈퇴</h1><p>탈퇴하면 이 교회 회원 전용 내용과 글쓰기를 이용할 수 없습니다. 복구는 제공하지 않습니다. 글·댓글 공개 처리와 회원 이력의 실제 파기·분리 보관은 결정 대기입니다. 이 검수에서는 기존 공개 상태를 변경하지 않습니다.</p>'+ctx.formHtml('self-withdraw',withdrawOptions+'<label><input type="checkbox" name="confirmWithdraw" required> 탈퇴와 작성 글 처리 방식을 확인했습니다.</label><button type="submit">탈퇴하기</button>')+'</section>'+withdrawControlsScript
+}
 const memberGood=(ctx,message,m,tab='list')=>{audit(ctx,action(ctx),[m.id]);return good(ctx,message,tab)};
 function canReadAncestors(ctx,node,m){
  const seen=new Set([node.id]);let id=node.parentId;
@@ -192,16 +209,17 @@ export function membersAction(ctx){
   if(['bulk-block','bulk-write-block','bulk-write-unblock'].includes(a)&&rows.some(x=>x.status!=='active'))return fail('활동 회원만 해당 상태를 변경할 수 있습니다.',409);
   if(a==='bulk-unblock'&&rows.some(x=>x.status!=='blocked'||!x.approvedAt))return fail('승인 이력이 있는 차단 회원만 해제할 수 있습니다.',409);
   if(['approve-all','bulk-approve'].includes(a)&&rows.some(x=>x.status!=='pending'))return fail('승인 대기 회원만 승인할 수 있습니다.',409);
-  for(const x of rows){
+  const choice=a==='bulk-delete'?withdrawChoice(ctx):null;if(a==='bulk-delete'&&!choice)return fail('탈퇴 회원의 글 처리 정책 결정 전에는 현재 공개 상태를 변경하지 않는 선택만 가능합니다.');
+  const affected=[];for(const x of rows){
    if(['approve-all','bulk-approve'].includes(a)){x.status='active';x.gradeId='junior';x.approvedAt=ISO();x.approvedBy=actorId(ctx)||'fixture-admin';}
    else if(a==='bulk-block')x.status='blocked';
    else if(a==='bulk-unblock')x.status='active';
    else if(a==='bulk-write-block'||a==='bulk-write-unblock')x.writeBlocked=a==='bulk-write-block';
-   else if(a==='bulk-delete'){x.status='withdrawn';x.role='member';}
+   else if(a==='bulk-delete')affected.push(...withdrawFixture(ctx,x,choice));
    else x.gradeId=g.id;
   }
-  audit(ctx,a,ids);
-  return good(ctx,'선택한 '+rows.length+'명에게 적용했습니다.'+(a==='bulk-delete'?' 기존 글은 유지했습니다.':''));
+  audit(ctx,a,ids,a==='bulk-delete'?{withdrawPosts:choice,affectedPostIds:affected}:{});
+  return good(ctx,'선택한 '+rows.length+'명에게 적용했습니다.'+(a==='bulk-delete'?(' 기존 글 공개 상태는 변경하지 않았습니다.'):''));
  }
  if(a==='grade-add'){
   const name=get(ctx,'name'),description=get(ctx,'description');if(!cleaned(name,30)||description.length>200||ctx.state.grades.some(x=>x.name===name))return fail('등급 이름을 확인하세요.');
@@ -222,7 +240,7 @@ export function membersAction(ctx){
  if(a==='member-reject'){if(m.status!=='pending')return fail('승인 대기 회원만 거절할 수 있습니다.',409);m.status='withdrawn';return memberGood(ctx,'합성 가입 신청을 거절했습니다. 외부 알림은 보내지 않았습니다.',m);}
  if(a==='member-block'){if(m.status!=='active')return fail('활동 회원만 차단할 수 있습니다.',409);m.status='blocked';return memberGood(ctx,'접근을 차단했습니다.',m);}
  if(a==='member-unblock'){if(m.status!=='blocked'||!m.approvedAt)return fail('승인 이력 없는 차단 회원은 해제할 수 없습니다.',409);m.status='active';return memberGood(ctx,'접근 차단을 해제했습니다.',m);}
- if(a==='member-delete'){m.status='withdrawn';m.role='member';return memberGood(ctx,'회원 탈퇴 상태로 처리했습니다. 글은 변경하지 않았습니다.',m);}
+ if(a==='member-delete'){const choice=withdrawChoice(ctx);if(!choice||ctx.form.getAll('confirmWithdraw').length!==1||get(ctx,'confirmWithdraw')!=='on')return fail('탈퇴와 현재 상태 유지(정책 결정 대기)를 확인하세요.');const affected=withdrawFixture(ctx,m,choice);audit(ctx,a,[m.id],{withdrawPosts:choice,affectedPostIds:affected});return good(ctx,'회원 탈퇴 처리. '+('기존 글 공개 상태는 변경하지 않았습니다.'));}
  if(a==='member-write-block'||a==='member-write-unblock'){if(m.status!=='active')return fail('활동 회원만 글쓰기 상태를 변경할 수 있습니다.',409);m.writeBlocked=a==='member-write-block';return memberGood(ctx,m.writeBlocked?'글쓰기를 차단했습니다.':'글쓰기 차단을 해제했습니다.',m);}
  if(a==='member-memo'){const memo=get(ctx,'memo');if(memo&&(!cleaned(memo,200)||!/^(합성|가상|테스트)(?:[ -]|$)/.test(memo)||/[0-9@]/.test(memo)))return fail('메모는 합성 문구 200자 이하만 허용합니다. 실제 개인정보 금지.');m.adminMemo=memo;return memberGood(ctx,'관리자 전용 합성 메모를 저장했습니다.',m);}
  if(a==='member-edit'){
@@ -249,7 +267,7 @@ function memberButtons(ctx,m){
  if(protectedRole(ctx,m)||m.status==='withdrawn')return '<span class="muted">보호된 회원 / 종료</span>';
  if(verificationPending(m))return '<a href="?tab=list&id='+encodeURIComponent(m.id)+'">합성 인증 처리</a>';
  if(m.status==='pending')return f('member-approve','승인')+f('member-reject','거절');
- return (m.status==='blocked'?f('member-unblock','접근 차단 해제'):f('member-block','접근 차단'))+(m.status==='active'?f(m.writeBlocked?'member-write-unblock':'member-write-block',m.writeBlocked?'글쓰기 차단 해제':'글쓰기 차단'):'')+f('member-delete','탈퇴 처리');
+ return (m.status==='blocked'?f('member-unblock','접근 차단 해제'):f('member-block','접근 차단'))+(m.status==='active'?f(m.writeBlocked?'member-write-unblock':'member-write-block',m.writeBlocked?'글쓰기 차단 해제':'글쓰기 차단'):'') +ctx.formHtml('member-delete',hidden(ctx.e,'memberId',m.id)+withdrawOptions+'<label><input type="checkbox" name="confirmWithdraw" required> 탈퇴 확인</label><button type="submit">탈퇴 처리</button>');
 }
 function listPage(ctx){
  const e=ctx.e,rows=scopedMembers(ctx),q=param(ctx,'q').slice(0,100).toLowerCase(),status=param(ctx,'status'),g=param(ctx,'grade'),field=['name','id'].includes(param(ctx,'field'))?param(ctx,'field'):'all';
@@ -265,7 +283,7 @@ function listPage(ctx){
  (pending.length?ctx.formHtml('approve-all','<label><input type="checkbox" name="confirmBulk" required> 승인 대상 '+pending.length+'명 전체 확인</label><button type="submit">모두 승인</button>')+pending.slice(0,20).map(m=>'<article class="card"><h3>'+e(m.name)+'</h3><p>'+e(m.joinedAt.slice(0,10))+' 신청 · 합성 자료</p><div class="row">'+memberButtons(ctx,m)+'<a href="?tab=list&id='+encodeURIComponent(m.id)+'">자세히</a></div></article>').join(''):'<p>승인 대기 회원이 없습니다.</p>')+'</section>'+
  '<section class="card"><h2>회원 목록</h2><p class="muted">실제 개인정보를 수집하지 않습니다. 이메일 · 전화번호 미수집, 식별자 합성값만 표시합니다.</p>'+
  '<form method="get" class="row"><input type="hidden" name="tab" value="list"><label>상태 <select name="status"><option value="">탈퇴 제외</option>'+Object.entries({all:'전체 (탈퇴 포함)',...memberStatus,writeBlocked:'글쓰기 차단'}).map(([id,name])=>'<option value="'+id+'"'+(status===id?' selected':'')+'>'+name+'</option>').join('')+'</select></label><label>등급 <select name="grade"><option value="">전체</option>'+opts(ctx,g)+'</select></label><label>검색 항목 <select name="field">'+[['all','이름·합성 ID'],['name','이름'],['id','합성 ID']].map(([k,v])=>'<option value="'+k+'"'+(field===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label><label>검색 <input name="q" maxlength="100" value="'+e(q)+'" placeholder="합성 이름 또는 합성 ID"></label><label>페이지당 <select name="size"><option value="10"'+(size===10?' selected':'')+'>10명</option><option value="20"'+(size===20?' selected':'')+'>20명</option></select></label><button type="submit">검색</button></form>'+
- ctx.formHtml('bulk','<fieldset class="member-batch-toolbar"><legend>선택 회원 일괄 처리</legend><label><input type="checkbox" data-select-all> 현재 페이지의 선택 가능 회원 모두 고르기</label><p data-selection-count>0명 선택</p>'+'<p class="muted">아래 목록의 행에서 회원을 고른 후 처리와 확인을 선택하세요.</p>'+'<label>처리 <select name="bulkAction"><option value="bulk-grade">등급 변경</option><option value="bulk-approve">승인 대기 승인</option><option value="bulk-write-block">글쓰기 차단</option><option value="bulk-write-unblock">글쓰기 차단 해제</option><option value="bulk-block">접근 차단</option><option value="bulk-unblock">접근 차단 해제</option><option value="bulk-delete">탈퇴 처리 (글 유지)</option></select></label><label>변경 등급 <select name="gradeId">'+opts(ctx,'junior')+'</select></label><label><input type="checkbox" name="confirmBulk" required> 선택 회원과 작업 내용을 확인했습니다. 탈퇴 시 기존 글은 유지됩니다.</label><button type="submit">선택 회원 처리</button></fieldset>').replace(/^<form\b/,'<form id="member-bulk"')+
+ ctx.formHtml('bulk','<fieldset class="member-batch-toolbar"><legend>선택 회원 일괄 처리</legend><label><input type="checkbox" data-select-all> 현재 페이지의 선택 가능 회원 모두 고르기</label><p data-selection-count>0명 선택</p>'+'<p class="muted">아래 목록의 행에서 회원을 고른 후 처리와 확인을 선택하세요.</p>'+'<label>처리 <select name="bulkAction"><option value="bulk-grade">등급 변경</option><option value="bulk-approve">승인 대기 승인</option><option value="bulk-write-block">글쓰기 차단</option><option value="bulk-write-unblock">글쓰기 차단 해제</option><option value="bulk-block">접근 차단</option><option value="bulk-unblock">접근 차단 해제</option><option value="bulk-delete">탈퇴 처리</option></select></label><label>변경 등급 <select name="gradeId">'+opts(ctx,'junior')+'</select></label>'+withdrawOptions+'<label><input type="checkbox" name="confirmBulk" required> 선택 회원과 작업 내용을 확인했습니다.</label><button type="submit">선택 회원 처리</button></fieldset>').replace(/^<form\b/,'<form id="member-bulk"')+
  '<div class="table-wrap"><table><thead><tr><th>선택</th><th>이름</th><th>등급 / 상태</th><th>가입 / 글 수</th><th>식별정보</th><th>처리</th></tr></thead><tbody>'+
  shown.map(m=>'<tr data-member-id="'+e(m.id)+'"><td>'+(!protectedRole(ctx,m)&&m.status!=='withdrawn'?'<input type="checkbox" form="member-bulk" name="memberIds" value="'+e(m.id)+'" aria-label="'+e(m.name)+' 선택">':'<span aria-label="선택 불가">—</span>')+'</td><td><a href="?tab=list&id='+encodeURIComponent(m.id)+'">'+e(m.name)+'</a></td><td>'+e(grade(ctx.state,m.gradeId)?.name||'삭제됨')+' · '+e(memberStatus[m.status]||m.status)+(m.writeBlocked?' · 글쓰기 차단':'')+'</td><td>'+e(m.joinedAt?.slice(0,10)||'미기록')+' · '+ctx.state.posts.filter(p=>p.siteId===ctx.site&&p.authorId===m.id).length+'개</td><td>합성 ID '+e(m.id)+'<br>이메일·연락처 미수집</td><td><div class="row">'+memberButtons(ctx,m)+'</div></td></tr>').join('')+
  '</tbody></table></div>'+pager+(shown.length?'':'<p>검색 결과가 없습니다.</p>')+'</section><section class="card"><h2>합성 회원 추가</h2>'+
@@ -276,7 +294,7 @@ function detailPage(ctx,m){
  const e=ctx.e,cons=m.consents||{},logs=(ctx.state.memberAudit||[]).filter(x=>x.siteId===ctx.site&&x.targetIds.includes(m.id)).slice(-20).reverse(),by=ctx.state.posts.filter(p=>p.siteId===ctx.site&&p.authorId===m.id);
  return '<section class="card"><a href="?tab=list">← 회원 목록</a><h2>회원 상세 · '+e(m.name)+'</h2><p>'+e(roleText[m.role]||m.role)+' · '+e(memberStatus[m.status]||m.status)+' · '+e(grade(ctx.state,m.gradeId)?.name||'삭제됨')+'</p><p class="muted">합성 회원 · 실제 이름, 연락처, 이메일 미수집</p><dl><dt>아이디</dt><dd>'+e(m.id)+' (합성)</dd><dt>이메일 · 연락처</dt><dd>미수집 (가림)</dd><dt>최근 접속</dt><dd>실제 로그인 미연결</dd><dt>가입일</dt><dd>'+e(m.joinedAt||'미기록')+'</dd><dt>작성 글</dt><dd>'+by.length+'개</dd></dl><h3>동의 기록</h3><p>이용약관 '+e(cons.termsAt||'미기록')+' · 개인정보 안내 '+e(cons.privacyAt||'미기록')+' · 온맘닷컴 함께 가입 '+(cons.onmam?'선택(외부 가입 미실행)':'미선택')+' · 선택 기록 '+e(cons.onmamChoiceAt||cons.onmamAt||'미기록')+'</p><p data-join-consent-versions>약관 버전 '+e(cons.termsVersion||'미기록')+' · 개인정보 버전 '+e(cons.privacyVersion||'미기록')+' · 신청 항목 버전 '+e(cons.schemaVersion||'미기록')+'</p><h3>가입 신청 합성 항목</h3><dl data-join-answers>'+((m.extraFields||[]).map(x=>'<dt>'+e(x.label)+'</dt><dd>'+e(x.value===true?'선택':x.value)+'</dd>').join('')||'<dd>추가 응답 없음</dd>')+'</dl>'+
  (protectedRole(ctx,m)||m.status==='withdrawn'?'':ctx.formHtml('member-edit',hidden(e,'memberId',m.id)+'<label>합성 이름 <input name="name" maxlength="45" value="'+e(m.name)+'" required></label><label>등급 <select name="gradeId">'+opts(ctx,m.gradeId)+'</select></label><button type="submit">수정</button>')+ctx.formHtml('member-memo',hidden(e,'memberId',m.id)+'<label>관리자 전용 합성 메모 <textarea name="memo" maxlength="200" placeholder="합성 검수 메모">'+e(m.adminMemo||'')+'</textarea></label><p class="muted">실제 개인정보 입력 금지.</p><button>메모 저장</button>')+'<div class="row">'+memberButtons(ctx,m)+'</div>')+
- '</section>'+departmentGrantPanel(ctx,m,isOwner(ctx))+verificationPanel(ctx,m)+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
+ '</section>'+departmentGrantPanel(ctx,m,isOwner(ctx))+verificationPanel(ctx,m)+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+(x.withdrawPosts?' · '+(x.withdrawPosts==='keep'?'공개 상태 유지(정책 미확정)':'결정 대기')+' · '+(x.affectedPostIds?.length||0)+'개':'')+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
 }
 function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+ctx.formHtml('post-delete',hidden(ctx.e,'postId',p.id)+'<input type="hidden" name="confirmDelete" value=""><button type="submit" data-confirm-post-delete>삭제</button>');}
 const confirmDeleteScript='<script data-confirm-delete-client>(()=>{document.addEventListener("submit",e=>{const f=e.target;if(!["post-delete","comment-admin-delete"].includes(f.elements?.action?.value))return;const confirm=f.elements.confirmDelete;if(!confirm)return;confirm.value="";if(!window.confirm(f.elements.action.value==="comment-admin-delete"?"이 댓글을 삭제할까요? 원글과 다른 댓글은 유지됩니다.":"이 글을 삭제할까요? 공개 목록과 상세에서 사라집니다.")){e.preventDefault();return}confirm.value="on"})})();</script>';
@@ -299,7 +317,7 @@ function gradesPage(ctx){
 export function membersPage(ctx){
  if(!isAdmin(ctx))return '<section class="card"><h2>회원 관리 접근 제한</h2><p>교회 운영자 전용 화면입니다. 본사 지원 역할은 회원 글 운영이나 회원 정보를 관리하지 않습니다.</p></section>';
  const t=param(ctx,'tab')||'list',m=member(ctx,param(ctx,'id'));
- return nav(ctx)+(t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx))+confirmDeleteScript;
+ return nav(ctx)+(t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx))+confirmDeleteScript+withdrawControlsScript;
 }
 export function publicJoinPage(ctx){
  const j=ctx.state.join,e=ctx.e,preview=ctx.role==='admin'&&param(ctx,'preview')==='1';

@@ -87,7 +87,7 @@ test('member CRUD uses synthetic aliases and bulk actions are atomic',()=>{
  assert.equal(JSON.stringify(a),saved);
  assert.equal(call(a,'bulk',{bulkAction:'bulk-grade',memberIds:[id,'member-A'],gradeId:'media',confirmBulk:'on'}).ok,true);
  assert.equal(find(a,id).gradeId,'media');assert.equal(find(a,'member-A').gradeId,'media');
- assert.equal(call(a,'bulk',{bulkAction:'bulk-delete',memberIds:[id],confirmBulk:'on'}).ok,true);assert.equal(find(a,id).status,'withdrawn');
+ assert.equal(call(a,'bulk',{bulkAction:'bulk-delete',memberIds:[id],confirmBulk:'on',withdrawPosts:'keep'}).ok,true);assert.equal(find(a,id).status,'withdrawn');
 });
 test('grade add/edit/delete reference protection and fixed grade protection',()=>{
  const a=fixture();assert.equal(call(a,'grade-delete',{gradeId:'junior'}).status,403);
@@ -168,7 +168,7 @@ test('U01/U02 batch confirmation, duplicate/foreign/protected/self rejection is 
  assert.equal(batch('bulk-block',['member-A','pending-A']).ok,true);
  assert.equal(batch('bulk-unblock',['member-A','pending-A']).ok,true);
  assert.equal(post(a).ok,true);
- assert.equal(batch('bulk-delete',['member-A','pending-A']).ok,true);
+ assert.equal(batch('bulk-delete',['member-A','pending-A'],{withdrawPosts:'keep'}).ok,true);
  assert.equal(a.posts[0].status,'public');
  assert.equal(find(a,'member-A').status,'withdrawn');
  assert.equal(a.memberAudit.length,7);

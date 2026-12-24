@@ -15,7 +15,7 @@ import {e,plain,shell,sampleName,goodId} from './common.mjs';
 import {initialMenu,menuPage,menuAction} from './menu.mjs';
 import {initialDesign,designPage,designAction} from './design.mjs';
 import {activePopup} from './popup.mjs';
-import {initialMembers,membersPage,membersAction,memberPostAction,memberOwnPostAction,memberLikeAction,memberJoinAction,memberReportAction,publicJoinPage} from './members.mjs';
+import {initialMembers,membersPage,membersAction,memberPostAction,memberOwnPostAction,memberLikeAction,memberJoinAction,memberReportAction,publicJoinPage,selfWithdrawAction,selfWithdrawPage} from './members.mjs';
 import {homePage,noticePage,noticeAction,news,visibleNotice} from './home.mjs';
 import {parseRolePreview} from './role-preview.mjs';
 import {renderParkingPreview} from './parking-preview.mjs';
@@ -82,7 +82,7 @@ function mutate(site,old,state){const result=save.run(JSON.stringify(state),site
 const server=createServer(async(req,res)=>{try{
  const origin='http://127.0.0.1:'+server.address().port;if(req.headers.host!==origin.slice(7))return fail(res,403,'로컬 주소만 허용됩니다.');
  const u=new URL(req.url,origin),login=u.pathname==='/unlock'&&u.searchParams.get('k');
- if(req.method==='GET'&&login&&sessions.has(login))return send(res,303,'',{Location:'/', 'Set-Cookie':'functional_session='+login+'; HttpOnly; SameSite=Strict; Path=/'});
+ if(req.method==='GET'&&login&&sessions.has(login)){const w=sessions.get(login);if(w.role==='member'){const st=JSON.parse(get.get(w.site).payload),m=st.members.find(x=>x.id===w.user&&x.siteId===w.site);if(!m||m.status!=='active')return fail(res,403,'현재 합성 회원은 로그인할 수 없습니다.');}return send(res,303,'',{Location:'/', 'Set-Cookie':'functional_session='+login+'; HttpOnly; SameSite=Strict; Path=/'})}
  if(u.pathname==='/logout')return send(res,200,plain('가상 로그아웃','<h1>가상 로그아웃</h1><p>터미널에 출력된 새 검수 링크를 다시 열어 주세요.</p>'),{'Set-Cookie':'functional_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'});
  const token=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('functional_session='))?.slice('functional_session='.length),who=sessions.get(token);
  if(!who)return fail(res,403,'터미널의 가상 검수 역할 링크를 사용하세요.');
@@ -162,6 +162,17 @@ const server=createServer(async(req,res)=>{try{
   if(who.role==='support'){try{recordSupportAudit(JSON.parse(row.payload),state,{site,screen,action:String(form.get('action')),staff:who.label,revision:row.revision})}catch(err){return fail(res,409,err.message)}}
   if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
   messageMap.set(who.csrf+site,result.message||'저장되었습니다.');return redirect(res,safeRedirect(result.redirect,u,site))
+ }
+ const withdraw=/^\/sample\/([AB])\/account\/withdraw$/.exec(u.pathname);
+ if(withdraw){const site=withdraw[1],row=get.get(site),state=JSON.parse(row.payload),a=actor(who,site,state);
+  if(a.role!=='member'||who.site!==site||state.members.find(m=>m.id===who.user)?.role!=='member')return fail(res,403,'해당 교회 활동 회원 본인만 접근할 수 있습니다.');
+  const ctx=ctxFor({site,state,who,u,revision:row.revision,actorRole:a.role});
+  if(req.method==='GET')return send(res,200,plain('합성 회원 탈퇴',selfWithdrawPage(ctx)));
+  if(req.method!=='POST')return fail(res,405,'지원하지 않는 작업');
+  ctx.form=await readForm(req,origin,who,row.revision);if(ctx.form.get('action')!=='self-withdraw')return fail(res,403,'탈퇴 요청을 확인하세요.');
+  const r=selfWithdrawAction(ctx);if(!r.ok)return fail(res,r.status,r.message);
+  if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
+  return send(res,200,plain('합성 탈퇴 완료','<h1>합성 회원 탈퇴 완료</h1><p>회원 접근이 종료되었습니다. 실제 개인정보 파기 정책은 별도입니다.</p><p><a href="/sample/'+site+'">방문자 홈페이지로</a></p>'),{'Set-Cookie':'functional_session='+links.visitor+'; HttpOnly; SameSite=Strict; Path=/'})
  }
  const attachment=/^\/sample\/([AB])\/attachment\/([a-zA-Z0-9_-]{1,80})\/([a-zA-Z0-9_-]{1,80})\/([a-zA-Z0-9_-]{1,80})$/.exec(u.pathname);
  if(attachment){

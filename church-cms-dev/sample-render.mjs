@@ -294,7 +294,7 @@ export function renderSample({site,state,actor,origin,selected=null,selectedPost
  const joinEnabled=state.join?.mode!=='closed',joinHref='/sample/'+site+'/join'+(preview?'?preview=1':'');
  if(site==='B')html=html.replace('<span>회원가입</span>',joinEnabled?'<a data-join-entry href="'+joinHref+'">회원가입</a>':'');
  if(site==='A'&&joinEnabled)html=html.replace('</div></header>','<a class="top-link" data-join-entry href="'+joinHref+'">회원가입</a></div></header>');
- const review='<div class="cms-public-review">합성 교회 홈페이지 · '+(preview?'비공개 디자인 초안 미리보기':'가상 공개본')+(styleOverride?' · 스타일 비교 미리보기 (저장하지 않음)':'')+(menuOverride?' · 메뉴 모양 미리보기 (저장하지 않음)':'')+' · 실제 서비스 아님 · <a href="/sample/'+site+(preview?'?preview=1':'')+'">홈</a>'+(joinEnabled?' · <a data-join-entry href="'+joinHref+'">가상 회원가입</a>':'')+' · <a href="/">검수 시작</a></div>';
+ const review='<div class="cms-public-review">합성 교회 홈페이지 · '+(preview?'비공개 디자인 초안 미리보기':'가상 공개본')+(styleOverride?' · 스타일 비교 미리보기 (저장하지 않음)':'')+(menuOverride?' · 메뉴 모양 미리보기 (저장하지 않음)':'')+' · 실제 서비스 아님 · <a href="/sample/'+site+(preview?'?preview=1':'')+'">홈</a>'+(joinEnabled?' · <a data-join-entry href="'+joinHref+'">가상 회원가입</a>':'')+(actor.role==='member'&&!preview?' · <a href="/sample/'+site+'/account/withdraw">합성 회원 탈퇴</a>':'')+' · <a href="/">검수 시작</a></div>';
  if(selected){
   const si=asset(selected.headerImage),sub='<section class="cms-subhero">'+assetHTML(si,'서브히어로 합성 이미지')+'<h1>'+e(selected.headerTitle||selected.name)+'</h1><p>'+e(selected.headerBody||'')+'</p></section>';
   const rawRich=selected.kind==='board'?selected.introHtml:selected.kind==='page'?selected.bodyHtml:'';

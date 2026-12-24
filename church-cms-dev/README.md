@@ -23,3 +23,5 @@
 - 댓글 권한/확인 삭제/사후 숨김: `node tests/board-comments-http.mjs`, `node tests/browser-board-comments.mjs`. 실제 인증·대댓글·비밀 댓글·복구 및 운영 감사 보존 정책 별도.
 
 - 합성 첨부: PNG/JPEG/PDF 실제 구조, 파일명·개별/전체 한도 및 교회·게시글 권한 다운로드. `node tests/board-attachments-http.mjs` 및 `node tests/browser-board-attachments.mjs`. 운영 악성파일 검사·저장소/실제 업로드 미연결.
+
+- 합성 회원 차단·탈퇴 시 기존 세션 권한 적용, 재인증 거부 및 본인 탈퇴: `node tests/member-withdraw-http.mjs`, `node tests/browser-member-withdraw.mjs`. 기존 글 공개 상태는 변경하지 않으며 숨김/이력·실제 파기 정책은 결정 대기.
