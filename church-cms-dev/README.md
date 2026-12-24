@@ -35,3 +35,5 @@
 - 가입 3모드 카드·신규 가입 폐쇄 안내 및 기존 회원 유지: `node tests/join-modes-http.mjs`, `node tests/browser-join-modes.mjs`. 실명/실제 로그인·법률 문안 미연결.
 
 - 합성 기본 가입 승인·보류/복귀·거절 사유 및 처리자, 홈 대기/보류 수: `node tests/admission-http.mjs`, `node tests/browser-admission.mjs`. 별도 인증 조건 변경 없음.
+
+- 교회별 종합 격리 검수: `node tests/tenant-integration-http.mjs`, `node tests/browser-tenant-integration.mjs`. 합성 권한/주소·식별자·CSRF·첨부 차단이며 운영 인증 및 보안 점검과 별개.
