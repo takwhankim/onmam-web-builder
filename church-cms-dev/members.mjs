@@ -1,3 +1,4 @@
+import {onPublishedLevel,levelAction,levelPanel} from './member-level.mjs';
 import {postTaxonomy} from './sermon-taxonomy.mjs';
 import { randomUUID } from 'node:crypto';
 import { menuCanRead, menuCanWrite } from './menu.mjs';
@@ -68,7 +69,7 @@ export function memberPostAction(ctx){
    if(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)return fail('설교 날짜를 확인해 주세요.');metadata.sermonDate=date}
  }
  const images=(ctx.form?.getAll('galleryImages')||[]).filter(v=>typeof v!=='string'&&v.size>0);
- const persist=extra=>{ctx.state.posts.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,authorId:actorId(ctx),title,body,status:'public',createdAt:ISO(),...(youtubeUrl?{youtubeUrl}:{}),...metadata,...extra});return {ok:true,status:200,message:'글이 검토 없이 바로 게시되었습니다.'}};
+ const persist=extra=>{ctx.state.posts.push({id:randomUUID(),siteId:ctx.site,boardId:node.id,authorId:actorId(ctx),title,body,status:'public',createdAt:ISO(),...(youtubeUrl?{youtubeUrl}:{}),...metadata,...extra});onPublishedLevel(ctx.state,ctx.site,actor(ctx));return {ok:true,status:200,message:'글이 검토 없이 바로 게시되었습니다.'}};
  if(node.boardType==='gallery')return (async()=>{
    if(images.length<1||images.length>3)return fail('갤러리에는 사진 1~3장을 선택해 주세요.');
    const alt=get(ctx,'galleryAlt');if(alt&&!cleaned(alt,120))return fail('사진 설명을 확인해 주세요.');
@@ -126,6 +127,7 @@ export function membersAction(ctx){
  const rawAction=action(ctx),a=rawAction==='bulk'?get(ctx,'bulkAction'):rawAction,m=member(ctx,get(ctx,'memberId'));
  if((rawAction==='bulk'&&ctx.form?.getAll('bulkAction').length!==1)||(a.startsWith('bulk-')&&rawAction!=='bulk')||(rawAction!=='bulk'&&ctx.form?.has('bulkAction'))||(rawAction==='bulk'&&!a.startsWith('bulk-')))return fail('잘못된 일괄 작업 요청입니다.');
  if((a.startsWith('bulk-')||a==='approve-all')&&ctx.form?.getAll('confirmBulk').length!==1)return fail('일괄 작업 확인을 선택해 주세요.');
+ if(['level-policy','level-manual'].includes(a)){const r=levelAction(ctx,m,actorId(ctx),isOwner(ctx));return r.ok?good(ctx,r.message,'grades'):r;}
  if(['post-hide','post-delete'].includes(a)){
   const p=ctx.state.posts.find(x=>x.id===get(ctx,'postId')&&x.siteId===ctx.site);
   if(!p)return fail('이 교회 글을 찾을 수 없습니다.',404);
@@ -238,7 +240,7 @@ function detailPage(ctx,m){
  const e=ctx.e,cons=m.consents||{},logs=(ctx.state.memberAudit||[]).filter(x=>x.siteId===ctx.site&&x.targetIds.includes(m.id)).slice(-20).reverse(),by=ctx.state.posts.filter(p=>p.siteId===ctx.site&&p.authorId===m.id);
  return '<section class="card"><a href="?tab=list">← 회원 목록</a><h2>회원 상세 · '+e(m.name)+'</h2><p>'+e(roleText[m.role]||m.role)+' · '+e(memberStatus[m.status]||m.status)+' · '+e(grade(ctx.state,m.gradeId)?.name||'삭제됨')+'</p><p class="muted">합성 회원 · 실제 이름, 연락처, 이메일 미수집</p><dl><dt>아이디</dt><dd>'+e(m.id)+' (합성)</dd><dt>이메일 · 연락처</dt><dd>미수집 (가림)</dd><dt>최근 접속</dt><dd>실제 로그인 미연결</dd><dt>가입일</dt><dd>'+e(m.joinedAt||'미기록')+'</dd><dt>작성 글</dt><dd>'+by.length+'개</dd></dl><h3>동의 기록</h3><p>이용약관 '+e(cons.termsAt||'미기록')+' · 개인정보 안내 '+e(cons.privacyAt||'미기록')+' · 온맘닷컴 함께 가입 '+(cons.onmam?'선택(외부 가입 미실행)':'미선택')+' · 선택 기록 '+e(cons.onmamChoiceAt||cons.onmamAt||'미기록')+'</p><p data-join-consent-versions>약관 버전 '+e(cons.termsVersion||'미기록')+' · 개인정보 버전 '+e(cons.privacyVersion||'미기록')+' · 신청 항목 버전 '+e(cons.schemaVersion||'미기록')+'</p><h3>가입 신청 합성 항목</h3><dl data-join-answers>'+((m.extraFields||[]).map(x=>'<dt>'+e(x.label)+'</dt><dd>'+e(x.value===true?'선택':x.value)+'</dd>').join('')||'<dd>추가 응답 없음</dd>')+'</dl>'+
  (protectedRole(ctx,m)||m.status==='withdrawn'?'':ctx.formHtml('member-edit',hidden(e,'memberId',m.id)+'<label>합성 이름 <input name="name" maxlength="45" value="'+e(m.name)+'" required></label><label>등급 <select name="gradeId">'+opts(ctx,m.gradeId)+'</select></label><button type="submit">수정</button>')+ctx.formHtml('member-memo',hidden(e,'memberId',m.id)+'<label>관리자 전용 합성 메모 <textarea name="memo" maxlength="200" placeholder="합성 검수 메모">'+e(m.adminMemo||'')+'</textarea></label><p class="muted">실제 개인정보 입력 금지.</p><button>메모 저장</button>')+'<div class="row">'+memberButtons(ctx,m)+'</div>')+
- '</section><section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
+ '</section>'+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
 }
 function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+f('post-delete','삭제');}
 function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId===ctx.site),reports=(ctx.state.reports||[]).filter(r=>r.siteId===ctx.site),filter=param(ctx,'filter')||'all',rows=posts.filter(p=>filter==='reports'?p.status==='public'&&reports.some(x=>x.postId===p.id):filter==='hidden'?p.status==='hidden':p.status!=='deleted');
@@ -260,7 +262,7 @@ function gradesPage(ctx){
 export function membersPage(ctx){
  if(!isAdmin(ctx))return '<section class="card"><h2>회원 관리 접근 제한</h2><p>교회 운영자 전용 화면입니다. 본사 지원 역할은 회원 글 운영이나 회원 정보를 관리하지 않습니다.</p></section>';
  const t=param(ctx,'tab')||'list',m=member(ctx,param(ctx,'id'));
- return nav(ctx)+(t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx):m?detailPage(ctx,m):listPage(ctx));
+ return nav(ctx)+(t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx));
 }
 export function publicJoinPage(ctx){
  const j=ctx.state.join,e=ctx.e,preview=ctx.role==='admin'&&param(ctx,'preview')==='1';
