@@ -105,3 +105,6 @@ dialog button { cursor: pointer; }
 .account-number, .account-step-number { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
 .account-step-number { flex: 0 0 2ch; min-inline-size: 2ch !important; font-variant-numeric: tabular-nums; }
 .account-step-copy { flex: 1; min-inline-size: 0; }
+
+/* 제작 문의 단추는 신청 화면으로 가는 링크다. 마우스를 올려도 글자가 흰색으로 남게 한다. */
+a.k-btn--brand:hover, a.inquiry-link:hover { color: #fff; }

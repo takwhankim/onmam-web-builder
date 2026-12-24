@@ -103,3 +103,12 @@ a.menu-trigger:hover { color: #c20a54; }
 .portal-content button.bp[data-state]:hover { background: #c20a54; color: #fff; }
 .portal-content button.btn[data-state]:is([aria-label], :only-child):not(.bp) { padding-inline: 10px; }
 .search-article-kind { margin-inline-start: 8px; vertical-align: 1px; }
+.author-more, .author-face { border: 0; background: none; font: inherit; cursor: pointer; padding: 0; }
+.author-more { min-height: 44px; }
+/* 휴대폰에서는 고르는 단추를 손가락으로 누르기 좋게 키운다. */
+@media (max-width:1023.98px) {
+  .layout--compact .portal-content .filter-select { min-height: 44px; }
+  .layout--compact .portal-content .fb button.chip { height: 40px; padding-inline: 14px; }
+  .layout--compact .portal-content .list-author { padding-block: 10px; margin-block: -10px; }
+  .layout--compact .portal-content .calendar-day { min-height: 40px; }
+}

@@ -16,6 +16,11 @@
       if (destinations.has(from)) a.setAttribute('href','menu.html?from='+encodeURIComponent(from)+(kept ? '&'+kept : ''));
     });
   }
+  // 휴대폰에서는 지금 보는 메뉴가 화면 밖에 있지 않게 옆으로 밀어 둔다.
+  document.querySelectorAll('.primary-nav').forEach(nav => {
+    const now = nav.querySelector('[aria-current="page"]');
+    if (now && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = now.offsetLeft - (nav.clientWidth - now.offsetWidth) / 2;
+  });
   const views = [...document.querySelectorAll('.layout main')];
   const term = (p.get('q') || '').trim().slice(0, 120);
   if (term && page === 'search-empty') {
