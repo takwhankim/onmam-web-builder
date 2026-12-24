@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {visibleNotice,visibleNotices,noticePage,noticeAction,homePage,news} from './home.mjs';
+import {visibleNotice,visibleNotices,noticePage,noticeAction,homePage,news,notificationSummary} from './home.mjs';
 import {initialMembers} from './members.mjs';
 const now=new Date('2026-12-23T13:00:00+09:00');
 const make=(site='A',role='admin',user='admin-'+site,state=null,params='')=>({site,state:state||{...initialMembers(site),noticeReads:{}},role,user,now,params:new URLSearchParams(params),formHtml:(action,body)=>'<form><input name="action" value="'+action+'">'+body+'</form>'});
@@ -60,4 +60,9 @@ test('dashboard requests counts only own received/processing; unavailable not fa
  for(const k of ['inquiry','storage','expiry'])assert.match(h,new RegExp('data-unconnected="'+k+'"><strong>미연결'));
  assert.doesNotMatch(homePage({...ctx,role:'support'}),/data-home-requests/);
  assert.match(homePage({...ctx,site:'B'}),/data-home-requests><strong>1<\/strong>/);
+});
+
+test('alerts use the current own tenant queue, not read counts',()=>{
+ const c=make();c.state.featureRequests=[{siteId:'A',status:'received'},{siteId:'B',status:'received'},{siteId:'A',status:'completed'}];
+ assert.equal(notificationSummary(c.state,'A').requests,1);assert.equal(notificationSummary(c.state,'A').pending,1);
 });

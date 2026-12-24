@@ -43,6 +43,10 @@ function listEntry(n,ctx,reads,filters={}){
  return '<li class="'+(n.pinned?'pinned':'')+'" data-notice-id="'+e(n.id)+'" '+(reads?'data-notice-read="'+(read?'read':'unread')+'"':'')+'><small>번호 '+n.number+' · '+e(n.category)+' · '+e(n.createdAt)+' · '+e(n.author)+(n.pinned?' · 중요 공지 고정':'')+(reads?(read?' · 읽음':' · 안 읽음'):'')+'</small><a class="'+(reads&&!read?'unread':'')+'" href="'+e(noticeUrl(ctx.site,{...filters,id:n.id}))+'">'+e(n.title)+'</a></li>';
 }
 function guide(site){return '<section class="card" data-notice-guide><h2>운영 가이드</h2><p class="muted">로컬 검수 도움말 · 실제 상담 접수나 외부 연결 없음</p><ul><li><a href="/admin/'+site+'/menu">메뉴 관리</a>에서 메뉴와 페이지를 추가하고 저장합니다.</li><li><a href="/admin/'+site+'/design">디자인 관리</a>에서 배너·영역의 초안을 미리 본 뒤 반영합니다.</li><li><a href="/admin/'+site+'/settings">교회 설정</a>에서 합성 교회 정보를 확인합니다.</li></ul><p>실제 온맘 문의·LYNX 연결은 이 검수 환경에 없습니다.</p><a href="/admin/'+site+'/notice">공지 목록</a></section>'}
+export function notificationSummary(state,site){
+ const a=admissionCounts(state,site);
+ return {pending:a.pending,reported:pendingReportedPosts(state,site).length,requests:(state.featureRequests||[]).filter(x=>x.siteId===site&&['received','processing'].includes(x.status)).length};
+}
 export function homePage(ctx){
  const {site,state,role}=ctx,reads=readMap(ctx),all=visibleNotices(ctx.now);
  const ticker='<section class="ticker" aria-label="오늘의 교계 주요뉴스"><strong class="ticker-label">오늘의 교계 주요뉴스</strong><div class="ticker-window"><div class="ticker-track">'+news.map(x=>'<a target="_blank" rel="noopener noreferrer" href="/portal-fixture/article/'+x.id+'">'+e(x.title)+'</a>').join('')+'</div></div><label><input type="checkbox"> 일시정지</label></section>';

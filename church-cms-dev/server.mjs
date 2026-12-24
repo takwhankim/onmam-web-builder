@@ -13,12 +13,12 @@ import {randomBytes} from 'node:crypto';
 import {mkdtempSync,existsSync,lstatSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,join,basename,dirname} from 'node:path';
-import {e,plain,shell,sampleName,goodId} from './common.mjs';
+import {e,plain,shell as baseShell,sampleName,goodId} from './common.mjs';
 import {initialMenu,menuPage,menuAction} from './menu.mjs';
 import {initialDesign,designPage,designAction} from './design.mjs';
 import {activePopup} from './popup.mjs';
 import {initialMembers,membersPage,membersAction,memberPostAction,memberOwnPostAction,memberLikeAction,memberJoinAction,memberReportAction,publicJoinPage,selfWithdrawAction,selfWithdrawPage} from './members.mjs';
-import {homePage,noticePage,noticeAction,news,visibleNotice} from './home.mjs';
+import {homePage,noticePage,noticeAction,news,visibleNotice,notificationSummary} from './home.mjs';
 import {parseRolePreview} from './role-preview.mjs';
 import {renderParkingPreview} from './parking-preview.mjs';
 import {initialSettings,settingsPage,settingsAction} from './settings.mjs';
@@ -78,6 +78,7 @@ function ctxFor({site,state,who,u,revision,form=null,actorRole}){
  const formHtml=(action,body)=>'<form method="post" enctype="multipart/form-data" action="'+e(pagePath)+'"><input type="hidden" name="_csrf" value="'+who.csrf+'"><input type="hidden" name="_rev" value="'+revision+'"><input type="hidden" name="action" value="'+e(action)+'">'+body+'</form>';
  return {site,state,role:actorRole||who.role,user:who.user,params:u.searchParams,form,e,formHtml,revision}
 }
+function shell(opts){const notifications=opts.role==='admin'?notificationSummary(JSON.parse(get.get(opts.site).payload),opts.site):null;return baseShell({...opts,notifications})}
 const moduleMap={home:[homePage,null],notice:[noticePage,noticeAction],menu:[menuPage,menuAction],design:[designPage,designAction],members:[membersPage,membersAction],settings:[settingsPage,settingsAction],history:[historyPage,historyAction],profile:[profilePage,profileAction]};
 function safeRedirect(s,u,site){if(typeof s!=='string'||!s)return u.pathname+u.search;if(s.startsWith('?'))return u.pathname+s;if(s.startsWith('/admin/'+site+'/')||s.startsWith('/sample/'+site))return s;return u.pathname}
 db.exec("CREATE TABLE IF NOT EXISTS fixture_change_audit(site TEXT NOT NULL CHECK(site IN('A','B')), revision INTEGER NOT NULL, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, screen TEXT NOT NULL, targets TEXT NOT NULL, PRIMARY KEY(site,revision))");
