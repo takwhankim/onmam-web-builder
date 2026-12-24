@@ -21,7 +21,7 @@ import {initialMembers,membersPage,membersAction,memberPostAction,memberOwnPostA
 import {homePage,noticePage,noticeAction,news,visibleNotice,notificationSummary} from './home.mjs';
 import {parseRolePreview} from './role-preview.mjs';
 import {renderParkingPreview} from './parking-preview.mjs';
-import {initialSettings,settingsPage,settingsAction} from './settings.mjs';
+import {initialSettings,settingsPage,settingsAction,brandMedia} from './settings.mjs';
 import {initialProfile,profilePage,profileAction} from './profile.mjs';
 import {renderSample,readable} from './sample-render.mjs';
 import {themePreset} from './theme-presets.mjs';
@@ -99,6 +99,9 @@ const server=createServer(async(req,res)=>{try{
  if(u.pathname==='/logout')return send(res,200,plain('가상 로그아웃','<h1>가상 로그아웃</h1><p>터미널에 출력된 새 검수 링크를 다시 열어 주세요.</p>'),{'Set-Cookie':'functional_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'});
  const token=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('functional_session='))?.slice('functional_session='.length),who=sessions.get(token);
  if(!who)return fail(res,403,'터미널의 가상 검수 역할 링크를 사용하세요.');
+ const brandRoute=/^\/sample\/([AB])\/brand-media\/share$/.exec(u.pathname);
+ if(brandRoute&&req.method==='GET'){const site=brandRoute[1],st=JSON.parse(get.get(site).payload),media=brandMedia(st,site);if(u.searchParams.size!==1||u.searchParams.get('v')!==media.version)return fail(res,404,'공유 그림 버전을 찾을 수 없습니다.');return send(res,200,media.bytes,{'Content-Type':media.type,'Content-Length':media.bytes.length});}
+
  if(u.pathname==='/'&&req.method==='GET'){const adminLinks=who.role==='support'?['A','B']:who.role==='admin'?[who.site]:[];return send(res,200,plain('온맘 CMS 가상 검수','<h1>교회 CMS 1단계 · 기능 로컬 검수</h1><p class="warning">역할 '+e(who.label)+' · 실제 개인자료/운영 서버/LYNX 연결 금지</p><div class="grid">'+['A','B'].map(site=>'<section class="card"><h2>'+e(sampleName[site])+'</h2><p><a href="/sample/'+site+'">방문자 홈페이지</a></p>'+(adminLinks.includes(site)?'<a class="button" href="/admin/'+site+'/home">교회 관리자</a>':'')+(who.role==='member'&&who.site===site&&assignedBoards(JSON.parse(get.get(site).payload),site,who.user).length?'<a class="button" href="/admin/'+site+'/department">담당 부서 게시판</a>':'')+'</section>').join('')+'</div>'+(who.role==='requeststaff'?'<p><a class="button" href="/fixture-requests">합성 신청 접수함</a></p>':'')))}
  const article=/^\/portal-fixture\/article\/(news-[1-5])$/.exec(u.pathname);if(article&&req.method==='GET'){const a=news.find(n=>n.id===article[1]);return send(res,200,plain(a.title,'<h1>'+e(a.title)+'</h1><p>가상 기사 자리 · 실제 포털 보도와 무관합니다.</p>'))}
 

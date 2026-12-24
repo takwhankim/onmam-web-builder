@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {rmSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath} from 'node:url';
+import {createInterface} from 'node:readline';
+const root=fileURLToPath(new URL('../',import.meta.url));
+let child,folder,origin,cookies={},csrf={},passed=0;
+const a='A-admin',b='B-admin',m='A-member',bm='B-member',v='visitor',s='support';
+const start=async(dir)=>{
+  child=spawn(process.execPath,['server.mjs',...(dir?[dir]:[])],{cwd:root,stdio:['ignore','pipe','pipe']});
+  child.stderr.on('data',c=>process.stderr.write(c));
+  const rl=createInterface({input:child.stdout});
+  const [line]=await Promise.race([once(rl,'line'),once(child,'exit').then(()=>{throw Error('server exited before startup')})]);rl.close();
+  const x=JSON.parse(line);folder=x.fixture;origin=new URL(x.links.visitor).origin;cookies={};csrf={};
+  for(const [role,link] of Object.entries(x.links)){
+    const r=await fetch(link,{redirect:'manual'});assert.equal(r.status,303);cookies[role]=r.headers.get('set-cookie').split(';')[0];assert.match(cookies[role],/^functional_session=/);
+  }
+};
+const stop=async()=>{if(child&&child.exitCode===null){const done=once(child,'exit');child.kill('SIGTERM');await done}};
+const req=async(role,path,opt={})=>{let r=await fetch(origin+path,{redirect:'manual',...opt,headers:{cookie:cookies[role],...(opt.headers||{})}});let text=await r.text();let token=text.match(/name="_csrf" value="([^"]+)"/)?.[1];if(token)csrf[role]=token;return {status:r.status,text,location:r.headers.get('location')}};
+const get=async(role,path,code=200)=>{const r=await req(role,path);assert.equal(r.status,code,role+' '+path);return r.text};
+const rev=html=>html.match(/name="_rev" value="([^"]+)"/)?.[1];
+const post=async(role,path,action,fields={},code=303,formpath=path,revFrom=null)=>{
+  const html=await get(role,formpath);const revision=revFrom??rev(html);assert.ok(csrf[role]&&revision,action+' csrf/revision');
+  const f=new FormData();f.set('_csrf',csrf[role]);f.set('_rev',revision);f.set('action',action);for(const [k,val] of Object.entries(fields)){if(val instanceof Blob)f.set(k,val,'fixture.png');else if(Array.isArray(val))for(const x of val)f.append(k,String(x));else f.set(k,String(val))}
+  const r=await req(role,path,{method:'POST',headers:{origin},body:f});assert.equal(r.status,code,role+' '+action+' '+r.text.replace(/<[^>]+>/g,' ').slice(-280));return r;
+};
+
+
+const profile=(site,tab='staff')=>'/admin/'+site+'/profile?tab='+tab,settings=site=>'/admin/'+site+'/settings',menu=site=>'/admin/'+site+'/menu',page=(site,id)=>'/sample/'+site+'/page/'+id,pub=site=>'/sample/'+site;
+const fi=n=>new Blob([readFileSync(new URL('../fixture-assets/panel-'+n+'.png',import.meta.url))],{type:'image/png'});
+const getId=r=>new URL(r.location,origin).searchParams.get('id');
+const snap=site=>{const db=new DatabaseSync(join(folder,'church-cms.sqlite'),{readOnly:true});try{return db.prepare('SELECT revision,payload FROM fixture_tenants WHERE site=?').get(site)}finally{db.close()}};
+const data=site=>JSON.parse(snap(site).payload),same=(before,site,msg)=>assert.ok(JSON.stringify(snap(site))===JSON.stringify(before),msg||site+' DB snapshot unchanged');
+const createMenu=(role,site,kind,name,extra={})=>post(role,menu(site),'menu-add',{kind,name,visible:'on',visibility:'all',...extra}).then(getId);
+const staff={name:'합성 새 담당자',role:'교육 담당',group:'합성 교육팀',visible:'on',image:fi(1),alt:'합성 담당자 사진'};
+const worship={name:'합성 특별 예배',day:'금요일',time:'17:30',place:'합성 예배 장소',notes:'합성 검수 안내',visible:'on'};
+const directions={address:'합성 새 주소 자리',transit:'합성 전철 안내',parking:'합성 주차 안내',notes:'실제 위치 아님',mapPlaceholder:'on',visible:'on'};
+const say=msg=>{passed++;console.log('PASS '+msg)};
+try{
+ await start();
+ // Three real structured modules connected as menu leaves; B independently gets its own pages.
+ const at=await createMenu(a,'A','profile-team','섬기는 이들',{headerTitle:'합성 팀 서브제목'}),aw=await createMenu(a,'A','profile-worship','예배 안내'),ad=await createMenu(a,'A','profile-directions','오시는 길');
+ const bt=await createMenu(b,'B','profile-team','섬기는 이들');
+ assert.ok(at&&aw&&ad&&bt);
+ assert.match(await get(v,page('A',at)),/data-profile-module="team"/);assert.match(await get(v,page('A',aw)),/data-profile-module="worship"/);assert.match(await get(v,page('A',ad)),/data-profile-module="directions"/);
+ assert.match(await get(v,pub('A')),new RegExp(page('A',at)));assert.match(await get(v,page('A',at)),/합성 팀 서브제목/);assert.match(await get(v,page('B',bt)),/합성 B 담당자/);await get(v,page('B',at),404);
+ const b0=snap('B'),liveA=structuredClone(data('A').profileLive);
+ await post(a,profile('A'),'profile-staff-add',staff);
+ await post(a,profile('A','worship'),'profile-worship-add',worship);
+ await post(a,profile('A','directions'),'profile-directions-save',directions);
+ assert.deepEqual(data('A').profileLive,liveA);same(b0,'B');
+ const sid=data('A').profileDraft.staff.find(x=>x.name===staff.name)?.id,wid=data('A').profileDraft.worship.find(x=>x.name===worship.name)?.id;assert.ok(sid&&wid);
+ assert.doesNotMatch(await get(v,page('A',at)),/합성 새 담당자/);
+ assert.doesNotMatch(await get(v,page('A',aw)),/합성 특별 예배/);
+ assert.doesNotMatch(await get(v,page('A',ad)),/합성 새 주소 자리/);
+ let pre=await get(a,page('A',at)+'?preview=1');assert.match(pre,/합성 새 담당자/);assert.match(pre,/alt="합성 담당자 사진"/);assert.match(pre,/data:image\/png;base64,/);
+ assert.match(await get(a,page('A',aw)+'?preview=1'),/17:30/);
+ assert.match(await get(a,page('A',ad)+'?preview=1'),/합성 전철 안내/);
+ assert.match(await get(a,pub('A')+'?profile=staff&preview=1'),/합성 새 담당자/);const profileShortcut=await req(v,pub('A')+'?profile=staff');assert.equal(profileShortcut.status,303);assert.equal(profileShortcut.location,page('A',at));
+ await get(v,page('A',at)+'?preview=1',403);await get(b,page('A',at)+'?preview=1',403);
+ say('three real menu leaves, draft-only edits and manager preview, public remains prior and church B isolated');
+ const beforeInvalid=snap('A');
+ await post(a,profile('A'),'profile-staff-add',{...staff,name:'실제이름'},400);
+ await post(a,profile('A'),'profile-staff-add',{...staff,image:new Blob(['<svg>'],{type:'image/png'})},400);
+ await post(a,profile('A'),'profile-staff-add',{...staff,alt:''},400);
+ await post(a,profile('A','worship'),'profile-worship-add',{...worship,day:'금요'},400);
+ await post(a,profile('A','worship'),'profile-worship-add',{...worship,time:'24:30'},400);
+ await post(a,profile('A','directions'),'profile-directions-save',{...directions,address:'실제 주소'},400);
+ await post(a,profile('A'),'profile-publish',{kind:'staff'},400);
+ await post(a,profile('A'),'profile-publish',{confirmPublish:['on','on'],kind:'staff'},400);
+ same(beforeInvalid,'A');same(b0,'B');
+ await post(b,profile('B'),'profile-staff-save',{...staff,id:sid},404);await post(b,profile('B'),'profile-toggle',{kind:'staff',id:sid},404);await post(b,profile('B'),'profile-delete',{kind:'staff',id:sid,confirmDelete:'on'},404);same(b0,'B');
+ await get(a,profile('B'),403);await get(m,profile('A'),403);
+ say('invalid nonfixture identity, malformed/altless image, weekday/time/location and confirmation tampering rejected atomically; foreign row and role denied');
+ await post(a,profile('A'),'profile-publish',{kind:'staff',confirmPublish:'on'});
+ assert.match(await get(v,page('A',at)),/합성 새 담당자/);assert.match(await get(v,page('A',aw)),/합성 특별 예배/);
+ const dp=await get(v,page('A',ad));assert.match(dp,/합성 새 주소 자리/);assert.match(dp,/지도 자리/);assert.doesNotMatch(dp,/<iframe|src="https?:\/\//);same(b0,'B');
+ const {image:ignoredImage,...staffText}=staff;await post(a,profile('A'),'profile-staff-save',{...staffText,id:sid,name:'합성 수정 담당자'});
+ assert.match(await get(v,page('A',at)),/합성 새 담당자/);
+ assert.match(await get(a,page('A',at)+'?preview=1'),/합성 수정 담당자/);
+ await post(a,profile('A'),'profile-move',{kind:'staff',id:sid,direction:'up'});
+ const order=data('A').profileDraft.staff.map(x=>x.id);assert.equal(order.at(-2),sid);
+ await post(a,profile('A'),'profile-toggle',{kind:'staff',id:sid});
+ assert.doesNotMatch(await get(a,page('A',at)+'?preview=1'),/합성 수정 담당자/);assert.match(await get(v,page('A',at)),/합성 새 담당자/);
+ await post(a,profile('A','worship'),'profile-delete',{kind:'worship',id:wid},400);
+ await post(a,profile('A','worship'),'profile-delete',{kind:'worship',id:wid,confirmDelete:'on'});
+ assert.match(await get(v,page('A',aw)),/합성 특별 예배/);assert.doesNotMatch(await get(a,page('A',aw)+'?preview=1'),/합성 특별 예배/);
+ await post(a,profile('A'),'profile-publish',{kind:'staff',confirmPublish:'on'});
+ assert.doesNotMatch(await get(v,page('A',at)),/합성 새 담당자|합성 수정 담당자/);assert.doesNotMatch(await get(v,page('A',aw)),/합성 특별 예배/);
+ say('explicit publish, visible/hide/move/delete draft boundary, real public update after publish; map remains inert placeholder');
+ const beforeMenu=data('A').profileDraft;
+ await post(a,menu('A'),'menu-update',{id:ad,name:'오시는 길',visible:'on',visibility:'members'});await get(v,page('A',ad),404);await get(v,pub('A')+'?profile=directions',404);assert.match(await get(m,page('A',ad)),/합성 새 주소 자리/);await get(bm,page('A',ad),404);
+ await post(a,menu('A'),'menu-delete',{id:ad,confirmName:'오시는 길'});assert.deepEqual(data('A').profileDraft,beforeMenu);await get(v,page('A',ad),404);
+ const newAd=await createMenu(a,'A','profile-directions','오시는 길');assert.match(await get(v,page('A',newAd)),/합성 새 주소 자리/);
+ // B seeded 7 root menus plus team = limit 8; remove one empty synthetic root to test a second module.
+ await post(b,menu('B'),'menu-delete',{id:'B-menu-7',confirmName:'행정'});
+ const bd=await createMenu(b,'B','profile-directions','오시는 길'),aBeforeSupport=snap('A');await post(s,profile('B','directions'),'profile-directions-save',{...directions,address:'합성 B 지원 주소'});
+ same(aBeforeSupport,'A');assert.doesNotMatch(await get(v,page('B',bd)),/합성 B 지원 주소/);
+ await post(s,profile('B','directions'),'profile-publish',{kind:'directions',confirmPublish:'on'});same(aBeforeSupport,'A');assert.match(await get(v,page('B',bd)),/합성 B 지원 주소/);assert.match(await get(v,page('A',newAd)),/합성 새 주소 자리/);
+ say('structured module ACL, menu removal retains source data and re-add displays it; support target B separately published');
+ const prefs={name:'합성 A 홈페이지',description:'합성 일반 설명',footer:'합성 하단 문구',seoTitle:'합성 A <제목> "검색"',seoDescription:'합성 설명 <문구> "공유"',ogImage:fi(2),ogImageAlt:'합성 공유 이미지',indexPresent:'1',index:'on',naverVerification:'fixture-NAVER-123',socialsPresent:'1',social_youtube:'https://example.invalid/video',socialVisible_youtube:'on'};
+ const bSeo=snap('B');await post(a,settings('A'),'settings-save',prefs);same(bSeo,'B');
+ const main=await get(v,pub('A'));
+ assert.match(main,/<title>합성 A &lt;제목&gt; &quot;검색&quot;<\/title>/);
+ assert.match(main,/<meta name="description" content="합성 설명 &lt;문구&gt; &quot;공유&quot;">/);
+ assert.match(main,/<meta name="robots" content="noindex,nofollow">/);
+ assert.match(main,/<meta property="og:image" content="http:\/\/127\.0\.0\.1:\d+\/sample\/A\/brand-media\/share\?v=[a-f0-9]{16}"/);assert.match(main,/<meta property="og:image:alt" content="합성 공유 이미지">/);
+ assert.doesNotMatch(main,/naver-site-verification|fixture-NAVER-123|href="https:\/\/example.invalid/);
+ assert.equal(data('A').settings.index,true);assert.equal(data('A').settings.naverVerification,'fixture-NAVER-123');assert.equal(data('A').settings.socials[0].externalDisabled,true);
+ const invalidS=snap('A');
+ await post(a,settings('A'),'settings-save',{naverVerification:'<unsafe>'},400);
+ await post(a,settings('A'),'settings-save',{ogImage:new Blob(['<svg/>'],{type:'image/png'}),ogImageAlt:'합성'},400);
+ await post(a,settings('A'),'settings-save',{socialsPresent:'1',social_youtube:'javascript:alert(1)',socialVisible_youtube:'on'},400);
+ same(invalidS,'A');
+ say('SEO title/description safely escaped, local OG image/alt, robots always noindex; Naver and HTTPS social stored only, invalid settings atomic');
+ const aFinal=snap('A'),bFinal=snap('B');await stop();await start(folder);same(aFinal,'A');same(bFinal,'B');assert.match(await get(v,page('A',newAd)),/합성 새 주소 자리/);assert.match(await get(v,page('B',bd)),/합성 B 지원 주소/);assert.match(await get(v,pub('A')),/noindex,nofollow/);
+ say('SQLite restart retained profiles/settings and cross-tenant separation');
+ console.log(passed+'/'+passed+' loopback S01 checkpoints passed; no external requests or actual data');
+}finally{await stop();if(folder)rmSync(folder,{recursive:true,force:true})}
