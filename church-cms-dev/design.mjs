@@ -73,8 +73,7 @@ function designOK(d){
  if(!d||!Array.isArray(d.banners)||d.banners.length>6||!Array.isArray(d.sections)||d.sections.length>30||!Array.isArray(d.shortcuts)||d.shortcuts.length>5||!d.settings)throw Error('디자인 구조 확인');
 }
 function saveHistory(state,reason,role){
- // C3 HQ actor record policy pending: do not invent identity or infer actor in history.
- // All local snapshot history is generic, no audit log or PII. 
+ // Design version history remains generic. C3 synthetic support changes are recorded separately in the server audit. 
  const snap=clones(state.designLive||state.designDraft); state.designHistory=cleanupHist([{id:randomUUID(),createdAt:new Date().toISOString(),summary:reason,snapshot:snap},...(Array.isArray(state.designHistory)?state.designHistory:[])])
 }
 const ok=(message,tab,id)=>({ok:true,status:200,message,redirect:'?tab='+tab+(id?'&id='+encodeURIComponent(id):'')});
@@ -225,7 +224,7 @@ function markup(ctx){
  if(tab==='history'){
   const hist=cleanupHist(state.designHistory||[]);
   const compared=hist.find(x=>x.id===selected);if(compared)out+=revisionComparison(d,compared,formHtml);
-  out+=section('되돌리기 기록', '<p class="muted">90일 이내 디자인 공개본 스냅샷 최대 100개를 조회합니다. 되돌리기는 초안만 바꾸며 다시 공개해야 적용합니다. 메뉴/회원/게시글/팝업 이력은 별도입니다. 본사 수정 감사 기록 정책은 확인 대기 중으로, 개인·역할 추적 기록을 저장하지 않습니다.</p>'+(hist.length?hist.map(r=>'<article class="card"><p>'+h(r.createdAt)+' · '+h(r.summary)+'</p><p>배너 '+h(r.snapshot?.banners?.length??0)+'개 · 영역 '+h(r.snapshot?.sections?.length??0)+'개</p><p><a href="?tab=history&amp;id='+h(r.id)+'">현재 초안과 비교</a></p>'+formHtml('design-history-restore',hidden('id',r.id)+btn('이 공개본을 초안으로 되돌리기'))+'</article>').join(''):'<p>이전 공개본 기록이 없습니다.</p>'));
+  out+=section('되돌리기 기록', '<p class="muted">90일 이내 디자인 공개본 스냅샷 최대 100개를 조회합니다. 되돌리기는 초안만 바꾸며 다시 공개해야 적용합니다. 메뉴/회원/게시글/팝업 이력은 별도입니다. 디자인 버전 스냅샷과 별도로, 승인된 온맘 직원 수정 기록은 합성 감사 목록에서 조회합니다.</p><p><a href="/admin/'+site+'/support-audit">온맘 직원 수정 기록 보기</a></p>'+(hist.length?hist.map(r=>'<article class="card"><p>'+h(r.createdAt)+' · '+h(r.summary)+'</p><p>배너 '+h(r.snapshot?.banners?.length??0)+'개 · 영역 '+h(r.snapshot?.sections?.length??0)+'개</p><p><a href="?tab=history&amp;id='+h(r.id)+'">현재 초안과 비교</a></p>'+formHtml('design-history-restore',hidden('id',r.id)+btn('이 공개본을 초안으로 되돌리기'))+'</article>').join(''):'<p>이전 공개본 기록이 없습니다.</p>'));
  }
  const boardTypes=Object.fromEntries((state.menus||[]).filter(n=>n.kind==='board').map(n=>[n.id,n.boardType]));
  out+='<script>(()=>{const boards='+JSON.stringify(boardTypes).replace(/</g,'\\u003c')+';document.querySelectorAll("form:has(input[name=action][value=design-section-save])").forEach(f=>{f.elements.boardId.addEventListener("change",()=>{const type=boards[f.elements.boardId.value];if(type)f.elements.widget.value=({sermon:"video",video:"video",gallery:"gallery",notice:"list",basic:"list"})[type]||"list"})});const c=document.querySelector("input[name=primaryColor]"),o=document.querySelector("[data-contrast]");if(c&&o)c.oninput=()=>{const v=c.value.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4),l=.2126*v[0]+.7152*v[1]+.0722*v[2];o.textContent="흰 글씨 대비 "+(1.05/(l+.05)).toFixed(2)+":1 · 검은 글씨 대비 "+((l+.05)/.05).toFixed(2)+":1 (4.5:1 기준)"}})()</script>';

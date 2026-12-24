@@ -1,3 +1,4 @@
+import {recordSupportAudit,supportAuditPage} from './support-audit.mjs';
 import {requestCatalogDefault,isFixtureFeature,featureEnabled,createFeatureRequest,changeCatalog,processFeatureRequest,featureRequestPage,featureDeskPage} from './feature-requests.mjs';
 import {assignedBoards,departmentPage,departmentAction} from './department-moderation.mjs';
 // Isolated loopback-only functional church CMS. Synthetic data exclusively.
@@ -124,6 +125,13 @@ const server=createServer(async(req,res)=>{try{
   if(!mutate(site,row.revision,state))return fail(res,409,'다시 확인해 주세요.');
   return redirect(res,u.pathname)
  }
+ const auditRoute=/^\/admin\/([AB])\/support-audit$/.exec(u.pathname);
+ if(auditRoute){
+  const site=auditRoute[1],row=get.get(site),state=JSON.parse(row.payload);
+  if(!managers(who,site,state))return fail(res,403,'이 교회의 수정 기록 권한이 없습니다.');
+  if(req.method!=='GET')return fail(res,405,'수정 기록은 읽기 전용입니다.');
+  return send(res,200,shell({site,role:who.role,screen:'design',body:supportAuditPage(ctxFor({site,state,who,u,revision:row.revision})),revision:row.revision}))
+ }
  const dep=/^\/admin\/([AB])\/department$/.exec(u.pathname);
  if(dep){
   const site=dep[1],row=get.get(site),state=JSON.parse(row.payload);
@@ -148,6 +156,7 @@ const server=createServer(async(req,res)=>{try{
   if(!result.ok)return send(res,result.status||400,shell({site,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision})),msg:result.message,status:result.status||400,revision:row.revision}));
   if(result.mutated===false&&screen==='notice'){messageMap.set(who.csrf+site,result.message||'읽음 상태를 확인했습니다.');return redirect(res,safeRedirect(result.redirect,u,site))}
   if(result.mutated===false&&['history','menu'].includes(screen)){const view=ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision});view.previewRows=result.preview;view.previewText=result.previewText??result.bulk;view.bulk=result.bulk;view.previewRich=result.previewRich;view.previewDraft=result.previewDraft;view.previewNode=result.previewNode;view.previewText=result.previewText;view.previewKind=result.previewKind;view.previewFields=result.previewFields;return send(res,200,shell({site,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(view),msg:result.message,revision:row.revision}))}
+  if(who.role==='support'){try{recordSupportAudit(JSON.parse(row.payload),state,{site,screen,action:String(form.get('action')),staff:who.label,revision:row.revision})}catch(err){return fail(res,409,err.message)}}
   if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
   messageMap.set(who.csrf+site,result.message||'저장되었습니다.');return redirect(res,safeRedirect(result.redirect,u,site))
  }
