@@ -170,7 +170,7 @@ const server=createServer(async(req,res)=>{try{
   if(u.searchParams.has('as')||u.searchParams.has('at')){
    if(!managers(who,site,state))return fail(res,403,'역할 미리보기는 해당 교회 관리자 전용입니다.');
    if(req.method!=='GET'||kind||joinPath)return fail(res,405,'홈 읽기 전용 역할 미리보기입니다.');
-   try{simulation=parseRolePreview(u.searchParams)}catch(err){return fail(res,400,err.message)}
+   try{simulation=parseRolePreview(u.searchParams);if(who.role==='support'){if(simulation.role!=='visitor')return fail(res,403,'본사 지원은 방문자 미리보기만 사용할 수 있습니다.');simulation.support=true}}catch(err){return fail(res,400,err.message)}
   }
   const a=simulation?.actor||actor(who,site,state);
 

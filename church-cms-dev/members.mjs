@@ -205,7 +205,7 @@ export function membersAction(ctx){
   const g=grade(ctx.state,get(ctx,'gradeId'));if(!g)return fail('등급을 찾을 수 없습니다.',404);
   if(g.fixed)return fail('기본 등급은 변경·삭제하지 않습니다.',403);
   if(a==='grade-edit'){const name=get(ctx,'name'),description=get(ctx,'description');if(!cleaned(name,30)||description.length>200||ctx.state.grades.some(x=>x.name===name&&x.id!==g.id))return fail('등급 이름을 확인하세요.');g.name=name;g.description=description;return good(ctx,'등급을 수정했습니다.','grades');}
-  if(ctx.state.members.some(x=>x.gradeId===g.id)||ctx.state.menus?.some(x=>Object.hasOwn(x.permissions||{},g.id)))return fail('이 등급에 속한 회원 또는 연결된 메뉴 권한이 있습니다. 먼저 옮기거나 권한을 해제하세요.',409);
+  if(ctx.state.members.some(x=>x.gradeId===g.id)||ctx.state.menus?.some(x=>Object.hasOwn(x.permissions||{},g.id)||x.allowedReadGrades?.includes(g.id)))return fail('이 등급에 속한 회원 또는 연결된 메뉴 권한이 있습니다. 먼저 옮기거나 권한을 해제하세요.',409);
   ctx.state.grades=ctx.state.grades.filter(x=>x.id!==g.id);return good(ctx,'사용되지 않는 등급을 삭제했습니다.','grades');
  }
  if(!m)return fail('이 교회의 회원을 찾을 수 없습니다.',404);
@@ -286,7 +286,7 @@ function joinPage(ctx){
 function gradesPage(ctx){
  const e=ctx.e,rows=scopedMembers(ctx);
  return '<section class="card"><h2>등급</h2><p>기본 등급은 유지합니다. 사용 중인 등급은 회원을 옮기거나 권한을 해제해야 삭제할 수 있습니다.</p>'+
- ctx.state.grades.map(g=>'<article class="card"><h3>'+e(g.name)+'</h3><p>'+e(g.description||'')+' · '+rows.filter(x=>x.gradeId===g.id).length+'명 · 연결 권한 게시판 '+(ctx.state.menus||[]).filter(n=>n.kind==='board'&&Object.hasOwn(n.permissions||{},g.id)).length+'개'+(g.fixed?' · 기본 등급':'')+'</p>'+(g.fixed?'':ctx.formHtml('grade-edit',hidden(e,'gradeId',g.id)+'<label>등급명 <input name="name" required maxlength="30" value="'+e(g.name)+'"></label><label>설명 <input name="description" maxlength="200" value="'+e(g.description||'')+'"></label><button type="submit">수정</button>')+btnForm(ctx,'grade-delete','gradeId',g.id,'삭제'))+'</article>').join('')+
+ ctx.state.grades.map(g=>'<article class="card"><h3>'+e(g.name)+'</h3><p>'+e(g.description||'')+' · '+rows.filter(x=>x.gradeId===g.id).length+'명 · 연결 권한 메뉴 '+(ctx.state.menus||[]).filter(n=>n.allowedReadGrades?.includes(g.id)||n.kind==='board'&&Object.hasOwn(n.permissions||{},g.id)).length+'개'+(g.fixed?' · 기본 등급':'')+'</p>'+(g.fixed?'':ctx.formHtml('grade-edit',hidden(e,'gradeId',g.id)+'<label>등급명 <input name="name" required maxlength="30" value="'+e(g.name)+'"></label><label>설명 <input name="description" maxlength="200" value="'+e(g.description||'')+'"></label><button type="submit">수정</button>')+btnForm(ctx,'grade-delete','gradeId',g.id,'삭제'))+'</article>').join('')+
  ctx.formHtml('grade-add','<label>등급명 <input name="name" required maxlength="30"></label><label>설명 <input name="description" maxlength="200"></label><button type="submit">등급 추가</button>')+'</section><section class="card"><h2>관리자</h2><p>운영자만 부운영자를 부여하거나 회수합니다. 본사는 운영에 관여하지 않고 지원 권한으로 교회 홈페이지를 수정할 수 있습니다. 수정 기록 정책은 확인 중입니다.</p>'+
  rows.filter(m=>m.status==='active').map(m=>'<article><strong>'+e(m.name)+'</strong> · '+e(roleText[m.role]||m.role)+(isOwner(ctx)&&m.role!=='owner'?ctx.formHtml('member-role',hidden(e,'memberId',m.id)+'<label>역할 <select name="role"><option value="member"'+(m.role==='member'?' selected':'')+'>회원</option><option value="subowner"'+(m.role==='subowner'?' selected':'')+'>부운영자</option></select></label><button type="submit">변경</button>'):'')+'</article>').join('')+'</section>';
 }

@@ -1,3 +1,4 @@
+import {menuAudiences,accessGrades,audienceAllowed,audienceInput,sameAudience,restrictedAncestor} from './menu-access.mjs';
 import {sensitiveBoard,sensitiveLabel} from './sensitive-board.mjs';
 import {scheduleInput,scheduleVisible,scheduleLabel,hasSchedule,anchorInTree,scheduledAncestor} from './menu-schedule.mjs';
 // Church CMS functional local menu module.
@@ -58,7 +59,7 @@ export function safeMenuUrl(value){
  try{const u=new URL(text);if(u.protocol!=='https:'||u.username||u.password||!u.hostname||!u.hostname.includes('.'))return '';return u.href}catch{return ''}
 }
 const isMember=a=>a?.role==='member';
-const isManager=a=>['admin','support'].includes(a?.role);
+const isManager=a=>a?.role==='admin';
 const gradeKey=a=>isMember(a)?String(a.gradeId??''):'visitor';
 function levelFor(node,actor){
  const p=node.permissions||{},key=gradeKey(actor);
@@ -70,7 +71,7 @@ function levelFor(node,actor){
 export function menuCanRead(node,actor={}){
  if(!node||node.visible===false||!scheduleVisible(node,actor.previewAt))return false;
  if(isManager(actor))return true;
- if(node.visibility==='members'&&!isMember(actor))return false;
+ if(!audienceAllowed(node,actor))return false;
  return node.kind!=='board'||levelFor(node,actor)!=='none';
 }
 export function menuCanWrite(node,actor={}){
@@ -124,13 +125,16 @@ function nodeInput(ctx,nodes,existing=null){
  const siblings=nodes.filter(n=>(n.parentId??null)===parentId&&n.id!==existing?.id);
  if(siblings.length>=(parentId?MAX_CHILD:MAX_TOP))return err(parentId?'하위 메뉴는 최대 20개입니다.':'대메뉴는 최대 8개입니다.');
  if(siblings.some(n=>n.name===name))return err('같은 위치에 동일한 메뉴 이름이 있습니다.');
- const v={...defaults(),...(existing||{}),name,kind,parentId,visible:check(f,'visible'),visibility:str(f,'visibility')||'all'};
- if(!['all','members'].includes(v.visibility))return err('공개 범위를 다시 선택해 주세요.');
+ let audience;try{audience=audienceInput(f,ctx.state)}catch(ex){return err(ex.message)}
+ const v={...defaults(),...(existing||{}),name,kind,parentId,visible:check(f,'visible'),...audience};
+ if(ctx.role==='support'&&(!sameAudience(existing,v)||((existing?.parentId??null)!==parentId&&(restrictedAncestor(nodes,existing?.parentId)||restrictedAncestor(nodes,parentId)))))return err('교회 공개 권한 변경은 교회 관리자만 할 수 있습니다.',403);
+ if(kind==='group'&&existing&&anchorInTree(nodes,existing)&&(v.visibility!=='all'||restrictedAncestor(nodes,parentId)))return err('원본 홈 연결 자리는 공개 범위를 제한할 수 없습니다. 독립 페이지로 바꾼 뒤 권한을 설정하세요.');
  if(kind==='page'){
    const body=str(f,'body'),anchor=str(f,'anchor');
    if(str(f,'bodyFormat')!=='rich'&&body.length>5000)return err('페이지 본문은 최대 5,000자입니다.');
    if(anchor&&!has(ANCHORS[ctx.site]||{},anchor))return err('잘못된 홈페이지 연결 위치입니다.');
    if(str(f,'bodyFormat')!=='rich'&&body.trim()&&anchor)return err('페이지 본문 또는 기존 홈페이지 자리 중 하나만 선택해 주세요.');
+   if(anchor&&(v.visibility!=='all'||restrictedAncestor(nodes,parentId)))return err('원본 홈 연결 자리는 공개 범위를 제한할 수 없습니다. 독립 페이지를 사용하세요.');
    if(anchor&&(hasSchedule(v)||scheduledAncestor(nodes,parentId)))return err('예약 공개를 설정한 페이지·상위 묶음에서는 원본 홈 자리 연결을 사용할 수 없습니다.');
    v.body=body;v.anchor=anchor;v.seoDescription=str(f,'seoDescription').trim();
    if(v.seoDescription.length>160)return err('검색 설명은 160자 이하입니다.');
@@ -142,6 +146,7 @@ function nodeInput(ctx,nodes,existing=null){
  if(kind==='board'){
    v.boardType=str(f,'boardType')||existing?.boardType||'basic';
    v.preset=str(f,'preset')||existing?.preset||'public';
+   if(ctx.role==='support'&&v.preset!==(existing?.preset||'public'))return err('게시판 권한 변경은 교회 관리자만 할 수 있습니다.',403);
    // Preserve the search exclusion on renamed sensitive boards. Explicit marking cannot expand ACL.
    v.sensitiveBoard=sensitiveBoard(nodes,existing)||sensitiveBoard(nodes,v)||check(f,'sensitiveBoard');
    v.intro=str(f,'intro');
@@ -229,6 +234,7 @@ export function menuAction(ctx){
  const action=str(f,'action')||ctx.action||'',id=str(f,'id');
  const nodes=structuredClone(ctx.state.menus);
  const n=nodes.find(n=>n.id===id);
+ if(ctx.role==='support'&&['menu-permissions','menu-permissions-all'].includes(action))return err('등급별 읽기·쓰기 권한은 교회 관리자만 변경합니다.',403);
  if(action==='menu-style'){
    const style=str(f,'style');if(!has(MENU_STYLES,style))return err('메뉴 표시 방식을 선택해 주세요.');
    ctx.state.menuStyle=style;return success('메뉴 표시 방식을 저장했습니다.');
@@ -364,7 +370,8 @@ function richEditor(ctx,n,key,label,max){
 function menuFields(ctx,n,adding=false){
  const nodes=ctx.state.menus,kind=n?.kind||'page',a=ANCHORS[ctx.site]||{};
  let html=field('이름',input('name',n?.name,'required maxlength="10"')+' <output data-menu-count aria-live="polite"></output>')+field('위치',parentSelect(nodes,n))+
- checkbox('visible','홈페이지에 보이기',n?.visible!==false)+field('공개 범위',sel('visibility',{all:'모두',members:'회원만'},n?.visibility||'all'));
+ checkbox('visible','홈페이지에 보이기',n?.visible!==false)+field('공개 범위',sel('visibility',menuAudiences,n?.visibility||'all'))+
+ '<fieldset data-menu-read-grades '+(n?.visibility==='grades'?'':'hidden')+'><legend>열람 허용 등급</legend>'+accessGrades(ctx.state).map(g=>'<label><input type="checkbox" name="readGrade" value="'+esc(g.id)+'" '+(n?.visibility==='grades'?'':'disabled')+' '+(n?.allowedReadGrades?.includes(g.id)?'checked':'')+'> '+esc(g.name)+'</label>').join('')+'</fieldset><p class="muted">상위 메뉴의 제한은 하위에도 적용됩니다. 게시판은 별도 읽기·쓰기 권한도 만족해야 합니다. 원본 홈 연결 자리에는 공개 범위를 제한할 수 없으니 독립 페이지를 사용하세요.</p>';
  if(adding)html=field('메뉴 종류',hidden('kind',kind)+'<strong>'+esc(kinds[kind])+'</strong>')+html;
  else html='<p class="muted">종류: '+esc(kinds[kind])+' (수정할 수 없음)</p>'+html;
  if(kind==='page')html+=field('기존 샘플 연결 자리',sel('anchor',{'':'직접 작성한 페이지',...a},n?.anchor||''))+
@@ -392,7 +399,7 @@ function tree(ctx,nodes,parentId=null,selected=''){
  if(!children.length)return '<p class="muted">아직 메뉴가 없습니다.</p>';
  return '<ul class="menu-tree" style="padding-left:18px">'+children.map(n=>{
  const privateWarning=sensitiveBoard(nodes,n)&&menuCanReadTree(nodes,n,{role:'visitor'});
- const label=esc(n.name)+' <span class="muted">('+menuDepth(nodes,n)+'단 · '+esc(kinds[n.kind])+')</span>'+(n.visible?'':' <strong>숨김</strong>')+(n.visible&&hasSchedule(n)?' <strong>'+esc(scheduleLabel(n))+'</strong>':'')+(privateWarning?' <strong data-sensitive-warning style="color:#9A5200">비회원 공개 주의 · 검색 노출</strong>':'');
+ const label=esc(n.name)+' <span class="muted">('+menuDepth(nodes,n)+'단 · '+esc(kinds[n.kind])+' · '+esc(menuAudiences[n.visibility||'all']||'제한')+')</span>'+(n.visible?'':' <strong>숨김</strong>')+(n.visible&&hasSchedule(n)?' <strong>'+esc(scheduleLabel(n))+'</strong>':'')+(privateWarning?' <strong data-sensitive-warning style="color:#9A5200">비회원 공개 주의 · 검색 노출</strong>':'');
  return '<li data-tree-id="'+esc(n.id)+'" data-tree-parent="'+esc(n.parentId||'')+'" style="margin:10px 0;overflow-wrap:anywhere;opacity:'+(n.visible?1:.65)+'"><div class="row"><span draggable="true" data-menu-drag="'+esc(n.id)+'" title="같은 단계에서 순서 이동" aria-hidden="true" style="cursor:grab">⠿</span><a href="?id='+encodeURIComponent(n.id)+'" '+(n.id===selected?'aria-current="page"':'')+'>'+label+'</a>'+form(ctx,'menu-toggle',hidden('id',n.id)+'<button type="submit" aria-label="'+esc(n.name)+' '+(n.visible?'숨기기':'표시')+'">'+(n.visible?'숨기기':'표시')+'</button>')+'</div>'+(n.kind==='group'?'<details open data-menu-fold><summary>하위 메뉴</summary>'+tree(ctx,nodes,n.id,selected)+'<a href="?add=page&amp;parent='+encodeURIComponent(n.id)+'">+ '+esc(n.name)+'에 추가</a></details>':'')+'</li>'
  }).join('')+'</ul>';
 }
@@ -460,7 +467,7 @@ export function menuPage(ctx){
 
 }
 
-const menuScript=`<script>(()=>{for(const box of document.querySelectorAll('[data-sensitive-board-form]')){const f=box.closest('form'),w=box.querySelector('[data-sensitive-live-warning]'),parents=JSON.parse(box.dataset.sensitiveParents);const update=()=>{const risky=box.dataset.sensitiveExisting==='1'||/새가족|기도|개인정보/.test(f.elements.name.value.normalize('NFKC').replace(/\\s+/g,''))||parents.includes(f.elements.parentId.value)||f.elements.sensitiveBoard.checked;w.hidden=!risky||!f.elements.visible.checked||f.elements.visibility.value!=='all'||f.elements.preset.value!=='public'};f.addEventListener('input',update);f.addEventListener('change',update);update()};for(const b of document.querySelectorAll('[data-fold-all]'))b.onclick=()=>document.querySelectorAll('[data-menu-fold]').forEach(d=>d.open=b.dataset.foldAll==='open');const f=document.querySelector('[data-drop-form]')?.closest('form');let from=null;for(const h of document.querySelectorAll('[data-menu-drag]')){h.ondragstart=e=>{from=h.closest('[data-tree-id]');e.dataTransfer.setData('text/plain',h.dataset.menuDrag);e.dataTransfer.effectAllowed='move'};h.ondragend=()=>{from=null;document.querySelectorAll('[data-tree-id]').forEach(n=>n.style.outline='')}};for(const n of document.querySelectorAll('[data-tree-id]')){const row=n.firstElementChild;row.ondragover=e=>{if(from&&from!==n&&from.dataset.treeParent===n.dataset.treeParent){e.preventDefault();e.stopPropagation();row.style.outline='2px solid #C20A54'}};row.ondragleave=()=>row.style.outline='';row.ondrop=e=>{row.style.outline='';if(!from||from===n||from.dataset.treeParent!==n.dataset.treeParent||!f)return;e.preventDefault();e.stopPropagation();f.elements.id.value=from.dataset.treeId;f.elements.targetId.value=n.dataset.treeId;const r=row.getBoundingClientRect();f.elements.where.value=e.clientY<r.top+r.height/2?'before':'after';f.requestSubmit()}};for(const out of document.querySelectorAll('[data-menu-count]')){const form=out.closest('form'),name=form.elements.name,parent=form.elements.parentId;const update=()=>{const max=parent.value?10:8;name.maxLength=max;out.value=Array.from(name.value).length+' / '+max+'자'};name.oninput=update;parent.onchange=update;update()}})();</script>`;
+const menuScript=`<script>(()=>{for(const box of document.querySelectorAll('[data-menu-read-grades]')){const f=box.closest('form'),update=()=>{const on=f.elements.visibility.value==='grades';box.hidden=!on;box.querySelectorAll('input').forEach(x=>x.disabled=!on)};f.elements.visibility.addEventListener('change',update);update()};for(const box of document.querySelectorAll('[data-sensitive-board-form]')){const f=box.closest('form'),w=box.querySelector('[data-sensitive-live-warning]'),parents=JSON.parse(box.dataset.sensitiveParents);const update=()=>{const risky=box.dataset.sensitiveExisting==='1'||/새가족|기도|개인정보/.test(f.elements.name.value.normalize('NFKC').replace(/\\s+/g,''))||parents.includes(f.elements.parentId.value)||f.elements.sensitiveBoard.checked;w.hidden=!risky||!f.elements.visible.checked||f.elements.visibility.value!=='all'||f.elements.preset.value!=='public'};f.addEventListener('input',update);f.addEventListener('change',update);update()};for(const b of document.querySelectorAll('[data-fold-all]'))b.onclick=()=>document.querySelectorAll('[data-menu-fold]').forEach(d=>d.open=b.dataset.foldAll==='open');const f=document.querySelector('[data-drop-form]')?.closest('form');let from=null;for(const h of document.querySelectorAll('[data-menu-drag]')){h.ondragstart=e=>{from=h.closest('[data-tree-id]');e.dataTransfer.setData('text/plain',h.dataset.menuDrag);e.dataTransfer.effectAllowed='move'};h.ondragend=()=>{from=null;document.querySelectorAll('[data-tree-id]').forEach(n=>n.style.outline='')}};for(const n of document.querySelectorAll('[data-tree-id]')){const row=n.firstElementChild;row.ondragover=e=>{if(from&&from!==n&&from.dataset.treeParent===n.dataset.treeParent){e.preventDefault();e.stopPropagation();row.style.outline='2px solid #C20A54'}};row.ondragleave=()=>row.style.outline='';row.ondrop=e=>{row.style.outline='';if(!from||from===n||from.dataset.treeParent!==n.dataset.treeParent||!f)return;e.preventDefault();e.stopPropagation();f.elements.id.value=from.dataset.treeId;f.elements.targetId.value=n.dataset.treeId;const r=row.getBoundingClientRect();f.elements.where.value=e.clientY<r.top+r.height/2?'before':'after';f.requestSubmit()}};for(const out of document.querySelectorAll('[data-menu-count]')){const form=out.closest('form'),name=form.elements.name,parent=form.elements.parentId;const update=()=>{const max=parent.value?10:8;name.maxLength=max;out.value=Array.from(name.value).length+' / '+max+'자'};name.oninput=update;parent.onchange=update;update()}})();</script>`;
 
 const richScript=String.raw`<style>[data-rich-editor] img,.cms-rich-preview img{max-width:100%;height:auto}[data-rich-content] table,.cms-rich-preview table{border-collapse:collapse;max-width:100%}[data-rich-content] td,[data-rich-content] th,.cms-rich-preview td,.cms-rich-preview th{border:1px solid #999;padding:6px;min-width:3em}[data-rich-editor] [hidden]{display:none!important}</style><script>(()=>{for(const box of document.querySelectorAll('[data-rich-editor]')){
 const mode=box.querySelector('[data-rich-mode]'),plain=box.querySelector('[data-rich-plain]'),panel=box.querySelector('[data-rich-panel]'),editor=box.querySelector('[data-rich-content]'),field=plain.querySelector('textarea'),source=box.querySelector('[data-rich-source]'),sourcePanel=box.querySelector('[data-rich-source-panel]'),toggle=box.querySelector('[data-rich-source-toggle]'),hidden=box.querySelector('[data-rich-hidden]'),form=box.closest('form'),url=box.querySelector('[data-rich-url]');let range=null,sourceOn=false;

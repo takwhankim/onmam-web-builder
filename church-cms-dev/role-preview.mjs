@@ -9,9 +9,9 @@ export function parseRolePreview(params){
  const d=new Date(at+':00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,16)!==at||Number(at.slice(0,4))<2000||Number(at.slice(0,4))>2099)throw Error('유효한 예약 시점을 선택하세요.');
  return {role,at,actor:{role,gradeId:role==='member'?'regular':'visitor',user:null,writeBlocked:true,previewAt:at}};
 }
-export function previewForm(site,simulation=null){
+export function previewForm(site,simulation=null,support=false){
  const role=simulation?.role||'visitor',at=simulation?.at||kstMinute();
- return '<form data-role-preview-form method="get" action="/sample/'+e(site)+'" '+(!simulation?'target="_blank" rel="noopener"':'')+' style="display:flex;align-items:end;gap:10px;flex-wrap:wrap"><input type="hidden" name="preview" value="1"><label>검수 역할<select name="as">'+Object.entries(roles).map(([k,v])=>'<option value="'+k+'" '+(k===role?'selected':'')+'>'+e(v)+'</option>').join('')+'</select></label><label>예약 시점 (한국시간)<input type="datetime-local" name="at" required min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+e(at)+'"></label><button type="submit">홈 미리보기</button></form>';
+ return '<form data-role-preview-form method="get" action="/sample/'+e(site)+'" '+(!simulation?'target="_blank" rel="noopener"':'')+' style="display:flex;align-items:end;gap:10px;flex-wrap:wrap"><input type="hidden" name="preview" value="1"><label>검수 역할<select name="as">'+Object.entries(roles).filter(([k])=>!support&&!simulation?.support||k==='visitor').map(([k,v])=>'<option value="'+k+'" '+(k===role?'selected':'')+'>'+e(v)+'</option>').join('')+'</select></label><label>예약 시점 (한국시간)<input type="datetime-local" name="at" required min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+e(at)+'"></label><button type="submit">홈 미리보기</button></form>';
 }
 export function injectSimulation(html,site,simulation){
  // Links are deliberately inert in this home-only simulation; no unintentional live navigation.
