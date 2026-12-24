@@ -53,9 +53,9 @@ try{
  await post(a,aAdmin,'post-hide',{postId:postID});assert.doesNotMatch(await get(v,path),/합성 최신 글/);assert.doesNotMatch(await get(m,path),/합성 최신 글/);assert.match(await get(a,aAdmin+'&filter=hidden'),/합성 최신 글/);mark('B10','통과','방문/회원 목록 비노출, 관리자 숨김 필터 확인');
  const gone=await get(v,link,404);assert.doesNotMatch(gone,/합성 최신 본문/);mark('B11','통과','숨김 전 주소 방문자 직접 404, 본문 없음');
  const previous=ppost(await get(v,path),'합성 이전 글');const admin2=await get(a,aAdmin),row=admin2.split('<article class="card">').find(x=>x.includes('합성 이전 글')),pid=row?.match(/name="postId" value="([^"]+)"/)?.[1];assert.ok(pid);
- // There is no explicit UI confirmation. Test that a destructive direct request currently succeeds.
- const deleteHtml=row.match(/<form[^]*?name="action" value="post-delete"[^]*?<\/form>/)?.[0];assert.ok(deleteHtml);assert.doesNotMatch(deleteHtml,/confirm|확인/);
- await post(a,aAdmin,'post-delete',{postId:pid});await get(v,previous,404);mark('B13','실패','삭제·직접 주소 차단 작동, 그러나 명시 확인창 없음');
+ // Server must require the confirmation, not just hide a button.
+ const deleteHtml=row.match(/<form[^]*?name="action" value="post-delete"[^]*?<\/form>/)?.[0];assert.ok(deleteHtml);assert.match(deleteHtml,/name="confirmDelete" value=""/);assert.match(admin2,/window.confirm/);
+ await post(a,aAdmin,'post-delete',{postId:pid},409);assert.match(await get(v,previous),/합성 이전 본문/);await post(a,aAdmin,'post-delete',{postId:pid,confirmDelete:'on'});await get(v,previous,404);mark('B13','통과','명시 확인 표시·확인 없는 POST 409, 승인 후 목록/상세 차단');
  const adminBoard=await create('공지게시판','public');const adminPath=board('A',adminBoard);
  const readOnly=Object.fromEntries(['visitor','junior','regular','clergy','media','__member__'].map(k=>['perm:'+k,'read']));
  await post(a,menu('A')+'?id='+adminBoard,'menu-permissions',{id:adminBoard,...readOnly});assert.doesNotMatch(await get(m,adminPath),/name="action" value="post-create"/);await post(m,adminPath,'post-create',{boardId:adminBoard,title:'합성 차단 글',body:'합성'},403,adminPath,rev(await get(a,aList)));mark('B15','통과','읽기만 허용된 공지 게시판에서 회원 글쓰기 UI 없음/직접 POST 403 (관리자 작성은 별도 정책)');

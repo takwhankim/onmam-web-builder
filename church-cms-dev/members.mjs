@@ -138,6 +138,7 @@ export function membersAction(ctx){
   if(!p)return fail('이 교회 글을 찾을 수 없습니다.',404);
   if(p.status==='deleted')return fail('이미 삭제된 글입니다.',409);
   if(a==='post-hide'&&p.status!=='public')return fail('공개 글만 숨길 수 있습니다.',409);
+  if(a==='post-delete'&&(ctx.form.getAll('confirmDelete').length!==1||get(ctx,'confirmDelete')!=='on'))return fail('삭제할 글을 확인한 뒤 진행하세요.',409);
   p.status=a==='post-hide'?'hidden':'deleted';p.moderatedAt=ISO();return good(ctx,p.status==='hidden'?'방문자에게 글을 숨겼습니다.':'글을 공개 목록에서 삭제했습니다.','posts');
  }
  if(a.startsWith('join-field-')){const r=joinFieldAction(ctx);return r.ok?good(ctx,r.message,'join'):r;}
@@ -250,7 +251,8 @@ function detailPage(ctx,m){
  (protectedRole(ctx,m)||m.status==='withdrawn'?'':ctx.formHtml('member-edit',hidden(e,'memberId',m.id)+'<label>합성 이름 <input name="name" maxlength="45" value="'+e(m.name)+'" required></label><label>등급 <select name="gradeId">'+opts(ctx,m.gradeId)+'</select></label><button type="submit">수정</button>')+ctx.formHtml('member-memo',hidden(e,'memberId',m.id)+'<label>관리자 전용 합성 메모 <textarea name="memo" maxlength="200" placeholder="합성 검수 메모">'+e(m.adminMemo||'')+'</textarea></label><p class="muted">실제 개인정보 입력 금지.</p><button>메모 저장</button>')+'<div class="row">'+memberButtons(ctx,m)+'</div>')+
  '</section>'+departmentGrantPanel(ctx,m,isOwner(ctx))+verificationPanel(ctx,m)+levelPanel(ctx,m,false)+'<section class="card" data-member-audit><h2>관리자 처리 기록 · 로컬 합성</h2>'+(logs.length?'<ul>'+logs.map(x=>'<li>'+e(x.createdAt)+' · '+e(x.action)+' · '+e(x.actorId)+'</li>').join('')+'</ul>':'<p>기록 없음</p>')+'</section><section class="card"><h2>이 회원의 글</h2>'+by.map(p=>'<article><h3>'+e(p.title)+'</h3><p>'+e(classifyPost(p))+'</p>'+postButtons(ctx,p)+'</article>').join('')+'</section>';
 }
-function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+f('post-delete','삭제');}
+function postButtons(ctx,p){const f=(a,label)=>btnForm(ctx,a,'postId',p.id,label);return p.status==='deleted'?'':(p.status==='public'?f('post-hide','숨기기'):'')+ctx.formHtml('post-delete',hidden(ctx.e,'postId',p.id)+'<input type="hidden" name="confirmDelete" value=""><button type="submit" data-confirm-post-delete>삭제</button>');}
+const confirmDeleteScript='<script data-confirm-delete-client>(()=>{document.addEventListener("submit",e=>{const f=e.target;if(f.elements?.action?.value!=="post-delete")return;const confirm=f.elements.confirmDelete;if(!confirm)return;confirm.value="";if(!window.confirm("이 글을 삭제할까요? 공개 목록과 상세에서 사라집니다.")){e.preventDefault();return}confirm.value="on"})})();</script>';
 function postsPage(ctx){const e=ctx.e,posts=ctx.state.posts.filter(p=>p.siteId===ctx.site),reports=(ctx.state.reports||[]).filter(r=>r.siteId===ctx.site),filter=param(ctx,'filter')||'all',rows=posts.filter(p=>filter==='reports'?p.status==='public'&&reports.some(x=>x.postId===p.id):filter==='hidden'?p.status==='hidden':p.status!=='deleted');
  return '<section class="card"><h2>회원 글 · 신고</h2><p>회원 글은 관리자 확인 없이 바로 게시됩니다. 운영자는 게시 뒤 숨기거나 삭제합니다. 복원 정책은 아직 확정하지 않았습니다.</p><div class="row"><a href="?tab=posts&filter=reports">신고된 글 '+posts.filter(p=>p.status==='public'&&reports.some(x=>x.postId===p.id)).length+'</a><a href="?tab=posts&filter=hidden">숨긴 글 '+posts.filter(p=>p.status==='hidden').length+'</a><a href="?tab=posts">모든 회원 글</a></div>'+
  rows.map(p=>'<article class="card"><h3>'+e(p.title)+'</h3><p>'+e(ctx.state.menus?.find(n=>n.id===p.boardId)?.name||'미확인 게시판')+' · '+e(member(ctx,p.authorId)?.name||'탈퇴 회원')+' · '+e(classifyPost(p))+' · '+e(p.createdAt)+'</p><p>'+e(p.body)+'</p>'+reports.filter(r=>r.postId===p.id).map(r=>'<p class="muted">합성 신고: '+e(r.reason)+'</p>').join('')+'<div class="row">'+postButtons(ctx,p)+'</div></article>').join('')+(rows.length?'':'<p>표시할 회원 글이 없습니다.</p>')+'</section>';
@@ -270,7 +272,7 @@ function gradesPage(ctx){
 export function membersPage(ctx){
  if(!isAdmin(ctx))return '<section class="card"><h2>회원 관리 접근 제한</h2><p>교회 운영자 전용 화면입니다. 본사 지원 역할은 회원 글 운영이나 회원 정보를 관리하지 않습니다.</p></section>';
  const t=param(ctx,'tab')||'list',m=member(ctx,param(ctx,'id'));
- return nav(ctx)+(t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx));
+ return nav(ctx)+(t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx))+confirmDeleteScript;
 }
 export function publicJoinPage(ctx){
  const j=ctx.state.join,e=ctx.e,preview=ctx.role==='admin'&&param(ctx,'preview')==='1';

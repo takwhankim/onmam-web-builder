@@ -55,7 +55,7 @@ test('C2 post-hoc hide/delete only, no restore or cross-site/support/member mode
  assert.equal(call(a,'post-hide',{postId:b.posts[0].id}).status,404);
  assert.equal(call(a,'post-hide',{postId:id}).ok,true);assert.equal(a.posts[0].status,'hidden');
  assert.equal(call(a,'post-restore',{postId:id}).ok,false);assert.equal(a.posts[0].status,'hidden');
- assert.equal(call(a,'post-delete',{postId:id}).ok,true);assert.equal(a.posts[0].status,'deleted');
+ assert.equal(call(a,'post-delete',{postId:id}).status,409);assert.equal(call(a,'post-delete',{postId:id,confirmDelete:'on'}).ok,true);assert.equal(a.posts[0].status,'deleted');
  assert.equal(b.posts[0].status,'public');assert.equal(call(a,'post-hide',{postId:id}).status,409);
 });
 test('synthetic report stored once, cannot report hidden post or unpermitted board',()=>{
@@ -112,7 +112,7 @@ test('join settings versions and required consent, immediate vs pending vs close
 test('render member and post data escaped, no support access, all tabs render real forms',()=>{
  const a=fixture();post(a,{title:'<script>alert(1)</script>',body:'<img src=x>'});const base=request(a);
  assert.match(membersPage(base),/선택 회원 일괄 처리/);assert.match(membersPage(request(a,{query:'tab=list&id=member-A'})),/동의 기록/);
- const posts=membersPage(request(a,{query:'tab=posts'}));assert.match(posts,/&lt;script&gt;/);assert.doesNotMatch(posts,/<script>/);assert.match(posts,/숨기기/);
+ const posts=membersPage(request(a,{query:'tab=posts'}));assert.match(posts,/&lt;script&gt;/);assert.doesNotMatch(posts,/<script>/);assert.match(posts,/<script data-confirm-delete-client>/);assert.doesNotMatch(posts,/<script[^>]*>alert\(1\)/);assert.match(posts,/숨기기/);
  assert.match(membersPage(request(a,{query:'tab=join'})),/가입 방법/);assert.match(membersPage(request(a,{query:'tab=grades'})),/등급 추가/);
  assert.match(membersPage(request(a,{role:'support'})),/접근 제한/);assert.doesNotMatch(membersPage(request(a,{role:'support'})),/합성 A 회원/);
 });
