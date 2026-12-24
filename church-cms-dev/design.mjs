@@ -100,6 +100,12 @@ export async function designAction(ctx){
    b.titleWeight=f.has('titleWeight')?Number(enumV(f,'titleWeight',['400','500','600','700','800'])):old.titleWeight||700;
    b.bodyWeight=f.has('bodyWeight')?Number(enumV(f,'bodyWeight',['400','500','600','700','800'])):old.bodyWeight||400;
    b.overlay=f.has('overlay')?num(f,'overlay',0,80):old.overlay||0;
+   const secondKeys=['secondLabel','secondLink','secondLinkMenu','secondNewWindow','secondButtonStyle','secondButtonAccess','secondButtonIcon'];
+   if(secondKeys.some(k=>f.getAll(k).length>1))throw Error('두 번째 배너 버튼 항목 중복');
+   if(secondKeys.some(k=>f.has(k))){
+    const label=val(f,'secondLabel',30),link=menuDestination(state,site,f,'secondLink');if(!!label!==!!link)throw Error('두 번째 배너 버튼 글자와 주소를 함께 입력 또는 함께 비우기');
+    if(label){b.secondButton={ctaLabel:label,link,newWindow:checked(f,'secondNewWindow'),buttonStyle:enumV(f,'secondButtonStyle',Object.keys(buttonStyles)),buttonAccess:enumV(f,'secondButtonAccess',Object.keys(buttonAccess)),buttonIcon:enumV(f,'secondButtonIcon',buttonIcons)};}
+   }else if(old.secondButton)b.secondButton=clones(old.secondButton);
    // Button displayed only with label + destination. Empty copy never falls back.
    if(!!b.ctaLabel!==!!b.link)throw Error('버튼 글자와 연결 주소는 함께 입력 또는 함께 비우기');
    d.banners[i]=b;state.designDraft=d;return ok('배너 초안 저장됨','banner',id)
@@ -155,7 +161,7 @@ export async function designAction(ctx){
   }
   if(action==='design-popup-save'||action==='design-popup-delete')return popupAction(ctx);
   if(action==='design-publish'){
-   for(const x of d.banners){if(!!x.ctaLabel!==!!x.link)throw Error('배너 버튼 글자와 주소를 확인하세요.');if(x.link)validateButtonLink(site,state,safeLink(site,x.link));}
+   for(const x of d.banners)for(const button of [x,x.secondButton].filter(Boolean)){if(!!button.ctaLabel!==!!button.link)throw Error('배너 버튼 글자와 주소를 확인하세요.');if(button.link)validateButtonLink(site,state,safeLink(site,button.link));}
    for(const x of d.shortcuts){if(!String(x.label||'').trim()||!x.link)throw Error('바로가기 이름과 주소를 채워 주세요.');validateButtonLink(site,state,safeLink(site,x.link));}
    // Validate current draft refs. A deleted menu board can't be silently reused.
    for(const a of d.sections)if(a.boardId&&!(state.menus||[]).some(x=>x.id===a.boardId&&x.kind==='board'))throw Error('없는 게시판 영역을 먼저 수정하세요');
@@ -166,7 +172,7 @@ export async function designAction(ctx){
    const r=cleanupHist(state.designHistory||[]).find(x=>x.id===id);if(!r)throw Error('90일 이내의 기록이 없습니다');
    const keys=f.getAll('group'),restored=restoreRevisionGroups(d,r.snapshot,keys);designOK(restored);
    if(keys.includes('sections'))for(const a of restored.sections)if(a.boardId&&!(state.menus||[]).some(x=>x.id===a.boardId&&x.kind==='board'))throw Error('삭제된 게시판 영역 때문에 복원할 수 없습니다');
-   if(keys.includes('banners'))for(const b of restored.banners){if(!!b.ctaLabel!==!!b.link)throw Error('배너 버튼 값을 확인하세요');if(b.link)validateButtonLink(site,state,safeLink(site,b.link));}
+   if(keys.includes('banners'))for(const b of restored.banners)for(const button of [b,b.secondButton].filter(Boolean)){if(!!button.ctaLabel!==!!button.link)throw Error('배너 버튼 값을 확인하세요');if(button.link)validateButtonLink(site,state,safeLink(site,button.link));}
    if(keys.includes('shortcuts'))for(const x of restored.shortcuts){if(!x.label||!x.link)throw Error('바로가기 값을 확인하세요');validateButtonLink(site,state,safeLink(site,x.link));}
    state.designDraft=restored;return ok('선택한 영역만 초안 복원했습니다. 공개본은 그대로입니다','history',id)
   }
@@ -216,7 +222,7 @@ function markup(ctx){
     fields('body','설명 (60자, 빈칸은 표시하지 않음)',b.body,'text','maxlength="60"')+row(fields('bodyColor','PC 설명 색',b.bodyColor,'color')+select('bodySize','PC 설명 크기(px)',b.bodySize,sizesBody.map(v=>[v,v]))+fields('bodyColorMobile','모바일 설명 색',b.bodyColorMobile??b.bodyColor,'color')+select('bodySizeMobile','모바일 설명 크기(px)',b.bodySizeMobile??b.bodySize,sizesBody.map(v=>[v,v])))+
     row(select('width','배너 폭',b.width,[['full','전체 화면 폭'],['body','홈페이지 본문 폭']])+fields('heightPc','PC 높이(px)',b.heightPc,'number','min="200" max="1000" required')+fields('heightMobile','모바일 높이(px)',b.heightMobile,'number','min="180" max="900" required'))+
     select('align','문구 가로 위치',b.align,[['left','왼쪽'],['center','중앙'],['right','오른쪽']])+select('verticalAlign','문구 세로 위치',b.verticalAlign||'center',[['top','위'],['center','가운데'],['bottom','아래']])+row(select('titleWeight','제목 굵기',b.titleWeight||700,[400,500,600,700,800].map(v=>[v,v]))+select('bodyWeight','설명 굵기',b.bodyWeight||400,[400,500,600,700,800].map(v=>[v,v]))+fields('overlay','사진 위 어두운 정도 (%)',b.overlay||0,'number','min="0" max="80" required'))+'<p class="muted">배경 사진에 따라 대비가 달라집니다. 실제 미리보기에서 글자 가독성을 확인하세요. 글자와 버튼이 모두 비어 있는 배너는 사진 그대로 표시됩니다.</p>'+fields('ctaLabel','버튼 글자 (선택)',b.ctaLabel,'text','maxlength="30"')+
-    linkField('link','버튼 연결 주소 (선택)',b.link)+chk('newWindow','새 창',b.newWindow)+select('buttonStyle','버튼 모양',b.buttonStyle||'solid',Object.entries(buttonStyles))+select('buttonIcon','버튼 아이콘',b.buttonIcon||'',buttonIcons.map(x=>[x,x||'없음']))+select('buttonAccess','버튼 접근 범위',b.buttonAccess||'all',Object.entries(buttonAccess))+row(fields('start','표시 시작(KST, 비우면 즉시)',b.start,'datetime-local')+fields('end','표시 종료(KST, 비우면 제한 없음)',b.end,'datetime-local'))+chk('enabled','배너 표시',b.enabled)+btn('배너 초안 저장','class="primary"')));
+    linkField('link','버튼 연결 주소 (선택)',b.link)+chk('newWindow','새 창',b.newWindow)+select('buttonStyle','버튼 모양',b.buttonStyle||'solid',Object.entries(buttonStyles))+select('buttonIcon','버튼 아이콘',b.buttonIcon||'',buttonIcons.map(x=>[x,x||'없음']))+select('buttonAccess','버튼 접근 범위',b.buttonAccess||'all',Object.entries(buttonAccess))+'<h3>두 번째 버튼 (선택)</h3><p>두 버튼 모두 글자와 연결을 함께 비우면 표시하지 않습니다.</p>'+fields('secondLabel','두 번째 버튼 글자',b.secondButton?.ctaLabel||'','text','maxlength="30"')+linkField('secondLink','두 번째 버튼 연결 주소',b.secondButton?.link||'')+chk('secondNewWindow','두 번째 버튼 새 창',b.secondButton?.newWindow)+select('secondButtonStyle','두 번째 버튼 모양',b.secondButton?.buttonStyle||'solid',Object.entries(buttonStyles))+select('secondButtonIcon','두 번째 버튼 아이콘',b.secondButton?.buttonIcon||'',buttonIcons.map(x=>[x,x||'없음']))+select('secondButtonAccess','두 번째 버튼 접근 범위',b.secondButton?.buttonAccess||'all',Object.entries(buttonAccess))+row(fields('start','표시 시작(KST, 비우면 즉시)',b.start,'datetime-local')+fields('end','표시 종료(KST, 비우면 제한 없음)',b.end,'datetime-local'))+chk('enabled','배너 표시',b.enabled)+btn('배너 초안 저장','class="primary"')));
  }
  if(tab==='sections'){
   const boards=(state.menus||[]).filter(x=>x.kind==='board');
