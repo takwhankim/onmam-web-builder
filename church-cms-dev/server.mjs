@@ -8,6 +8,8 @@ import {requestCatalogDefault,isFixtureFeature,featureEnabled,createFeatureReque
 import {assignedBoards,departmentPage,departmentAction} from './department-moderation.mjs';
 // Isolated loopback-only functional church CMS. Synthetic data exclusively.
 import {createServer} from 'node:http';
+import {runtimeConfig,boundOrigin,runtimePublicOrigin} from './runtime-config.mjs';
+const config=runtimeConfig();
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes} from 'node:crypto';
 import {mkdtempSync,existsSync,lstatSync} from 'node:fs';
@@ -93,7 +95,7 @@ function mutate(site,old,state,details){
  }catch(err){db.exec('ROLLBACK');throw err;}
 }
 const server=createServer(async(req,res)=>{try{
- const origin='http://127.0.0.1:'+server.address().port;if(req.headers.host!==origin.slice(7))return fail(res,403,'로컬 주소만 허용됩니다.');
+ const origin=boundOrigin(config,server.address().port);if(req.headers.host!==new URL(origin).host)return fail(res,403,'로컬 주소만 허용됩니다.');
  const u=new URL(req.url,origin),login=u.pathname==='/unlock'&&u.searchParams.get('k');
  if(req.method==='GET'&&login&&sessions.has(login)){const w=sessions.get(login);if(w.role==='member'){const st=JSON.parse(get.get(w.site).payload),m=st.members.find(x=>x.id===w.user&&x.siteId===w.site);if(!m||m.status!=='active')return fail(res,403,'현재 합성 회원은 로그인할 수 없습니다.');}return send(res,303,'',{Location:'/', 'Set-Cookie':'functional_session='+login+'; HttpOnly; SameSite=Strict; Path=/'})}
  if(u.pathname==='/logout')return send(res,200,plain('가상 로그아웃','<h1>가상 로그아웃</h1><p>터미널에 출력된 새 검수 링크를 다시 열어 주세요.</p>'),{'Set-Cookie':'functional_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'});
@@ -272,5 +274,5 @@ const server=createServer(async(req,res)=>{try{
  const missing=/^\/sample\/([AB])\/page(?:\/|$)/.exec(u.pathname);if(missing&&req.method==='GET')return send(res,404,plain('페이지를 볼 수 없습니다','<section class="card"><h1>공개 페이지를 찾을 수 없습니다.</h1><p><a href="/sample/'+missing[1]+'">교회 홈페이지로 돌아가기</a></p></section>'));
  return fail(res,404,'로컬 검수 경로가 없습니다.')
  }catch(err){if(!res.headersSent){console.error('fixture error:',err.message);fail(res,err.status||500,err.status?err.message:'로컬 검수 오류')}}});
-server.listen(0,'127.0.0.1',()=>console.log(JSON.stringify({fixture:folder,links:Object.fromEntries(Object.entries(links).map(([k,t])=>[k,'http://127.0.0.1:'+server.address().port+'/unlock?k='+t]))})));
+server.listen(config.port,config.host,()=>console.log(JSON.stringify({fixture:folder,links:Object.fromEntries(Object.entries(links).map(([k,t])=>[k,runtimePublicOrigin(config,server.address().port)+'/unlock?k='+t]))})));
 for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>server.close(()=>{db.close();process.exit(0)}));
