@@ -1,3 +1,4 @@
+import {addresses,collision} from './page-address.mjs';
 // Synthetic recoverable menu/page archive. No expiry or permanent purge decision.
 import {randomUUID} from 'node:crypto';
 export const trashItems=state=>Array.isArray(state.menuTrash)?state.menuTrash:[];
@@ -8,9 +9,11 @@ export function subtree(nodes,root){
 }
 export function impact(state,root){
  const nodes=subtree(state.menus,root),ids=new Set(nodes.map(n=>n.id)),posts=(state.posts||[]).filter(p=>ids.has(p.boardId)||ids.has(p.menuId)||ids.has(p.nodeId));
+ const routes=new Set(nodes.flatMap(addresses));
  const configs=[state.designDraft,state.designLive];
- const links=configs.flatMap(d=>d?[...(d.sections||[]),...(d.shortcuts||[]),...(d.banners||[])]:[]).filter(x=>ids.has(x.boardId)||ids.has(x.menuId)||ids.has(String(x.link||'').match(/\/page\/([a-zA-Z0-9_-]{1,80})(?:#|$)/)?.[1]));
- return {nodes,posts,links};
+ const links=configs.flatMap(d=>d?[...(d.sections||[]),...(d.shortcuts||[]),...(d.banners||[])]:[]).concat(state.popupRecords||[]).filter(x=>ids.has(x.boardId)||ids.has(x.menuId)||routes.has(String(x.link||'').match(/\/page\/([a-zA-Z0-9_-]{1,80})(?:#|$)/)?.[1]));
+ const contentLinks=(state.menus||[]).filter(n=>!ids.has(n.id)&&[...String((n.bodyHtml||'')+' '+(n.introHtml||'')).matchAll(/href="\/sample\/[AB]\/page\/([a-zA-Z0-9_-]{1,80})(?:#[^"]*)?"/g)].some(m=>routes.has(m[1])));
+ return {nodes,posts,links,contentLinks};
 }
 const sort=(nodes,parentId)=>nodes.filter(x=>(x.parentId??null)===parentId).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
 const normalize=(nodes,parentId)=>sort(nodes,parentId).forEach((x,i)=>x.order=i);
@@ -24,13 +27,13 @@ const owner=ctx=>ctx.role==='admin'&&ctx.state.members?.some(m=>m.siteId===ctx.s
 export function moveMenuToTrash(ctx,n){
  const f=ctx.form,info=impact(ctx.state,n);
  if(f.getAll('confirmName').length!==1||val(f,'confirmName')!==n.name)return fail('삭제할 메뉴 이름을 정확히 입력해 주세요.');
- const complex=info.nodes.length>1||info.posts.length>0||info.links.length>0;
+ const complex=info.nodes.length>1||info.posts.length>0||info.links.length>0||info.contentLinks.length>0;
  if(complex){
   if(f.getAll('confirmImpact').length!==1||val(f,'confirmImpact')!=='on')return fail('하위 메뉴·게시글·연결 영향 확인 후 휴지통으로 이동하세요.',409);
   if(!owner(ctx))return fail('연결된 메뉴 또는 하위 메뉴의 휴지통 이동은 현재 합성 교회 운영자만 사용할 수 있습니다. 추가 권한은 결정 대기입니다.',403);
  }
  if(trashItems(ctx.state).reduce((a,t)=>a+t.nodes.length,0)+info.nodes.length>1000)return fail('합성 휴지통 한도 도달. 자동 삭제하지 않습니다.',409);
- const ids=new Set(info.nodes.map(x=>x.id)),entry={id:randomUUID(),siteId:ctx.site,rootId:n.id,parentId:n.parentId??null,order:n.order??0,at:new Date().toISOString(),actorId:ctx.user||ctx.role,ancestors:ancestorSnapshot(ctx.state.menus,n.parentId),nodes:structuredClone(info.nodes),postCount:info.posts.length,linkCount:info.links.length};
+ const ids=new Set(info.nodes.map(x=>x.id)),entry={id:randomUUID(),siteId:ctx.site,rootId:n.id,parentId:n.parentId??null,order:n.order??0,at:new Date().toISOString(),actorId:ctx.user||ctx.role,ancestors:ancestorSnapshot(ctx.state.menus,n.parentId),nodes:structuredClone(info.nodes),postCount:info.posts.length,linkCount:info.links.length+info.contentLinks.length};
  ctx.state.menuTrash=[...trashItems(ctx.state),entry];ctx.state.menus=ctx.state.menus.filter(x=>!ids.has(x.id));normalize(ctx.state.menus,entry.parentId);
  return good('휴지통으로 이동했습니다. 글·이미지·기존 주소를 보존하며 자동 영구 삭제는 하지 않습니다.');
 }
@@ -41,7 +44,7 @@ export function restoreMenuTrash(ctx){
  const root=entry.nodes.find(n=>n.id===entry.rootId);
  if(!root||f.getAll('confirmName').length!==1||val(f,'confirmName')!==root.name)return fail('복구할 메뉴 이름을 정확히 입력해 주세요.');
  const nodes=ctx.state.menus,ids=new Set(entry.nodes.map(n=>n.id));
- if(ids.size!==entry.nodes.length||nodes.some(n=>ids.has(n.id)))return fail('같은 주소 또는 메뉴 ID가 있어 복구할 수 없습니다.',409);
+ if(ids.size!==entry.nodes.length||nodes.some(n=>ids.has(n.id))||entry.nodes.some(n=>addresses(n).some(a=>collision(ctx.state,a,n.id))))return fail('같은 주소 또는 메뉴 ID가 있어 복구할 수 없습니다.',409);
  if(entry.parentId!==null&&!nodes.some(n=>n.id===entry.parentId&&n.kind==='group'))return fail('원래 상위 메뉴부터 복구해 주세요. 이동으로 권한을 바꾸지 않습니다.',409);
  let current;try{current=ancestorSnapshot(nodes,entry.parentId)}catch{return fail('원래 상위 메뉴 먼저 복구해 주세요.',409)}
  if(JSON.stringify(entry.ancestors||[])!==JSON.stringify(current))return fail('원래 상위 메뉴의 접근 제한 또는 위치가 변경되었습니다. 공개 권한을 재검토하기 전 복구할 수 없습니다.',409);

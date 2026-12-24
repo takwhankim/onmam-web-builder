@@ -1,3 +1,4 @@
+import {resolveAddress} from './page-address.mjs';
 // Local button config with explicit role visibility and same-site internal destination.
 export const buttonStyles=Object.freeze({solid:'채운 버튼',outline:'테두리 버튼',text:'텍스트 버튼'});
 export const buttonAccess=Object.freeze({all:'모든 방문자',members:'해당 교회 회원·관리자',admin:'해당 교회 관리자'});
@@ -12,7 +13,7 @@ export function canSeeButton(b,actor){
 }
 export function targetMenu(site,state,link){
  const match=new RegExp('^/sample/'+site+'/page/([a-zA-Z0-9_-]{1,80})(?:#[-a-zA-Z0-9_]+)?$').exec(link||'');
- return match?(state.menus||[]).find(x=>x.id===match[1]&&['page','board','history','profile-team','profile-worship','profile-directions'].includes(x.kind))||null:undefined;
+ if(!match)return undefined;const n=resolveAddress(state,match[1]);return n&&['page','board','history','profile-team','profile-worship','profile-directions'].includes(n.kind)?n:null;
 }
 export function validateButtonLink(site,state,link){
  if(!link)return;

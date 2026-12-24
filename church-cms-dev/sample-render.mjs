@@ -1,3 +1,4 @@
+import {canonicalAddress} from './page-address.mjs';
 import {attachmentRows} from './board-attachments.mjs';
 import {publicComments} from './board-comments.mjs';
 import {deviceMask,deviceAttr,deviceTreeMask} from './menu-device.mjs';
@@ -28,7 +29,7 @@ const isoNow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'nu
 const active=(x,now=isoNow())=>x&&x.enabled!==false&&(!x.start||x.start<=now)&&(!x.end||x.end>=now);
 const originalArt={A:originals.A.match(/<div class="wrap hero">\s*(<svg[\s\S]*?<\/svg>)/)?.[1]||'',B:originals.B.match(/<section class="hero"[^>]*>\s*(<svg[\s\S]*?<\/svg>)/)?.[1]||''};
 export function readable(state,node,actor){return menuCanReadTree(state.menus,node,actor)}
-function linkFor(site,n,preview=false){if(n.kind==='link')return '#cms-external-disabled';if(n.anchor&&n.kind==='page')return '/sample/'+site+(preview?'?preview=1':'')+'#'+n.anchor;return url(site,n.id)+(preview?'?preview=1':'')}
+function linkFor(site,n,preview=false){if(n.kind==='link')return '#cms-external-disabled';if(n.anchor&&n.kind==='page')return '/sample/'+site+(preview?'?preview=1':'')+'#'+n.anchor;return url(site,canonicalAddress(n))+(preview?'?preview=1':'')}
 const menuRows=(state,actor,parent=null)=>menuChildren(state.menus,parent).filter(n=>readable(state,n,actor));
 const navDevice=(state,actor,n)=>deviceAttr(deviceTreeMask(state.menus,n,x=>readable(state,x,actor)));
 function navLink(site,n,preview,selected,state,actor){

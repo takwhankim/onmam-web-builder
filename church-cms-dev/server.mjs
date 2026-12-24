@@ -1,3 +1,4 @@
+import {resolveAddress} from './page-address.mjs';
 import {attachmentFromPost} from './board-attachments.mjs';
 import {memberCommentAction} from './board-comments.mjs';
 import {sensitiveBoard,sensitiveRobots} from './sensitive-board.mjs';
@@ -207,11 +208,11 @@ const server=createServer(async(req,res)=>{try{
   if(joinPath&&((preview&&(who.role!=='admin'||!managers(who,site,state)))||(!preview&&who.role!=='visitor')))return fail(res,403,'방문자만 합성 가입할 수 있습니다. 교회 운영자는 미리보기에서 확인하세요.');
   let styleOverride=null;if(u.searchParams.has('style')){if(!preview)return fail(res,403,'스타일 비교는 관리자 미리보기에서만 가능합니다.');styleOverride=u.searchParams.get('style');if(u.searchParams.getAll('style').length!==1||styleOverride!=='original'&&!themePreset(styleOverride)||joinPath||req.method!=='GET')return fail(res,404,'스타일 비교를 찾을 수 없습니다.');}
   const popupId=u.searchParams.get('popupId');if(u.searchParams.has('popupId')&&!preview)return fail(res,403,'팝업 미리보기 권한이 없습니다.');if(u.searchParams.has('popupId')&&(!popupId||kind||joinPath||!activePopup(state,{previewId:popupId})))return fail(res,404,'팝업 미리보기를 찾을 수 없습니다.');
-  const ctx=ctxFor({site,state,who,u,revision:row.revision,actorRole:a.role});let selected=id?state.menus.find(n=>n.id===id):null;
+  const ctx=ctxFor({site,state,who,u,revision:row.revision,actorRole:a.role});let selected=id?resolveAddress(state,id):null;
   if(u.searchParams.has('profile')){const key=u.searchParams.get('profile'),types={staff:['profile-team','섬기는 이들'],worship:['profile-worship','예배 안내'],directions:['profile-directions','오시는 길']};if(!Object.hasOwn(types,key)||id||kind||joinPath||popupId||req.method!=='GET')return fail(res,404,'공개 교회 프로필을 찾을 수 없습니다.');const [profileKind,name]=types[key];const leaf=state.menus.find(n=>n.kind===profileKind&&readable(state,n,a));if(!preview){if(!leaf)return fail(res,404,'공개 교회 프로필 메뉴를 찾을 수 없습니다.');return redirect(res,'/sample/'+site+'/page/'+leaf.id)}selected=leaf||{id:'profile-preview-'+key,kind:profileKind,name,visible:true,parentId:null};}
   if(id&&(!selected||!readable(state,selected,a))){
    // The identical generic visitor notice deliberately does not reveal whether a private, hidden, foreign or missing page exists.
-   if(a.role==='visitor'&&req.method==='GET')return send(res,404,plain('페이지를 볼 수 없습니다','<section class="card" data-member-login-notice><h1>공개 페이지를 찾을 수 없습니다.</h1><p>회원 전용 콘텐츠라면 로그인 후 확인해 주세요.</p><p>현재는 합성 검수용입니다. 실제 로그인 연결 전입니다.</p><p><a href="/sample/'+site+'">교회 홈페이지로 돌아가기</a></p></section>'));
+   if(req.method==='GET')return send(res,404,plain('페이지를 볼 수 없습니다','<section class="card" data-member-login-notice><h1>공개 페이지를 찾을 수 없습니다.</h1><p>주소가 변경되었거나 공개되지 않은 페이지입니다. 회원 전용 콘텐츠라면 로그인 후 확인해 주세요.</p><p>현재는 합성 검수용입니다. 실제 로그인 연결 전입니다.</p><p><a href="/sample/'+site+'">교회 홈페이지로 돌아가기</a></p></section>'));
    return fail(res,404,'공개 페이지를 찾을 수 없습니다.');
   }
   const postId=u.searchParams.get('post'),selectedPost=postId&&selected?.kind==='board'?(state.posts||[]).find(p=>p.id===postId&&p.boardId===selected.id&&p.siteId===site&&p.status==='public'):null;
@@ -232,6 +233,7 @@ const server=createServer(async(req,res)=>{try{
   if(joinPath){const path=state.join?.afterJoin==='home'?'/sample/'+site:u.pathname;joinMessageMap.set(who.csrf+site,{path,message:result.message||'합성 가입 상태를 저장했습니다. 실제 계정 생성 없음.'});return redirect(res,path)}
   return redirect(res,['post-like','post-own-edit','comment-create','comment-own-delete'].includes(action)?u.pathname+'?post='+encodeURIComponent(selectedPost.id):u.pathname)
  }
+ const missing=/^\/sample\/([AB])\/page(?:\/|$)/.exec(u.pathname);if(missing&&req.method==='GET')return send(res,404,plain('페이지를 볼 수 없습니다','<section class="card"><h1>공개 페이지를 찾을 수 없습니다.</h1><p><a href="/sample/'+missing[1]+'">교회 홈페이지로 돌아가기</a></p></section>'));
  return fail(res,404,'로컬 검수 경로가 없습니다.')
  }catch(err){if(!res.headersSent){console.error('fixture error:',err.message);fail(res,err.status||500,err.status?err.message:'로컬 검수 오류')}}});
 server.listen(0,'127.0.0.1',()=>console.log(JSON.stringify({fixture:folder,links:Object.fromEntries(Object.entries(links).map(([k,t])=>[k,'http://127.0.0.1:'+server.address().port+'/unlock?k='+t]))})));

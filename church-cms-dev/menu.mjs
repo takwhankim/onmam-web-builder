@@ -1,3 +1,4 @@
+import {pageAddressInput,canonicalAddress,addresses} from './page-address.mjs';
 import {impact,trashItems,moveMenuToTrash,restoreMenuTrash} from './menu-trash.mjs';
 import {menuDevices,deviceMode,deviceInput,deviceMask} from './menu-device.mjs';
 import {menuAudiences,accessGrades,audienceAllowed,audienceInput,sameAudience,restrictedAncestor} from './menu-access.mjs';
@@ -140,6 +141,8 @@ function nodeInput(ctx,nodes,existing=null){
    if(str(f,'bodyFormat')!=='rich'&&body.trim()&&anchor)return err('페이지 본문 또는 기존 홈페이지 자리 중 하나만 선택해 주세요.');
    if(anchor&&(v.visibility!=='all'||restrictedAncestor(nodes,parentId)))return err('원본 홈 연결 자리는 공개 범위를 제한할 수 없습니다. 독립 페이지를 사용하세요.');
    if(anchor&&(hasSchedule(v)||scheduledAncestor(nodes,parentId)))return err('예약 공개를 설정한 페이지·상위 묶음에서는 원본 홈 자리 연결을 사용할 수 없습니다.');
+   try{Object.assign(v,pageAddressInput(ctx.state,f,existing))}catch(e){return err(e.message, e.message.includes('이미 사용')?409:400)}
+   if(anchor&&(v.slug||v.slugAliases?.length))return err('기존 독립 주소를 보존해야 하므로 원본 홈 자리 연결로 바꿀 수 없습니다.');
    v.body=body;v.anchor=anchor;v.seoDescription=str(f,'seoDescription').trim();
    if(v.seoDescription.length>160)return err('검색 설명은 160자 이하입니다.');
  }
@@ -328,7 +331,8 @@ export function menuAction(ctx){
    if(n.kind!=='page')return err('페이지에만 복제 기능을 사용할 수 있습니다.');
    const name=str(f,'copyName').trim(),limit=n.parentId?10:8,siblings=menuChildren(nodes,n.parentId??null);
    if(!name||chars(name)>limit||siblings.some(x=>x.name===name)||siblings.length>=(n.parentId?MAX_CHILD:MAX_TOP))return err('복제할 이름 또는 메뉴 개수를 확인해 주세요.');
-   const copy={...n,id:randomUUID(),name,order:siblings.length,anchor:''};
+   let addr;try{addr=pageAddressInput(ctx.state,f,null,'copySlug')}catch(e){return err(e.message,e.message.includes('이미 사용')?409:400)}
+   const copy={...n,id:randomUUID(),name,order:siblings.length,anchor:'',...addr};
    ctx.state.menus=[...nodes,copy];return success('페이지를 복제했습니다.',copy.id);
  }
  if(action==='menu-permissions'){
@@ -383,7 +387,7 @@ function menuFields(ctx,n,adding=false){
  field('기기별 표시',sel('deviceDisplay',menuDevices,deviceMode(n)));
  else html='<p class="muted">종류: '+esc(kinds[kind])+' (수정할 수 없음)</p>'+html;
  if(kind==='page')html+=field('기존 샘플 연결 자리',sel('anchor',{'':'직접 작성한 페이지',...a},n?.anchor||''))+
- richEditor(ctx,n,'body','페이지 내용',5000)+
+ field('페이지 주소 (선택)',input('slug',n?.slug||'','maxlength="64" placeholder="church-story"'))+'<p class="muted">영문 소문자·숫자·하이픈. 비우면 기존 고유 주소를 사용합니다. 이전 주소와 휴지통 주소는 계속 예약됩니다.</p>'+richEditor(ctx,n,'body','페이지 내용',5000)+
  field('검색 설명',input('seoDescription',n?.seoDescription||'','maxlength="160"'))+
  '<p class="muted">직접 본문을 작성할 때 기존 자리 연결은 해제하세요. 본문 꾸미기와 HTML 원본은 서버에서 안전 검증합니다.</p>';
  if(kind==='board')html+=field('게시판 모양',sel('boardType',boardTypes,n?.boardType||'basic'))+
@@ -448,9 +452,9 @@ export function menuPage(ctx){
   right+='<section class="card" data-menu-schedule><h3>공개 예약 (한국시간)</h3><p class="muted">현재: '+esc(n.visible===false?'수동 숨김':scheduleLabel(n))+' · 시작 시각부터 종료 직전까지 표시합니다. 상위 묶음이 미공개면 하위 메뉴·직접 주소·게시판 글도 열리지 않습니다. 관리자 편집 화면은 그대로입니다.</p>'+(anchorInTree(nodes,n)?'<p>원본 홈 자리 또는 이를 포함한 묶음은 예약 대상이 아닙니다. 직접 작성한 페이지를 사용하세요.</p>':form(ctx,'menu-schedule',hidden('id',n.id)+field('공개 시작', '<input type="datetime-local" name="publishStart" min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+esc(n.publishStart||'')+'">')+field('공개 종료','<input type="datetime-local" name="publishEnd" min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+esc(n.publishEnd||'')+'">')+'<p>두 칸을 비우면 기간 제한 해제. 수동 숨김과 회원·등급 권한은 우선 유지합니다.</p><button>공개 기간 저장</button>'))+'</section>';
   right+='<section class="card" data-menu-device-settings><h3>기기별 표시 (접근 권한과 별개)</h3>'+form(ctx,'menu-device',hidden('id',n.id)+field('표시할 기기',sel('deviceDisplay',menuDevices,deviceMode(n)))+'<p>메뉴와 독립 페이지·게시판 화면에 적용합니다. 상위 메뉴와 겹치는 기기에서만 표시합니다. 원본 홈 연결은 메뉴만 감춥니다. 화면 표시 기능이며 주소·HTML 접근, 보안 권한, 검색 차단과는 별개입니다. 비공개 자료는 별도 공개 범위·등급 제한을 사용하세요.</p>'+(deviceMask(nodes,n)===0?'<p role="status">상위 메뉴 설정과 겹치는 기기가 없습니다. 양쪽 모두 메뉴와 독립 화면이 숨겨집니다.</p>':'')+'<button>기기 표시 저장</button>')+'</section>';
   if(n.kind==='group')right+='<p>이 묶음 아래에 추가: '+(menuDepth(nodes,n)===1?['group','page','board','history',...Object.keys(structuredProfiles),'link']:['page','board','history',...Object.keys(structuredProfiles),'link']).map(k=>'<a href="?add='+k+'&amp;parent='+encodeURIComponent(n.id)+'">'+esc(kinds[k])+'</a>').join(' · ')+'</p>';
-  if(subheroKinds.includes(n.kind))right+='<p><a href="/sample/'+esc(ctx.site)+'/page/'+encodeURIComponent(n.id)+'" target="_blank" rel="noopener noreferrer">홈페이지에서 보기 (숨김은 표시되지 않음)</a></p>';
+  if(subheroKinds.includes(n.kind))right+='<p><a href="/sample/'+esc(ctx.site)+'/page/'+encodeURIComponent(canonicalAddress(n))+'" target="_blank" rel="noopener noreferrer">홈페이지에서 보기 (숨김은 표시되지 않음)</a></p>';
   if(n.kind==='page')right+='<h3>페이지 미리보기 · M-03</h3><div class="card"><strong>'+esc(n.name)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+(sanitizeRich(n.bodyHtml||'',ctx.site)||esc(n.body||'작성한 내용 없음'))+'</div></div>'+
-   form(ctx,'menu-duplicate',hidden('id',n.id)+field('복제 이름',input('copyName','','required maxlength="10"'))+'<button type="submit">페이지 복제</button>');
+   form(ctx,'menu-duplicate',hidden('id',n.id)+field('복제 이름',input('copyName','','required maxlength="10"'))+field('복제 주소 (선택)',input('copySlug','','maxlength="64" placeholder="new-page"'))+'<button type="submit">페이지 복제</button>');
   if(n.kind==='board'){
    if(sensitiveBoard(nodes,n))right+='<section class="card" data-sensitive-saved style="background:#fff4e2;border-color:#c47b24;color:#713700"><h3>개인정보 주의 · 검색 노출 안내</h3><p data-sensitive-access="'+(menuCanReadTree(nodes,n,{role:'visitor'})?'public':'restricted')+'">'+(menuCanReadTree(nodes,n,{role:'visitor'})?'현재 비회원도 열람할 수 있습니다. 개인정보는 게시하지 마세요.':'현재 비회원은 열람할 수 없습니다. 공개·등급 변경 시 다시 확인하세요.')+'</p><p>검색 색인·검색 미리보기 제외 지시와 글 공유 도구 제한 적용. 검색엔진의 실제 삭제를 보장하지 않으며, 기존 공개 권한은 그대로입니다. 민감 자료는 회원만 보기와 적절한 등급 권한을 사용하세요.</p></section>';
    right+='<h3>게시판 목록 표시</h3><p class="muted">제목은 항상 보입니다. 목록에서만 표시 항목을 고릅니다. 조회는 로컬 공개 상세 요청 수이며 실제 방문자 통계가 아닙니다.</p>'+
@@ -476,7 +480,7 @@ export function menuPage(ctx){
     }).join('')+'</tbody></table></div><button type="submit">권한 저장</button>');
   }
   const affected=impact(ctx.state,n);
-  right+='<section class="card" data-menu-trash-impact><h3>메뉴 휴지통</h3>'+((n.kind==='history'||has(structuredProfiles,n.kind)||n.anchor)?'<p>공유 원본 홈페이지 내용, 교회 기본정보 자료는 삭제하지 않습니다. 교회 연혁 기록은 삭제하지 않습니다. 메뉴 링크만 이동합니다.</p>':'')+'<p>하위 메뉴 '+(affected.nodes.length-1)+'개 · 연결 게시글 '+affected.posts.length+'개 · 디자인 연결 '+affected.links.length+'건. 휴지통으로 이동하면 하위 메뉴와 글 전체가 공개 화면에서 함께 사라집니다. 파일과 주소를 보존합니다.</p>'+form(ctx,'menu-delete',hidden('id',n.id)+field('삭제 확인: 이름 입력',input('confirmName','','required'))+(affected.nodes.length>1||affected.posts.length||affected.links.length?'<label><input type="checkbox" name="confirmImpact" required> 하위 메뉴·게시글 및 디자인 연결 영향 확인</label>':'')+'<button type="submit" data-confirm-trash-move>휴지통으로 이동</button>')+'</section>';
+  right+='<section class="card" data-menu-trash-impact><h3>메뉴 휴지통</h3>'+((n.kind==='history'||has(structuredProfiles,n.kind)||n.anchor)?'<p>공유 원본 홈페이지 내용, 교회 기본정보 자료는 삭제하지 않습니다. 교회 연혁 기록은 삭제하지 않습니다. 메뉴 링크만 이동합니다.</p>':'')+'<p>하위 메뉴 '+(affected.nodes.length-1)+'개 · 연결 게시글 '+affected.posts.length+'개 · 디자인 연결 '+affected.links.length+'건 · 다른 메뉴 본문 링크 '+affected.contentLinks.length+'건. 휴지통으로 이동하면 하위 메뉴와 글 전체가 공개 화면에서 함께 사라집니다. 파일과 주소를 보존합니다.</p>'+(affected.contentLinks.length?'<p>이 주소로 연결된 메뉴: '+affected.contentLinks.map(x=>'<a href="?id='+encodeURIComponent(x.id)+'">'+esc(x.name)+'</a>').join(' · ')+'</p>':'')+form(ctx,'menu-delete',hidden('id',n.id)+field('삭제 확인: 이름 입력',input('confirmName','','required'))+(affected.nodes.length>1||affected.posts.length||affected.links.length||affected.contentLinks.length?'<label><input type="checkbox" name="confirmImpact" required> 하위 메뉴·게시글·디자인 및 본문 링크 영향 확인</label>':'')+'<button type="submit" data-confirm-trash-move>휴지통으로 이동</button>')+'</section>';
 
  } else right='<p>메뉴를 추가해 주세요.</p>';
  if(ctx.previewNode)right='<section class="card" style="overflow-wrap:anywhere"><h2>서버 검증 미리보기 · 저장되지 않음</h2><div class="cms-rich-preview" style="overflow:auto;max-width:100%">'+(sanitizeRich(ctx.previewRich||'',ctx.site)||esc(ctx.previewText||'작성한 내용 없음'))+'</div></section>'+right;
