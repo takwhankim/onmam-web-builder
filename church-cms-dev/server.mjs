@@ -1,3 +1,4 @@
+import {auditMetadata,changeAuditPage} from './change-audit.mjs';
 import {resolveAddress} from './page-address.mjs';
 import {attachmentFromPost} from './board-attachments.mjs';
 import {memberCommentAction} from './board-comments.mjs';
@@ -79,7 +80,17 @@ function ctxFor({site,state,who,u,revision,form=null,actorRole}){
 }
 const moduleMap={home:[homePage,null],notice:[noticePage,noticeAction],menu:[menuPage,menuAction],design:[designPage,designAction],members:[membersPage,membersAction],settings:[settingsPage,settingsAction],history:[historyPage,historyAction],profile:[profilePage,profileAction]};
 function safeRedirect(s,u,site){if(typeof s!=='string'||!s)return u.pathname+u.search;if(s.startsWith('?'))return u.pathname+s;if(s.startsWith('/admin/'+site+'/')||s.startsWith('/sample/'+site))return s;return u.pathname}
-function mutate(site,old,state){const result=save.run(JSON.stringify(state),site,old);return result.changes===1}
+db.exec("CREATE TABLE IF NOT EXISTS fixture_change_audit(site TEXT NOT NULL CHECK(site IN('A','B')), revision INTEGER NOT NULL, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, screen TEXT NOT NULL, targets TEXT NOT NULL, PRIMARY KEY(site,revision))");
+const addAudit=db.prepare('INSERT INTO fixture_change_audit VALUES (?,?,?,?,?,?,?)'),readAudit=db.prepare('SELECT revision,at,actor,action,screen,targets FROM fixture_change_audit WHERE site=? ORDER BY revision DESC LIMIT 100');
+function mutate(site,old,state,details){
+ db.exec('BEGIN IMMEDIATE');try{
+  const previous=get.get(site);if(previous.revision!==old){db.exec('ROLLBACK');return false;}
+  const meta=details?auditMetadata(JSON.parse(previous.payload),state,{site,revision:old,...details}):null;
+  const result=save.run(JSON.stringify(state),site,old);if(result.changes!==1){db.exec('ROLLBACK');return false;}
+  if(meta)addAudit.run(site,meta.revision,meta.at,meta.actor,meta.action,meta.screen,JSON.stringify(meta.targets));
+  db.exec('COMMIT');return true;
+ }catch(err){db.exec('ROLLBACK');throw err;}
+}
 const server=createServer(async(req,res)=>{try{
  const origin='http://127.0.0.1:'+server.address().port;if(req.headers.host!==origin.slice(7))return fail(res,403,'로컬 주소만 허용됩니다.');
  const u=new URL(req.url,origin),login=u.pathname==='/unlock'&&u.searchParams.get('k');
@@ -108,7 +119,7 @@ const server=createServer(async(req,res)=>{try{
    const t=tenants.find(x=>x.site===u.searchParams.get('site'));if(!t)return fail(res,404,'합성 교회 선택 오류.');
    const form=await readForm(req,origin,who,t.revision),r=processFeatureRequest(ctxFor({site:t.site,state:t.state,who,u,revision:t.revision,form}));
    if(!r.ok)return fail(res,r.status,r.message);
-   if(!mutate(t.site,t.revision,t.state))return fail(res,409,'다시 확인해 주세요.');
+   if(!mutate(t.site,t.revision,t.state,{who,screen:'request-desk',action:String(form.get('action'))}))return fail(res,409,'다시 확인해 주세요.');
   }
   return redirect(res,'/fixture-requests')
  }
@@ -126,8 +137,14 @@ const server=createServer(async(req,res)=>{try{
   if(req.method!=='POST')return fail(res,405,'지원하지 않는 신청 작업');
   ctx.form=await readForm(req,origin,who,row.revision);const current=getCatalog.get(),r=createFeatureRequest(ctx,JSON.parse(current.payload),current.revision);
   if(!r.ok)return fail(res,r.status,r.message);
-  if(!mutate(site,row.revision,state))return fail(res,409,'다시 확인해 주세요.');
+  if(!mutate(site,row.revision,state,{who,screen:'requests',action:String(ctx.form.get('action'))}))return fail(res,409,'다시 확인해 주세요.');
   return redirect(res,u.pathname)
+ }
+ const changeRoute=/^\/admin\/([AB])\/change-audit$/.exec(u.pathname);
+ if(changeRoute){const site=changeRoute[1],row=get.get(site),state=JSON.parse(row.payload);const owner=state.members.find(m=>m.id===who.user&&m.siteId===site&&m.status==='active'&&m.role==='owner');
+  if(who.role!=='admin'||who.site!==site||!owner)return fail(res,403,'이 교회의 운영자만 변경 기록을 확인할 수 있습니다.');
+  if(req.method!=='GET')return fail(res,405,'변경 기록은 읽기 전용입니다.');
+  return send(res,200,shell({site,role:who.role,screen:'members',body:changeAuditPage(ctxFor({site,state,who,u,revision:row.revision}),readAudit.all(site)),revision:row.revision}));
  }
  const auditRoute=/^\/admin\/([AB])\/support-audit$/.exec(u.pathname);
  if(auditRoute){
@@ -145,7 +162,7 @@ const server=createServer(async(req,res)=>{try{
   if(req.method!=='POST')return fail(res,405,'지원하지 않는 작업');
   ctx.form=await readForm(req,origin,who,row.revision);const result=departmentAction(ctx);
   if(!result.ok)return fail(res,result.status,result.message);
-  if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
+  if(!mutate(site,row.revision,state,{who,screen:'department',action:String(ctx.form.get('action'))}))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
   return redirect(res,u.pathname)
  }
  const admin=/^\/admin\/([AB])(?:\/(home|notice|menu|design|members|settings|history|profile))?$/.exec(u.pathname);
@@ -161,7 +178,7 @@ const server=createServer(async(req,res)=>{try{
   if(result.mutated===false&&screen==='notice'){messageMap.set(who.csrf+site,result.message||'읽음 상태를 확인했습니다.');return redirect(res,safeRedirect(result.redirect,u,site))}
   if(result.mutated===false&&['history','menu'].includes(screen)){const view=ctxFor({site,state:JSON.parse(row.payload),who,u,revision:row.revision});view.previewRows=result.preview;view.previewText=result.previewText??result.bulk;view.bulk=result.bulk;view.previewRich=result.previewRich;view.previewDraft=result.previewDraft;view.previewNode=result.previewNode;view.previewText=result.previewText;view.previewKind=result.previewKind;view.previewFields=result.previewFields;return send(res,200,shell({site,role:who.role,screen,subscreen:u.searchParams.get('tab'),body:page(view),msg:result.message,revision:row.revision}))}
   if(who.role==='support'){try{recordSupportAudit(JSON.parse(row.payload),state,{site,screen,action:String(form.get('action')),staff:who.label,revision:row.revision})}catch(err){return fail(res,409,err.message)}}
-  if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
+  if(!mutate(site,row.revision,state,{who,screen,action:String(form.get('action'))}))return fail(res,409,'동시 저장 충돌. 새로고침 후 다시 시도하세요.');
   if(screen==='members'&&result.contactReveal){const x=result.contactReveal;return send(res,200,plain('합성 연락처 열람','<section class="card" data-contact-reveal><h1>합성 연락처 확인</h1><p>실제 연락처가 아닌 가상 예시입니다. 열람 사유와 처리자·시각은 합성 기록에 남겼습니다.</p><p data-email-fixture>'+e(x.email)+'</p><p data-phone-fixture>'+e(x.phone)+'</p><a href="/admin/'+site+'/members?tab=list&amp;id='+encodeURIComponent(x.memberId)+'">회원 상세로 돌아가기</a></section>'))}
   messageMap.set(who.csrf+site,result.message||'저장되었습니다.');return redirect(res,safeRedirect(result.redirect,u,site))
  }
@@ -173,7 +190,7 @@ const server=createServer(async(req,res)=>{try{
   if(req.method!=='POST')return fail(res,405,'지원하지 않는 작업');
   ctx.form=await readForm(req,origin,who,row.revision);if(ctx.form.get('action')!=='self-withdraw')return fail(res,403,'탈퇴 요청을 확인하세요.');
   const r=selfWithdrawAction(ctx);if(!r.ok)return fail(res,r.status,r.message);
-  if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
+  if(!mutate(site,row.revision,state,{who,screen:'member-self',action:'self-withdraw'}))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
   return send(res,200,plain('합성 탈퇴 완료','<h1>합성 회원 탈퇴 완료</h1><p>회원 접근이 종료되었습니다. 실제 개인정보 파기 정책은 별도입니다.</p><p><a href="/sample/'+site+'">방문자 홈페이지로</a></p>'),{'Set-Cookie':'functional_session='+links.visitor+'; HttpOnly; SameSite=Strict; Path=/'})
  }
  const attachment=/^\/sample\/([AB])\/attachment\/([a-zA-Z0-9_-]{1,80})\/([a-zA-Z0-9_-]{1,80})\/([a-zA-Z0-9_-]{1,80})$/.exec(u.pathname);
@@ -230,7 +247,7 @@ const server=createServer(async(req,res)=>{try{
   else if(selected?.kind==='board'&&action==='post-report'&&(state.posts||[]).some(p=>p.id===form.get('postId')&&p.boardId===selected.id&&p.siteId===site))result=await memberReportAction(ctx);
   else return fail(res,403,'해당 회원 게시판만 글쓰기 가능합니다.');
   if(!result?.ok)return fail(res,result?.status||400,result?.message||'등록 실패');
-  if(!mutate(site,row.revision,state))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
+  if(!mutate(site,row.revision,state,{who,screen:joinPath?'join':'board',action:String(action)}))return fail(res,409,'동시 저장 충돌. 다시 시도하세요.');
   if(joinPath){const path=state.join?.afterJoin==='home'?'/sample/'+site:u.pathname;joinMessageMap.set(who.csrf+site,{path,message:result.message||'합성 가입 상태를 저장했습니다. 실제 계정 생성 없음.'});return redirect(res,path)}
   return redirect(res,['post-like','post-own-edit','comment-create','comment-own-delete'].includes(action)?u.pathname+'?post='+encodeURIComponent(selectedPost.id):u.pathname)
  }

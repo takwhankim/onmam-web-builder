@@ -355,7 +355,7 @@ function gradesPage(ctx){
 export function membersPage(ctx){
  if(!isAdmin(ctx))return '<section class="card"><h2>회원 관리 접근 제한</h2><p>교회 운영자 전용 화면입니다. 본사 지원 역할은 회원 글 운영이나 회원 정보를 관리하지 않습니다.</p></section>';
  const t=param(ctx,'tab')||'list',m=member(ctx,param(ctx,'id'));
- return nav(ctx)+(isOwner(ctx)?'<p><a href="?tab=contact-audit">합성 연락처 열람 기록</a></p>':'')+(t==='contact-audit'?syntheticContactAuditPage(ctx,isOwner(ctx)):t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx))+confirmDeleteScript+withdrawControlsScript;
+ return nav(ctx)+(isOwner(ctx)?'<p><a href="?tab=contact-audit">합성 연락처 열람 기록</a> · <a href="/admin/'+ctx.site+'/change-audit">교회 변경 기록</a></p>':'')+(t==='contact-audit'?syntheticContactAuditPage(ctx,isOwner(ctx)):t==='posts'?postsPage(ctx):t==='join'?joinPage(ctx):t==='grades'?gradesPage(ctx)+levelPanel(ctx,null,isOwner(ctx)):m?detailPage(ctx,m):listPage(ctx))+confirmDeleteScript+withdrawControlsScript;
 }
 export function publicJoinPage(ctx){
  const j=ctx.state.join,e=ctx.e,preview=ctx.role==='admin'&&param(ctx,'preview')==='1';
