@@ -1,4 +1,5 @@
 /* Tenant-local scheduled popup records. One visible popup selected by list priority; no external requests or operational accounts. */
+import {validateButtonLink} from './button-settings.mjs';
 import {randomUUID} from 'node:crypto';
 import {sanitizeRich,richText,richPhoto,richImages} from './rich.mjs';
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -33,7 +34,7 @@ function destination(f,state,site){
  const menuId=val(f,'linkMenu',80),raw=val(f,'link',500);
  if(menuId){const n=(state.menus||[]).find(n=>n.id===menuId&&['page','board'].includes(n.kind));if(!n)throw Error('해당 교회 메뉴만 선택');return '/sample/'+site+'/page/'+n.id}
  if(!raw)return '';
- if(/^#[A-Za-z][A-Za-z0-9_-]{0,80}$/.test(raw)||new RegExp('^/sample/'+site+'(?:/page/[A-Za-z0-9_-]{1,100})?(?:#[A-Za-z0-9_-]+)?$').test(raw))return raw;
+ if(/^#[A-Za-z][A-Za-z0-9_-]{0,80}$/.test(raw)||new RegExp('^/sample/'+site+'(?:/page/[A-Za-z0-9_-]{1,100})?(?:#[A-Za-z0-9_-]+)?$').test(raw)){const root='/sample/'+site+'#';validateButtonLink(site,state,raw.startsWith(root)?raw.slice(root.length-1):raw);return raw}
  if(!/[\u0000-\u0020\u007f\\]/.test(raw)){try{const x=new URL(raw);if(x.protocol==='https:'&&!x.username&&!x.password&&x.hostname)return x.href}catch{}}
  throw Error('허용되지 않는 연결 주소')
 }
