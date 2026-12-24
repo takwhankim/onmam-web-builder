@@ -136,7 +136,7 @@ const server=createServer(async(req,res)=>{try{
   if(req.method==='GET')return send(res,200,shell({site,role:who.role,screen:'settings',body:featureRequestPage(ctx,cat,cr.revision),revision:row.revision}));
   if(req.method!=='POST')return fail(res,405,'지원하지 않는 신청 작업');
   ctx.form=await readForm(req,origin,who,row.revision);const current=getCatalog.get(),r=createFeatureRequest(ctx,JSON.parse(current.payload),current.revision);
-  if(!r.ok)return fail(res,r.status,r.message);
+  if(!r.ok)return send(res,r.status||400,shell({site,role:who.role,screen:'settings',body:featureRequestPage(ctx,JSON.parse(current.payload),current.revision),msg:r.message,revision:row.revision}));
   if(!mutate(site,row.revision,state,{who,screen:'requests',action:String(ctx.form.get('action'))}))return fail(res,409,'다시 확인해 주세요.');
   return redirect(res,u.pathname)
  }

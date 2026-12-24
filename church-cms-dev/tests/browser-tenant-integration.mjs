@@ -23,7 +23,7 @@ try{
 
  const fxt={};for(const site of ['A','B']){
   const mp='/admin/'+site+'/members?tab=list',rp='/admin/'+site+'/requests',menu='/admin/'+site+'/menu';await width(1440);await nav(info.links[site+'-admin']);await nav(mp);await fill('member-add',{name:'합성 '+site+' 고유회원',gradeId:'junior'});await submit('member-add');
-  await nav(rp);await fill('feature-request',{note:'합성 '+site+' 고유신청'});await submit('feature-request');
+  await nav(rp);await fill('feature-request',{confirmFixture:true,note:'합성 '+site+' 고유신청'});await submit('feature-request');
   await nav(menu+'?add=board');await fill('menu-add',{name:'합성비공개게시판',visible:true,visibility:'all',boardType:'basic',preset:'member'});await submit('menu-add');const bid=await ev('new URL(location.href).searchParams.get("id")');assert.ok(bid);
   const bp='/sample/'+site+'/page/'+bid;await nav(info.links[site+'-member']);await nav(bp);await fill('post-create',{title:'합성 '+site+' 고유게시글',body:'합성 '+site+' 고유본문'});await submit('post-create');const link=await ev("document.querySelector('.cms-post-card h3 a').getAttribute('href')");const pid=new URL(link,origin).searchParams.get('post');
   fxt[site]={mp,rp,bp,link,pid,posts:'/admin/'+site+'/members?tab=posts'};

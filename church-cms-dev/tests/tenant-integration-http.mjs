@@ -44,7 +44,7 @@ try{
  await post(admin,mp,'member-add',{name:'합성 '+site+' 고유회원',gradeId:'junior'});
  await post(member,bp,'post-create',{boardId:bid,title:'합성 '+site+' 고유게시글',body:'합성 '+site+' 고유본문',attachments:[image,doc]});
  const link=(await get(member,bp)).match(/href="([^"]*\?post=[^"]+)"/)[1],pid=new URL(link,origin).searchParams.get('post'),at=links(await get(member,link));
- const html=await get(admin,rp),catalogRev=html.match(/name="catalogRev" value="([^"]+)"/)[1];await post(admin,rp,'feature-request',{featureId:'fixtureA',catalogRev,note:'합성 '+site+' 고유신청'});
+ const html=await get(admin,rp),catalogRev=html.match(/name="catalogRev" value="([^"]+)"/)[1];await post(admin,rp,'feature-request',{confirmFixture:'on',featureId:'fixtureA',catalogRev,note:'합성 '+site+' 고유신청'});
  fxt[site]={bid,bp,link,pid,at,mp,rp};
  }
  for(const site of ['A','B']){
