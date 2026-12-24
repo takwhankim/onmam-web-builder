@@ -91,6 +91,10 @@ export async function designAction(ctx){
   if(action==='design-banner-save'){
    const i=indexFor(d.banners,id),old=d.banners[i],[start,end]=period(f,'start','end');
    const b={id:old.id,order:old.order,imagePc:await fileImage(f,'imagePc',old.imagePc),imageMobile:await fileImage(f,'imageMobile',old.imageMobile),title:val(f,'title',30),body:val(f,'body',60),titleColor:color(f,'titleColor'),titleSize:size(f,'titleSize',sizesTitle),bodyColor:color(f,'bodyColor'),bodySize:size(f,'bodySize',sizesBody),width:enumV(f,'width',['full','body']),heightPc:num(f,'heightPc',200,1000),heightMobile:num(f,'heightMobile',180,900),start,end,ctaLabel:val(f,'ctaLabel',30),link:menuDestination(state,site,f),newWindow:checked(f,'newWindow'),align:enumV(f,'align',['left','center','right']),enabled:checked(f,'enabled'),...buttonOptions(f,old),buttonIcon:f.has('buttonIcon')?enumV(f,'buttonIcon',buttonIcons):old.buttonIcon||''};
+   for(const [key,base,kind] of [['titleColorMobile','titleColor','color'],['bodyColorMobile','bodyColor','color'],['titleSizeMobile','titleSize','title'],['bodySizeMobile','bodySize','body']]){
+    if(f.getAll(key).length>1)throw Error('모바일 글자 설정은 한 번만 입력하세요.');
+    if(f.has(key))b[key]=kind==='color'?color(f,key):size(f,key,kind==='title'?sizesTitle:sizesBody);else if(old[key]!==undefined)b[key]=old[key];
+   }
    // Button displayed only with label + destination. Empty copy never falls back.
    if(!!b.ctaLabel!==!!b.link)throw Error('버튼 글자와 연결 주소는 함께 입력 또는 함께 비우기');
    d.banners[i]=b;state.designDraft=d;return ok('배너 초안 저장됨','banner',id)
@@ -197,8 +201,8 @@ function markup(ctx){
   const b=d.banners.find(x=>x.id===selected)||d.banners[0];
   if(b)out+=section('선택 배너 편집',formHtml('design-banner-save',hidden('id',b.id)+
     imgField('imagePc','PC 배너 이미지',b.imagePc)+imgField('imageMobile','모바일 배너 이미지 (비우면 PC 이미지)',b.imageMobile)+
-    fields('title','제목 (30자, 빈칸은 표시하지 않음)',b.title,'text','maxlength="30"')+row(fields('titleColor','제목 색',b.titleColor,'color')+select('titleSize','제목 크기(px)',b.titleSize,sizesTitle.map(v=>[v,v])))+
-    fields('body','설명 (60자, 빈칸은 표시하지 않음)',b.body,'text','maxlength="60"')+row(fields('bodyColor','설명 색',b.bodyColor,'color')+select('bodySize','설명 크기(px)',b.bodySize,sizesBody.map(v=>[v,v])))+
+    fields('title','제목 (30자, 빈칸은 표시하지 않음)',b.title,'text','maxlength="30"')+row(fields('titleColor','PC 제목 색',b.titleColor,'color')+select('titleSize','PC 제목 크기(px)',b.titleSize,sizesTitle.map(v=>[v,v]))+fields('titleColorMobile','모바일 제목 색',b.titleColorMobile??b.titleColor,'color')+select('titleSizeMobile','모바일 제목 크기(px)',b.titleSizeMobile??b.titleSize,sizesTitle.map(v=>[v,v])))+
+    fields('body','설명 (60자, 빈칸은 표시하지 않음)',b.body,'text','maxlength="60"')+row(fields('bodyColor','PC 설명 색',b.bodyColor,'color')+select('bodySize','PC 설명 크기(px)',b.bodySize,sizesBody.map(v=>[v,v]))+fields('bodyColorMobile','모바일 설명 색',b.bodyColorMobile??b.bodyColor,'color')+select('bodySizeMobile','모바일 설명 크기(px)',b.bodySizeMobile??b.bodySize,sizesBody.map(v=>[v,v])))+
     row(select('width','배너 폭',b.width,[['full','전체 화면 폭'],['body','홈페이지 본문 폭']])+fields('heightPc','PC 높이(px)',b.heightPc,'number','min="200" max="1000" required')+fields('heightMobile','모바일 높이(px)',b.heightMobile,'number','min="180" max="900" required'))+
     select('align','문구 위치',b.align,[['left','왼쪽'],['center','중앙'],['right','오른쪽']])+fields('ctaLabel','버튼 글자 (선택)',b.ctaLabel,'text','maxlength="30"')+
     linkField('link','버튼 연결 주소 (선택)',b.link)+chk('newWindow','새 창',b.newWindow)+select('buttonStyle','버튼 모양',b.buttonStyle||'solid',Object.entries(buttonStyles))+select('buttonIcon','버튼 아이콘',b.buttonIcon||'',buttonIcons.map(x=>[x,x||'없음']))+select('buttonAccess','버튼 접근 범위',b.buttonAccess||'all',Object.entries(buttonAccess))+row(fields('start','표시 시작(KST, 비우면 즉시)',b.start,'datetime-local')+fields('end','표시 종료(KST, 비우면 제한 없음)',b.end,'datetime-local'))+chk('enabled','배너 표시',b.enabled)+btn('배너 초안 저장','class="primary"')));
