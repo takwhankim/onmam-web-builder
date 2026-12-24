@@ -2,7 +2,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 const SCOPES={menu:['menus','menuStyle'],design:['designDraft','designLive'],settings:['settings','parkingDraft'],profile:['profileDraft','profileLive'],history:['history']};
 const labels={menu:'메뉴·독립 페이지',design:'디자인·배너·팝업',settings:'교회 기본 설정',profile:'교회 정보',history:'교회 연혁'};
-const actionLabels={'menu-add':'메뉴·페이지 추가','menu-update':'메뉴·페이지 수정','menu-delete':'메뉴 삭제','menu-toggle':'메뉴 표시 변경','menu-style-save':'메뉴 모양 변경','menu-move':'메뉴 순서/위치 변경','design-banner-add':'배너 추가','design-banner-save':'배너 수정','design-banner-delete':'배너 삭제','design-publish':'디자인 반영','design-history-restore':'이전 디자인 복원','design-history-selective-restore':'선택 디자인 복원','settings-save':'기본 설정 수정','parking-draft-save':'준비중 초안 수정','profile-publish':'교회 정보 반영'};
+const actionLabels={'menu-add':'메뉴·페이지 추가','menu-update':'메뉴·페이지 수정','menu-delete':'메뉴 삭제','menu-toggle':'메뉴 표시 변경','menu-device':'메뉴 기기 표시 변경','menu-schedule':'메뉴 공개 예약 변경','menu-style-save':'메뉴 모양 변경','menu-move':'메뉴 순서/위치 변경','design-banner-add':'배너 추가','design-banner-save':'배너 수정','design-banner-delete':'배너 삭제','design-publish':'디자인 반영','design-history-restore':'이전 디자인 복원','design-history-selective-restore':'선택 디자인 복원','settings-save':'기본 설정 수정','parking-draft-save':'준비중 초안 수정','profile-publish':'교회 정보 반영'};
 const fieldLabels={name:'이름',title:'제목',body:'본문',description:'설명',visible:'노출',visibility:'공개 범위',parentId:'상위 메뉴',order:'순서',kind:'종류',width:'가로 폭',heightPc:'PC 높이',heightMobile:'모바일 높이',titleColor:'제목 색',bodyColor:'설명 색',imagePc:'PC 사진',imageMobile:'휴대폰 사진',url:'연결 주소',menuStyle:'메뉴 모양',footer:'하단 문구',seoTitle:'검색 제목',seoDescription:'검색 설명',순서:'목록 순서'};
 
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0,16);

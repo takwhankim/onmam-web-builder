@@ -1,3 +1,4 @@
+import {menuDevices,deviceMode,deviceInput,deviceMask} from './menu-device.mjs';
 import {menuAudiences,accessGrades,audienceAllowed,audienceInput,sameAudience,restrictedAncestor} from './menu-access.mjs';
 import {sensitiveBoard,sensitiveLabel} from './sensitive-board.mjs';
 import {scheduleInput,scheduleVisible,scheduleLabel,hasSchedule,anchorInTree,scheduledAncestor} from './menu-schedule.mjs';
@@ -127,6 +128,8 @@ function nodeInput(ctx,nodes,existing=null){
  if(siblings.some(n=>n.name===name))return err('같은 위치에 동일한 메뉴 이름이 있습니다.');
  let audience;try{audience=audienceInput(f,ctx.state)}catch(ex){return err(ex.message)}
  const v={...defaults(),...(existing||{}),name,kind,parentId,visible:check(f,'visible'),...audience};
+ if(!existing&&(f.has('publishStart')||f.has('publishEnd'))){try{Object.assign(v,scheduleInput(f))}catch(e){return err(e.message)}}
+ if(f.has('deviceDisplay')){try{v.deviceDisplay=deviceInput(f)}catch(e){return err(e.message)}}
  if(ctx.role==='support'&&(!sameAudience(existing,v)||((existing?.parentId??null)!==parentId&&(restrictedAncestor(nodes,existing?.parentId)||restrictedAncestor(nodes,parentId)))))return err('교회 공개 권한 변경은 교회 관리자만 할 수 있습니다.',403);
  if(kind==='group'&&existing&&anchorInTree(nodes,existing)&&(v.visibility!=='all'||restrictedAncestor(nodes,parentId)))return err('원본 홈 연결 자리는 공개 범위를 제한할 수 없습니다. 독립 페이지로 바꾼 뒤 권한을 설정하세요.');
  if(kind==='page'){
@@ -270,6 +273,9 @@ export function menuAction(ctx){
    ctx.state.menus=nodes;return {ok:true,status:200,message:'전체 게시판 등급별 권한을 저장했습니다.',redirect:'?matrix=1'};
  }
  if(!n)return err('해당 메뉴를 찾을 수 없습니다.',404);
+ if(action==='menu-device'){
+   try{n.deviceDisplay=deviceInput(f);ctx.state.menus=nodes;return success('기기별 표시를 저장했습니다.',n.id)}catch(e){return err(e.message)}
+ }
  if(action==='menu-schedule'){
    try{const values=scheduleInput(f);if(hasSchedule(values)&&anchorInTree(nodes,n))return err('원본 홈 자리 또는 이를 포함한 묶음은 예약 공개할 수 없습니다. 직접 작성한 페이지를 사용하세요.');
    Object.assign(n,values);ctx.state.menus=nodes;return success('공개 기간을 저장했습니다.',n.id)}catch(e){return err(e.message)}
@@ -372,7 +378,11 @@ function menuFields(ctx,n,adding=false){
  let html=field('이름',input('name',n?.name,'required maxlength="10"')+' <output data-menu-count aria-live="polite"></output>')+field('위치',parentSelect(nodes,n))+
  checkbox('visible','홈페이지에 보이기',n?.visible!==false)+field('공개 범위',sel('visibility',menuAudiences,n?.visibility||'all'))+
  '<fieldset data-menu-read-grades '+(n?.visibility==='grades'?'':'hidden')+'><legend>열람 허용 등급</legend>'+accessGrades(ctx.state).map(g=>'<label><input type="checkbox" name="readGrade" value="'+esc(g.id)+'" '+(n?.visibility==='grades'?'':'disabled')+' '+(n?.allowedReadGrades?.includes(g.id)?'checked':'')+'> '+esc(g.name)+'</label>').join('')+'</fieldset><p class="muted">상위 메뉴의 제한은 하위에도 적용됩니다. 게시판은 별도 읽기·쓰기 권한도 만족해야 합니다. 원본 홈 연결 자리에는 공개 범위를 제한할 수 없으니 독립 페이지를 사용하세요.</p>';
- if(adding)html=field('메뉴 종류',hidden('kind',kind)+'<strong>'+esc(kinds[kind])+'</strong>')+html;
+ if(adding)html=field('메뉴 종류',hidden('kind',kind)+'<strong>'+esc(kinds[kind])+'</strong>')+html+
+ field('공개 시작 (한국시간)', '<input type="datetime-local" name="publishStart" min="2000-01-01T00:00" max="2099-12-31T23:59">')+
+ field('공개 종료 (한국시간)', '<input type="datetime-local" name="publishEnd" min="2000-01-01T00:00" max="2099-12-31T23:59">')+
+ '<p class="muted">비우면 기간 제한 없음. 시간 예약은 원본 홈 연결 자리에 적용할 수 없습니다.</p>'+
+ field('기기별 표시',sel('deviceDisplay',menuDevices,deviceMode(n)));
  else html='<p class="muted">종류: '+esc(kinds[kind])+' (수정할 수 없음)</p>'+html;
  if(kind==='page')html+=field('기존 샘플 연결 자리',sel('anchor',{'':'직접 작성한 페이지',...a},n?.anchor||''))+
  richEditor(ctx,n,'body','페이지 내용',5000)+
@@ -432,6 +442,7 @@ export function menuPage(ctx){
   right='<h2>'+esc(n.name)+' 설정</h2><div class="row">'+moves+'</div>'+
   form(ctx,'menu-update',hidden('id',n.id)+body+'<button class="primary" type="submit">저장</button>');
   right+='<section class="card" data-menu-schedule><h3>공개 예약 (한국시간)</h3><p class="muted">현재: '+esc(n.visible===false?'수동 숨김':scheduleLabel(n))+' · 시작 시각부터 종료 직전까지 표시합니다. 상위 묶음이 미공개면 하위 메뉴·직접 주소·게시판 글도 열리지 않습니다. 관리자 편집 화면은 그대로입니다.</p>'+(anchorInTree(nodes,n)?'<p>원본 홈 자리 또는 이를 포함한 묶음은 예약 대상이 아닙니다. 직접 작성한 페이지를 사용하세요.</p>':form(ctx,'menu-schedule',hidden('id',n.id)+field('공개 시작', '<input type="datetime-local" name="publishStart" min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+esc(n.publishStart||'')+'">')+field('공개 종료','<input type="datetime-local" name="publishEnd" min="2000-01-01T00:00" max="2099-12-31T23:59" value="'+esc(n.publishEnd||'')+'">')+'<p>두 칸을 비우면 기간 제한 해제. 수동 숨김과 회원·등급 권한은 우선 유지합니다.</p><button>공개 기간 저장</button>'))+'</section>';
+  right+='<section class="card" data-menu-device-settings><h3>기기별 표시 (접근 권한과 별개)</h3>'+form(ctx,'menu-device',hidden('id',n.id)+field('표시할 기기',sel('deviceDisplay',menuDevices,deviceMode(n)))+'<p>메뉴와 독립 페이지·게시판 화면에 적용합니다. 상위 메뉴와 겹치는 기기에서만 표시합니다. 원본 홈 연결은 메뉴만 감춥니다. 화면 표시 기능이며 주소·HTML 접근, 보안 권한, 검색 차단과는 별개입니다. 비공개 자료는 별도 공개 범위·등급 제한을 사용하세요.</p>'+(deviceMask(nodes,n)===0?'<p role="status">상위 메뉴 설정과 겹치는 기기가 없습니다. 양쪽 모두 메뉴와 독립 화면이 숨겨집니다.</p>':'')+'<button>기기 표시 저장</button>')+'</section>';
   if(n.kind==='group')right+='<p>이 묶음 아래에 추가: '+(menuDepth(nodes,n)===1?['group','page','board','history',...Object.keys(structuredProfiles),'link']:['page','board','history',...Object.keys(structuredProfiles),'link']).map(k=>'<a href="?add='+k+'&amp;parent='+encodeURIComponent(n.id)+'">'+esc(kinds[k])+'</a>').join(' · ')+'</p>';
   if(subheroKinds.includes(n.kind))right+='<p><a href="/sample/'+esc(ctx.site)+'/page/'+encodeURIComponent(n.id)+'" target="_blank" rel="noopener noreferrer">홈페이지에서 보기 (숨김은 표시되지 않음)</a></p>';
   if(n.kind==='page')right+='<h3>페이지 미리보기 · M-03</h3><div class="card"><strong>'+esc(n.name)+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+(sanitizeRich(n.bodyHtml||'',ctx.site)||esc(n.body||'작성한 내용 없음'))+'</div></div>'+

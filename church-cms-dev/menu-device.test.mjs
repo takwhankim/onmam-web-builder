@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {deviceInput,deviceMask,deviceTreeMask,deviceAttr} from './menu-device.mjs';
+test('legacy all, ancestor intersection, device-only markup',()=>{const a={id:'a',kind:'group',deviceDisplay:'wide'},b={id:'b',kind:'page',parentId:'a',deviceDisplay:'mobile'},c={id:'c',kind:'page',parentId:'a'},nodes=[a,b,c];assert.equal(deviceMask(nodes,b),0);assert.equal(deviceMask(nodes,c),1);assert.equal(deviceTreeMask(nodes,a,()=>true),1);assert.equal(deviceTreeMask(nodes,a,n=>n.id!=='c'),0);assert.equal(deviceAttr(3),'');assert.match(deviceAttr(1),/wide/);assert.equal(deviceMask([],null),3)});
+test('validate device values and duplicates',()=>{const f=new FormData();f.set('deviceDisplay','wide');assert.equal(deviceInput(f),'wide');f.append('deviceDisplay','all');assert.throws(()=>deviceInput(f));f.set('deviceDisplay','invalid');assert.throws(()=>deviceInput(f))});
