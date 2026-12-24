@@ -48,7 +48,7 @@ export function validateJoinFields(ctx){
  const j=ctx.state.join,active=enabledJoinFields(j,ctx.site),allowed=new Set(active.map(f=>'extra:'+f.id));
  const versions={schemaVersion:schemaVersion(j),termsVersion:j.termsVersion,privacyVersion:j.privacyVersion};
  for(const [k,v] of Object.entries(versions)){
-  const values=ctx.form.getAll(k);if(values.length>1||(active.length||versions.schemaVersion!=='fixture-schema-1'||values.length)&&values[0]!==v)return reject('가입 항목 또는 약관이 변경되었습니다. 새 화면을 열어 다시 확인해 주세요.',409);
+  const values=ctx.form.getAll(k);if(values.length>1||(active.length||versions.schemaVersion!=='fixture-schema-1'||versions.termsVersion!=='fixture-1'||versions.privacyVersion!=='fixture-1'||values.length)&&values[0]!==v)return reject('가입 항목 또는 약관이 변경되었습니다. 새 화면을 열어 다시 확인해 주세요.',409);
  }
  const base=new Set(['action','name','terms','privacy','onmam',...Object.keys(versions)]);
  for(const key of ctx.form.keys())if(!base.has(key)&&!allowed.has(key))return reject('사용할 수 없는 가입 항목입니다.');

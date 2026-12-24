@@ -105,7 +105,7 @@ test('join settings versions and required consent, immediate vs pending vs close
  assert.equal(join('합성 신규').status,409);
  const v=a.join.termsVersion;
  assert.equal(call(a,'join-save',{mode:'instant',terms:'합성 약관 수정',privacy:'합성 데이터만',onmamVisible:'on'}).ok,true);assert.notEqual(a.join.termsVersion,v);
- assert.equal(join('합성 즉시',{onmam:''}).ok,true);m=a.members.at(-1);assert.equal(m.status,'active');assert.equal(m.consents.onmam,false);
+ assert.equal(join('합성 버전누락',{onmam:''}).status,409);assert.equal(join('합성 즉시',{onmam:'',schemaVersion:a.join.schemaVersion,termsVersion:a.join.termsVersion,privacyVersion:a.join.privacyVersion}).ok,true);m=a.members.at(-1);assert.equal(m.status,'active');assert.equal(m.consents.onmam,false);
  assert.equal(call(a,'join-save',{mode:'closed',terms:'합성 약관 수정',privacy:'합성 데이터만'}).ok,true);
  assert.equal(join('합성 차단').status,403);
 });
@@ -215,4 +215,20 @@ test('own edit keeps media and taxonomy metadata unchanged across supported boar
   const witness=JSON.stringify([p.metadataWitness,p.galleryImages]);
   const r=memberOwnPostAction(request(s,{role:'member',fields:{action:'post-own-edit',boardId:n.id,postId:p.id,title:'합성 변경',body:'합성 내용'}}),n,p);assert.equal(r.ok,true,mode);assert.equal(JSON.stringify([p.metadataWitness,p.galleryImages]),witness)
  }
+});
+
+test('synthetic consent date change creates independent version and prevents missing or stale version',()=>{
+ const a=fixture(),b=fixture('B'),before=JSON.stringify(b);
+ const original={schemaVersion:a.join.schemaVersion,termsVersion:a.join.termsVersion,privacyVersion:a.join.privacyVersion};
+ const config={mode:'approval',terms:a.join.terms,privacy:a.join.privacy,termsEffectiveDate:'2026-12-22',privacyEffectiveDate:'2026-12-23'};
+ assert.equal(call(a,'join-save',{...config,termsEffectiveDate:'2026-02-30'}).ok,false);
+ assert.equal(call(a,'join-save',{...config,termsEffectiveDate:['2026-12-22','2026-12-23']}).ok,false);
+ assert.equal(call(a,'join-save',{...config,termsEffectiveDate:'2099-01-01'}).ok,false);
+ assert.equal(call(a,'join-save',config).ok,true);assert.notEqual(a.join.termsVersion,original.termsVersion);assert.equal(a.join.privacyVersion,original.privacyVersion);
+ const version=a.join.termsVersion;assert.equal(call(a,'join-save',config).ok,true);assert.equal(a.join.termsVersion,version);
+ const join=(fields)=>memberJoinAction(request(a,{role:'visitor',fields:{name:'합성 적용일',terms:'on',privacy:'on',...fields}}));
+ assert.equal(join({}).status,409);assert.equal(join(original).status,409);
+ assert.equal(join({...original,termsVersion:version,onmam:''}).ok,true);
+ const c=a.members.at(-1).consents;assert.equal(c.termsEffectiveDate,'2026-12-22');assert.equal(c.privacyEffectiveDate,'2026-12-23');assert.equal(c.onmam,false);assert.ok(c.termsAt&&c.privacyAt&&c.onmamChoiceAt);
+ assert.equal(call(a,'join-save',{...config,terms:'합성 후속 문안',termsEffectiveDate:'2026-12-23'}).ok,true);assert.equal(c.termsEffectiveDate,'2026-12-22');assert.equal(c.termsSnapshot,config.terms);assert.equal(JSON.stringify(b),before);
 });

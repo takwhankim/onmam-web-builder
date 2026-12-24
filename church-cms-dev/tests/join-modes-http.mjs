@@ -35,12 +35,12 @@ try{
  await start();for(const site of ['A','B']){
  const admin=site+'-admin',member=site+'-member',same=site==='A'?'B-admin':'A-admin',mp=members(site,'join'),jp=join(site),home='/sample/'+site;
  const fields={terms:'합성 약관 검수용',privacy:'합성 개인정보 검수용',afterJoin:'confirmation'};
- const save=async mode=>post(admin,mp,'join-save',{mode,...fields});
+ const save=async mode=>post(admin,mp,'join-save',{mode,...fields});const ver=async()=>{const h=await get(v,jp);return Object.fromEntries(['schemaVersion','termsVersion','privacyVersion'].map(k=>[k,h.match(new RegExp('name="'+k+'" value="([^"]+)"'))[1]]))};
  const bid=await createBoard(site,admin),bp=board(site,bid);await post(admin,menu(site)+'?id='+bid,'menu-update',{id:bid,name:'합성게시판',visible:'on',visibility:'all',boardType:'basic',preset:'member'});
  const html=await get(admin,mp);assert.equal((html.match(/data-join-mode="/g)||[]).length,3);
- await save('instant');assert.match(await get(v,jp),/가입 즉시 준회원/);await post(v,jp,'member-join',{name:'합성 즉시 가입 '+site,terms:'on',privacy:'on',onmam:'on'});
+ await save('instant');assert.match(await get(v,jp),/가입 즉시 준회원/);await post(v,jp,'member-join',{...await ver(),name:'합성 즉시 가입 '+site,terms:'on',privacy:'on',onmam:'on'});
  assert.match(await get(admin,members(site)+'&status=active'),/합성 즉시 가입/);
- await save('approval');assert.match(await get(v,jp),/승인을 기다립니다/);await post(v,jp,'member-join',{name:'합성 승인 가입 '+site,terms:'on',privacy:'on'});
+ await save('approval');assert.match(await get(v,jp),/승인을 기다립니다/);await post(v,jp,'member-join',{...await ver(),name:'합성 승인 가입 '+site,terms:'on',privacy:'on'});
  assert.match(await get(admin,members(site)+'&status=pending'),/합성 승인 가입/);
  const prev=await get(v,jp),oldCsrf=csrf[v];
  await save('closed');const closed=await get(v,jp);assert.match(closed,/data-join-closed/);assert.match(closed,/교회 홈페이지로 돌아가기/);assert.doesNotMatch(closed,/value="member-join"/);assert.doesNotMatch(await get(v,home),/data-join-entry/);

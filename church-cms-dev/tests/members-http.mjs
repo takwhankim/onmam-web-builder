@@ -84,7 +84,7 @@ try {
  assert.match(await get(a,members('A')),/합성 가입대기/);assert.doesNotMatch(await get(b,members('B')),/합성 가입대기/);
  const cfg={terms:'합성 약관',privacy:'합성 개인정보 안내',onmamVisible:'on'};
  await post(a,members('A','join'),'join-save',{...cfg,mode:'instant'});
- await post(v,join('A'),'member-join',{...j,name:'합성 즉시가입',onmam:''});
+ const liveJoin=await get(v,join('A'));const liveVersions=Object.fromEntries(['schemaVersion','termsVersion','privacyVersion'].map(k=>[k,liveJoin.match(new RegExp('name="'+k+'" value="([^"]+)"'))[1]]));await post(v,join('A'),'member-join',{...j,...liveVersions,name:'합성 즉시가입',onmam:''});
  assert.match(await get(a,members('A')),/합성 즉시가입/);
  await post(a,members('A','join'),'join-save',{...cfg,mode:'closed'});
  assert.doesNotMatch(await get(v,join('A')),/name="action" value="member-join"/);
