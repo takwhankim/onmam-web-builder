@@ -1,3 +1,17 @@
-# Church CMS — public code review only
+# Church CMS — local synthetic code review
 
-Run locally: `node server.mjs`. Synthetic fixtures, loopback only; not production or deployment. Private handoffs, reports, QA captures, pricing and contact information are excluded.
+## 실행 방법
+- Node.js 22.22+ (built-in SQLite), no paid API or external credentials.
+- `cd church-cms-dev`, `node server.mjs`. Open only the loopback URL printed for a synthetic role. Temporary fixture access links must not be shared.
+- `node --test *.test.mjs`. The included HTTP scripts in `tests/` run against temporary synthetic data.
+
+## 현재 되는 것
+- 두 독립 합성 교회 홈페이지와 관리자에서 메뉴·페이지/3단계·3종 탐색, 배너·위젯·팝업, 공지, 연혁, 교회 정보, 디자인의 초안·미리보기·반영.
+- 회원 목록·가입 항목·등급·일괄 처리, 합성 인증 조건·상태·활동 레벨, 지정된 부서 게시판의 사후 숨김/삭제 및 권한 회수.
+- 회원 즉시 게시, 여러 게시판 유형, 검색·정렬, 설교 분류, 관리자 사후 조치, 교회별 접근 분리.
+- 신원 확인, 자료, 메일/SMS 및 결제 등은 모두 합성 검수 또는 미연결입니다. 운영 서비스가 아닙니다.
+
+## 다음 할 일
+- 회원·게시판의 미구현 시나리오와 권한 보강, 첨부·편집·댓글 검수, 팝업·디자인 검수.
+- 실제 인증·개인정보·라이선스·DB/보안·서비스 운영 승인과 최종 실기기 검수는 별도입니다.
+- 이 폴더와 포털의 코드/데이터는 별개입니다. 공개 검수 자료만 포함하며 운영 배포하지 않습니다.
