@@ -152,7 +152,7 @@ function applySeo(html,st,site,share,sensitive=false){
 function sectionWidgets(site,state,d,actor,preview,simulation=null){
  const shapes=['video','list','imageList','gallery','banner','banner2'];
  return (d.sections||[]).filter(x=>!x.nativeId&&x.visible!==false&&widgetAllowed(x,actor,simulation?{now:simulation.at,preview:false}:{preview})).sort((a,b)=>a.order-b.order).map(x=>{
-  const n=state.menus.find(n=>n.id===x.boardId);if(n&&!readable(state,n,actor))return '';
+  const n=state.menus.find(n=>n.id===x.boardId);if(x.boardId&&!n||n&&!readable(state,n,actor))return '';
   const mode=shapes.includes(x.widget)?x.widget:'list',max=mode==='banner'?1:mode==='banner2'?2:num(x.count,4,1,30);
   const posts=(state.posts||[]).filter(p=>p.siteId===site&&p.boardId===x.boardId&&p.status==='public').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,max);
   if(!posts.length&&(!preview||simulation))return '';

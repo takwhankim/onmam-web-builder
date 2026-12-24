@@ -27,3 +27,5 @@
 - 합성 회원 차단·탈퇴 시 기존 세션 권한 적용, 재인증 거부 및 본인 탈퇴: `node tests/member-withdraw-http.mjs`, `node tests/browser-member-withdraw.mjs`. 기존 글 공개 상태는 변경하지 않으며 숨김/이력·실제 파기 정책은 결정 대기.
 
 - 회원 등급 보호·명시 이동·삭제 확인: `node tests/grade-protection-http.mjs`, `node tests/browser-grade-protection.mjs`. 사용/연결/탈퇴 이력 등급은 삭제 금지, 이동 때 기존 메뉴 권한과 역사 기록 무변경.
+
+- 메뉴/페이지 합성 휴지통: 영향 확인, 하위 글·자료 보존, 원래 ID와 권한에서만 복구, 연결 위젯·첨부 직접 주소 차단. `node tests/menu-trash-http.mjs`, `node tests/browser-menu-trash.mjs`. 자동·영구 삭제 및 실제 보관 기간 정책 미연결.
