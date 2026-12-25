@@ -25,10 +25,6 @@
 .ad-preview-grid > .ad-preview--side { margin-top: 24px; }
 .ad-preview-primary { min-width: 0; }
 .ad-preview-grid--empty .ad-preview-primary { display: flex; flex-direction: column; gap: 32px; }
-.ad-preview-grid--jobs .job-list > li, .ad-preview-grid--jobs .job-columns {
-  grid-template-columns: minmax(48px,.55fr) minmax(52px,.65fr) minmax(0,1.6fr) minmax(76px,1.2fr) minmax(58px,.8fr) minmax(78px,.9fr) !important;
-  gap: 10px !important;
-}
 .ad-preview-grid--campus .ad-preview-primary > div { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
 .layout--wide .portal-content .ad-preview--side + * { margin-top: 20px; }
 @media (min-width:1024px) and (max-width:1279.98px) {
@@ -623,3 +619,150 @@
 .list-author { padding:0; border:0; background:transparent; color:#1a1a1f; font:inherit; font-weight:600; cursor:pointer; }
 .list-author:hover { text-decoration:underline; }
 .sort-note { margin:0; padding:10px 0 0; }
+
+
+/* 12/25 사진 자리: 글마다 정해 둔 예시 사진을 넣는다. 실제 사진이 오면 img 주소만 바꾼다. "견본" 표시는 지도와 로고 그림에만 남는다. */
+.pic { position:relative; overflow:hidden; padding:0 !important; }
+.pic > img { display:block; width:100%; height:100%; object-fit:cover; }
+.pic::after { content:"견본"; position:absolute; right:6px; top:6px; padding:0 6px; border-radius:4px; background:rgb(26 26 31 / .72); color:#fff; font-size:11px; line-height:18px; font-weight:700; pointer-events:none; }
+.news-preview-thumb.pic::after, .story-side-photo.pic::after, .d-more .pic::after, .layout--compact li .pic::after,
+[data-page="news-partner"] .pic::after { right:4px; top:auto; bottom:4px; padding:0 4px; font-size:10px; line-height:15px; }
+.pic[style*="999px"]::after, .d-author .pic::after { content:none; }
+.news-preview-thumb, .story-side-photo { border-radius:8px; }
+.d-pic.pic > img[hidden] { display:none; }
+.d-pic--map { aspect-ratio:2 / 1; }
+.d-place { margin-top:0; }
+.d-author { display:flex; align-items:center; gap:12px; }
+.d-author .pic { flex:none; width:48px; height:48px; border-radius:50%; }
+
+/* 12/25 휴대폰과 태블릿에서 깨지던 곳 */
+.layout main { word-break:keep-all; overflow-wrap:anywhere; text-wrap:pretty; }
+.event-promo__detail { box-sizing:border-box; }
+.layout--wide .campus-row > span:first-child { white-space:nowrap; }
+@media (max-width:1023.98px) {
+ .layout--compact .k-rail { scroll-padding-inline:var(--gutter); }
+ .layout--compact .k-rail > a { width:132px !important; gap:6px !important; }
+ .layout--compact .k-rail > a > span:last-child { font-size:13px !important; line-height:20px !important; }
+ .layout--compact .k-rail > a .k-play { width:28px !important; height:28px !important; left:8px !important; bottom:8px !important; }
+ .layout--compact .tablet-sermons { padding-inline:var(--gutter) !important; box-sizing:border-box; border-bottom:0 !important; }
+ [data-page="news"] .layout--compact .editorial-headline__summary,
+ [data-page="kohelet"] .layout--compact .editorial-headline__summary { display:block !important; -webkit-line-clamp:none; overflow:visible; min-height:0; }
+ .layout--compact .portal-content .compact-filters { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); overflow:visible !important; }
+ .layout--compact .portal-content .compact-filters .filter-select { width:100%; min-width:0; text-overflow:ellipsis; }
+ .layout--compact .event-promo__detail { align-self:flex-start; }
+ [data-page="sale"] .layout--compact li.li > span:first-child, [data-page="campus"] .layout--compact li.li > .slot { align-self:flex-start; }
+}
+@media (min-width:640px) and (max-width:1023.98px) {
+ .layout--compact .k-rail > a { width:168px !important; }
+}
+@media (max-width:1023.98px) {
+ .layout--compact .portal-content .compact-filters:has(> :nth-child(4):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+ .layout--compact .portal-content .portal-rail:not(.compact-filters) { margin-inline-end:calc(-1 * var(--gutter)); padding-inline-end:var(--gutter); max-inline-size:none; }
+}
+@media (min-width:480px) and (max-width:1023.98px) {
+ .layout--compact .portal-content .compact-filters:has(> :nth-child(4):last-child) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width:639.98px) {
+ .layout--compact .event-promo:not(.kohelet-promo) .event-promo__image { min-height:0; aspect-ratio:2 / 1; }
+ .layout--compact .event-promo:not(.kohelet-promo) .event-promo__arrow { top:calc((100vw - 34px) / 4); }
+}
+@media (min-width:640px) and (max-width:1023.98px) {
+ .layout--compact .section-media > a { grid-template-rows:auto auto 1fr; align-items:start !important; row-gap:4px !important; }
+ .layout--compact .account-layout > div:first-child > div { margin-inline:calc(-1 * var(--gutter)) !important; }
+ [data-page="menu"] .menu-mobile { max-width:760px; margin-inline:auto; }
+ [data-page="menu"] .menu-mobile > :is(section, ul) { max-width:none; }
+}
+@media (min-width:480px) and (max-width:743.98px) {
+ .layout--compact .portal-content .compact-filters:has(> :nth-child(5)) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width:639.98px) {
+ /* 테마 단추는 화면 끝에서 잘리지 않게, 넘치면 아랫줄로 내린다. */
+ [data-page="kohelet"] .layout--compact .portal-content .portal-rail:has(> .chip, > .list-group, > button[data-filter]) { flex-wrap:wrap; gap:6px !important; margin-inline-end:0; padding-inline-end:0 !important; overflow:visible !important; }
+ [data-page="kohelet"] .layout--compact .portal-content .portal-rail > .chip { padding-inline:11px !important; }
+}
+
+/* 12/25 예시 사진: 뉴스와 교회 이야기 사진에는 표시를 빼고, 실제 매물로 오해할 수 있는 매물 사진에만 남긴다. */
+.pic--photo::after { content:none; }
+.pic--sale::after { content:"예시 사진"; }
+.photo-note { margin:0; padding:10px 0 0; }
+
+.d-gallery + .photo-note { padding-top:8px; text-align:center; }
+.photo-note + .d-head { padding-top:24px; }
+/* 사진은 그림보다 위아래가 덜 잘려야 지붕과 십자가가 보인다. */
+.d-pic.d-pic--sale { max-height:560px; }
+.d-pic > img[src*="photo/n21"] { object-position:50% 0; } /* 십자가가 위쪽 끝에 있는 사진 */
+
+/* 12/25 홍보 사진: 슬라이드의 사진 칸을 꽉 채운다. */
+.event-promo__image.sample-art { position:relative; padding:0; border:0; background:#eef0f4; }
+.event-promo__image.sample-art > img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
+
+/* 12/25 책 표지: 지어낸 책이다. 글자 크기는 표지 너비에 맞춰 커지므로 어느 크기에서나 같은 표지로 보인다. */
+[class*="kohelet-book-cover--"] {
+ --ink:#fff; --cover:#26344f;
+ container-type:inline-size; position:relative; display:block; overflow:hidden; padding:0; border:0;
+ border-radius:2px 4px 4px 2px; background:var(--cover); color:var(--ink); text-align:left; word-break:keep-all;
+ box-shadow:0 1px 2px rgb(26 26 31 / .22), 0 8px 20px rgb(26 26 31 / .16);
+}
+[class*="kohelet-book-cover--"] > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+/* 책등 쪽 접힌 자국과 가장자리 */
+[class*="kohelet-book-cover--"]::after {
+ content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+ background:linear-gradient(90deg, rgb(0 0 0 / .2) 0, rgb(255 255 255 / .16) 1.6%, rgb(255 255 255 / 0) 3.4%, rgb(0 0 0 / .16) 4.6%, rgb(0 0 0 / 0) 7.5%);
+ box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08);
+}
+[class*="kohelet-book-cover--"] > :is(b, small) { position:absolute; left:12%; right:9%; }
+[class*="kohelet-book-cover--"] > b { top:9%; font-size:13px; font-size:max(11px, 13.5cqw); line-height:1.28; font-weight:800; letter-spacing:-.02em; }
+[class*="kohelet-book-cover--"] > small { bottom:6%; font-size:9px; font-size:max(9px, 6.4cqw); line-height:1.4; font-weight:600; letter-spacing:0; }
+@container (max-width:119px) { [class*="kohelet-book-cover--"] > small { display:none; } }
+.d-book [class*="kohelet-book-cover--"] { width:100%; }
+.kohelet-book-cover--k04 { --ink:#ecd9a8; text-align:center; }
+.kohelet-book-cover--k04::before { content:""; position:absolute; inset:5% 7% 5% 10%; z-index:1; border:1px solid rgb(236 217 168 / .6); }
+.kohelet-book-cover--k04 > b { top:24%; left:18%; right:15%; font-weight:700; }
+.kohelet-book-cover--k04 > small { bottom:11%; }
+.kohelet-book-cover--k11 { --ink:#2a2118; --cover:#d6a040; }
+.kohelet-book-cover--k11 > b { font-size:max(12px, 18cqw); line-height:1.2; }
+.kohelet-book-cover--k11 > small { border-top:1px solid #2a211899; padding-top:3%; }
+.kohelet-book-cover--k18 { --ink:#28303a; --cover:#f1eee7; }
+.kohelet-book-cover--k18 > img { inset:43% 0 0; height:57%; }
+.kohelet-book-cover--k18 > small { bottom:auto; top:33%; }
+.kohelet-book-cover--k25 { --cover:#1d1512; }
+.kohelet-book-cover--k25::before, .kohelet-book-cover--k38::before { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(rgb(20 14 11 / .8) 0, rgb(20 14 11 / .5) 32%, rgb(20 14 11 / 0) 56%, rgb(20 14 11 / 0) 76%, rgb(20 14 11 / .7) 100%); }
+.kohelet-book-cover--k31 { --ink:#4a2f24; --cover:#ece2d2; text-align:center; }
+.kohelet-book-cover--k31 > img { inset:auto 0 0; height:54%; }
+.kohelet-book-cover--k31 > b { top:10%; font-weight:700; }
+.kohelet-book-cover--k31 > small { bottom:auto; top:35.5%; }
+.kohelet-book-cover--k38 > b { font-size:max(12px, 17cqw); }
+[class*="kohelet-book-cover--"] > :is(b, small) { z-index:2; }
+
+/* 12/25 행사 포스터: 사진 위에 제목은 위, 날짜와 장소는 아래. */
+.d-pic.poster { align-items:stretch; border-radius:4px; background:#17141f; box-shadow:0 1px 2px rgb(26 26 31 / .2), 0 10px 24px rgb(26 26 31 / .18); color:#fff; text-align:left; word-break:keep-all; }
+.d-pic.poster > img { position:absolute; inset:0; }
+.d-pic.poster::before { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(rgb(16 13 24 / .86) 0, rgb(16 13 24 / .68) 30%, rgb(16 13 24 / .04) 57%, rgb(16 13 24 / .04) 62%, rgb(16 13 24 / .74) 82%, rgb(16 13 24 / .9) 100%); }
+.d-pic.poster > span { position:absolute; left:20px; right:20px; z-index:2; display:flex; flex-direction:column; }
+.poster__copy { top:22px; gap:10px; }
+.poster__copy small { font-size:12px; line-height:18px; font-weight:700; letter-spacing:.08em; color:#ffd9e6; }
+.poster__copy small::after { content:""; display:block; width:24px; height:2px; margin-top:8px; background:#fff; }
+.poster__copy b { font-size:23px; line-height:1.34; font-weight:800; letter-spacing:-.02em; text-wrap:balance; text-shadow:0 1px 10px rgb(0 0 0 / .35); }
+.poster__facts { bottom:18px; padding-top:10px; border-top:1px solid rgb(255 255 255 / .45); }
+.poster__facts b { font-size:15px; line-height:22px; font-weight:700; }
+.poster__facts span { margin-top:4px; font-size:13px; line-height:18px; font-weight:500; color:#e9e6f0; }
+@media (max-width:1023.98px) { .d-poster .d-pic.poster { width:228px; } }
+
+/* 강의 영상 자리: 위의 대표 사진을 되풀이하지 않고 제목이 있는 재생 화면으로 보인다. */
+.d-video { position:relative; border:0; background:linear-gradient(160deg, #2b2836, #15131c); color:#d9d6e2; cursor:pointer; }
+.d-video__play { position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; background:#e40e64; }
+.d-video__play::before { content:""; position:absolute; left:25px; top:19px; border-style:solid; border-width:13px 0 13px 20px; border-color:transparent transparent transparent #fff; }
+.d-video:hover .d-video__play { background:#c20a54; }
+.d-video__title { position:absolute; left:20px; right:20px; bottom:16px; text-align:left; font-size:13px; line-height:20px; word-break:keep-all; }
+.d-video__title b { display:block; color:#fff; font-size:16px; line-height:24px; font-weight:700; }
+
+/* 글자 크기 바닥: 목록 제목 17, 설명 15, 가장 작은 글자 13 */
+.news-preview-title { font-size:17px !important; line-height:25px !important; }
+.news-preview-deck { font-size:15px !important; line-height:23px !important; color:#5c5c66 !important; }
+.news-preview-row .tag, .news-preview-row .m { font-size:13px; line-height:20px; }
+.layout--wide [data-local-row] .news-preview-deck { white-space:normal; display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+@media (max-width:1023.98px) {
+ .news-preview-title { font-size:16px !important; line-height:24px !important; }
+ .news-preview-deck { font-size:14px !important; line-height:21px !important; }
+}
+.d-side li .m, .d-more li .m { font-size:13px; }

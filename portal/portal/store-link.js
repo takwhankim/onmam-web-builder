@@ -26,13 +26,24 @@
     const before = nav.querySelector('a[href$="kohelet.html"]');
     if (!before) continue;
     const store = storeLink();
-    before.after(store);
-    // 휴대폰에서 키보드로 옮겨 간 메뉴가 오른쪽에 붙은 캡슐 밑에 가리지 않게 한다.
-    nav.addEventListener('focusin', e => requestAnimationFrame(() => {
-      if (store.contains(e.target) || nav.scrollWidth <= nav.clientWidth) return;
-      const covered = e.target.getBoundingClientRect().right - store.firstElementChild.getBoundingClientRect().left + 12;
-      if (covered > 0) nav.scrollLeft += covered;
-    }));
+    if (!nav.closest('.layout--compact')) { before.after(store); continue; }
+    // 휴대폰과 태블릿에서는 메뉴만 옆으로 밀리고 캡슐은 그 밖에 따로 선다. 지금 보는 메뉴를 가리지 않는다.
+    const row = document.createElement('div');
+    row.className = 'nav-row';
+    nav.before(row);
+    row.append(nav, store);
+    const now = nav.querySelector('[aria-current="page"]');
+    const edge = () => {
+      nav.dataset.more = (nav.scrollLeft > 4 ? 'left ' : '') + (nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4 ? 'right' : '');
+    };
+    const center = () => {
+      if (now && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = now.offsetLeft - nav.offsetLeft - (nav.clientWidth - now.offsetWidth) / 2;
+      edge();
+    };
+    center();
+    addEventListener('load', center, {once:true});
+    addEventListener('resize', center);
+    nav.addEventListener('scroll', edge, {passive:true});
   }
   // 휴대폰 전체메뉴: 코헬렛 묶음 바로 아래
   const last = document.querySelector('.menu-mobile a[href$="kohelet.html"]')?.closest('ul')?.closest('li');

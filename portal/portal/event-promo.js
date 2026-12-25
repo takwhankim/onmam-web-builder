@@ -56,7 +56,7 @@
     choices.forEach(button => button.addEventListener('click', () => select(Number(button.dataset.promoSelect))));
     toggle.addEventListener('click', () => { paused = !paused; updateToggle(); });
     root.querySelectorAll('[data-promo-detail]').forEach(button => button.addEventListener('click', () => {
-      show(button, (editorial ? '코헬렛 글 ' : '행사 홍보 ') + button.dataset.promoDetail, editorial ? '글 제목·필진·본문은 [내용 필요] 상태입니다. 실제 글 상세는 연결되어 있지 않습니다.' : '행사명·날짜·장소·상세 안내는 [내용 필요] 상태입니다. 실제 홍보 접수 및 결제는 연결되어 있지 않습니다.');
+      show(button, (editorial ? '코헬렛 글 ' : '행사 홍보 ') + button.dataset.promoDetail, editorial ? '지어낸 견본 글입니다. 실제 글이 올라오면 이 자리에서 열립니다.' : '지어낸 견본 행사입니다. 실제 행사가 올라오면 이 자리에서 열립니다.');
       sync();
     }));
     root.addEventListener('keydown', event => {

@@ -20,7 +20,7 @@ document.querySelectorAll('.search-form').forEach(form => {
     e.preventDefault();
     const input = form.querySelector('input');
     const term = input.value.trim();
-    if (!term) { show(input, '통합 검색', '검색어를 입력해 주세요. 실제 검색은 연결되어 있지 않습니다.'); return; }
+    if (!term) { show(input, '통합 검색', '찾고 싶은 말을 적어 주세요.'); return; }
     location.assign('search.html?q=' + encodeURIComponent(term.slice(0, 120)));
   });
 });
@@ -63,6 +63,15 @@ function route() {
   const anchor = compact && service >= 0 ? 'boards' : !compact && fragment === 'culture' ? 'stories' : fragment;
   document.getElementById(prefix+anchor)?.scrollIntoView();
 }
+// 오늘의 말씀 나누기: 휴대폰은 보내기 창을 열고, 컴퓨터는 말씀을 복사해 준다.
+async function shareVerse(from) {
+  const box = from.closest('.section-verse'), text = box.querySelector('blockquote').textContent.trim() + ' (' + box.querySelector('figcaption b, b').textContent.trim() + ')';
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({text}); return; } catch (error) { if (error.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); show(from, '말씀 나누기', '말씀을 복사했습니다. 카카오톡이나 문자에 붙여 넣어 보내세요.'); }
+  catch { show(from, '말씀 나누기', text); }
+}
 window.addEventListener('hashchange', route);
 window.addEventListener('load', route);
 document.addEventListener('click', e => {
@@ -81,14 +90,10 @@ document.addEventListener('click', e => {
     rail.scrollBy({left: increment * Number(target.dataset.scroll), behavior:'auto'});
     return;
   }
-  if (target.dataset.state === 'inquiry') show(target, '홈페이지 제작·개편 문의', '문의 접수는 이 검수본에 연결되어 있지 않습니다.');
-  if (target.dataset.state === 'social') show(target, target.dataset.provider + ' 로그인', '실제 소셜 로그인·회원가입은 이 검수본에 연결되어 있지 않습니다.');
-  if (target.dataset.state === 'sample') {
-    e.preventDefault();
-    if (target.dataset.sample === 'video') show(target, '견본 영상 자리', '실제 영상이 아닙니다. 올릴 영상이 정해지면 이 자리에서 재생됩니다.');
-    else show(target, '견본 글', '지어낸 제목으로 자리만 보여 드립니다. 실제 글이 올라오면 이 자리에서 열립니다.');
-  }
-  if (target.dataset.state === 'pending') { e.preventDefault(); show(target, '준비 중인 화면', '이 검수본에서는 자리와 화면 상태만 확인할 수 있습니다.'); }
+  if (target.dataset.state === 'inquiry') show(target, '홈페이지 제작·개편 문의', '02-6462-0200으로 전화 주시면 바로 안내해 드립니다.');
+  if (target.dataset.state === 'social') show(target, target.dataset.provider + ' 로그인', '로그인은 곧 열립니다. 글을 올리고 보는 일은 지금도 로그인 없이 할 수 있습니다.');
+  if (target.dataset.state === 'pending') { e.preventDefault(); show(target, '곧 열립니다', '이 메뉴는 아직 준비하고 있습니다. 급하시면 02-6462-0200으로 전화해 주세요.'); }
+  if (target.dataset.state === 'verse') { e.preventDefault(); shareVerse(target); }
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || preview.open) return;

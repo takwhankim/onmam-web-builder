@@ -2,9 +2,9 @@
 (() => {
   const p = new URLSearchParams(location.search);
   const page = document.body.dataset.page;
-  const destinations = new Set(['index.html','account.html','jobs.html','sale.html','events.html','campus.html','kohelet.html','news.html','news-partner.html','news-summary.html','search.html','search-empty.html','job-detail.html','sale-detail.html','event-detail.html','campus-detail.html','kohelet-detail.html','apply.html']);
+  const destinations = new Set(['index.html','account.html','jobs.html','sale.html','events.html','campus.html','kohelet.html','news.html','news-partner.html','news-summary.html','search.html','search-empty.html','job-detail.html','sale-detail.html','event-detail.html','campus-detail.html','kohelet-detail.html','apply.html','post.html','my-posts.html','stories.html','culture.html','video.html','shorts.html','story-detail.html','culture-detail.html','video-detail.html','short-detail.html','info.html','church-homepage.html']);
   // 전체메뉴를 닫으면 보던 화면으로 돌아간다. 글과 신청 화면은 어느 것을 보던 중인지도 함께 넘긴다.
-  const KEEP = {id:/^[a-z]\d{2}$/, item:/^[a-z]\d{2}$/, type:/^[a-z]{2,10}$/};
+  const KEEP = {id:/^[a-z]\d{2}$/, item:/^[a-z]\d{2}$/, type:/^[a-z]{2,10}$/, p:/^[a-z]{2,10}$/};
   const kept = new URLSearchParams([...p].filter(([k,v]) => KEEP[k]?.test(v))).toString();
   const menuBack = () => { const from = p.get('from'); return destinations.has(from) ? from + (kept ? '?' + kept : '') : 'index.html'; };
   if (page === 'menu') {
@@ -26,7 +26,7 @@
   if (term && page === 'search-empty') {
     for (const target of document.querySelectorAll('.portal-content h1')) {
       const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-      for (let node; (node = walker.nextNode());) node.data = node.data.replaceAll('[검색어]', () => term);
+      for (let node; (node = walker.nextNode());) node.data = node.data.replaceAll('찾는 말', () => term);
     }
     document.querySelectorAll('.search-form input').forEach(input => input.value = term);
   }
@@ -61,6 +61,15 @@
     if (el.dataset.dayFormat === 'ymd') el.textContent = [d.getUTCFullYear(), String(m).padStart(2,'0'), String(date).padStart(2,'0')].join('.');
     else if (el.dataset.dayFormat === 'mdw') el.replaceChildren(m + '.' + date, document.createElement('br'), week);
     else el.textContent = m + '.' + date;
+  });
+  document.querySelectorAll('[data-today]').forEach(el => {
+    const d = new Date(today);
+    el.textContent = `${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 ${['주일','월요일','화요일','수요일','목요일','금요일','토요일'][d.getUTCDay()]}`;
+  });
+  document.querySelectorAll('[data-dday]').forEach(el => {
+    const n = Number(el.dataset.dday);
+    el.textContent = n < 0 ? '마감' : n === 0 ? '오늘' : 'D-' + n;
+    el.classList.toggle('j-hot', n >= 0 && n <= 3);
   });
   document.querySelectorAll('[data-deadline-day]').forEach(row => { row.dataset.deadline = isoDay(row.dataset.deadlineDay); });
   function periodMatches(row, selected) {
@@ -134,42 +143,6 @@
     const d = days(row);
     return d >= 0 && d <= {'오늘 마감':0,'3일 이내':3,'7일 이내':7,'한 달 이내':monthDays}[selected];
   }
-  if (page === 'jobs' && p.get('fixture') === '1') {
-    const test = [
-      {name:'당일 마감',kind:'date',n:0},{name:'3일 후',kind:'date',n:3},
-      {name:'7일 후',kind:'date',n:7},{name:'한 달 경계',kind:'date',n:monthDays},
-      {name:'한 달 범위 밖',kind:'date',n:monthDays+1},{name:'상시 모집',kind:'rolling'},
-      {name:'채용 시 마감',kind:'until-filled'},{name:'마감일 미확인',kind:'unknown'},
-      {name:'조기 종료',kind:'date',n:2,state:'마감'},{name:'철회',kind:'date',n:1,state:'철회'},
-      {name:'날짜가 지난 공고',kind:'date',n:-1,state:'마감'},{name:'상태 미확인',kind:'date',n:1,state:'미확인'}
-    ];
-    for (const view of views) {
-      const cards = view.querySelector('.job-list');
-      const old = Array.from(cards.children);
-      const mobile = view.parentElement.classList.contains('layout--compact');
-      cards.replaceChildren();
-      for (const [i,f] of test.entries()) {
-        const li = old[i % old.length].cloneNode(true);
-        li.dataset.status = f.state || '모집 중';
-        li.dataset.deadlineKind = f.kind;
-        if (f.n !== undefined) li.dataset.deadline = new Date(today + f.n * DAY).toISOString().slice(0, 10);
-        else delete li.dataset.deadline;
-        const tag = li.querySelector('.tag');
-        tag.textContent = li.dataset.status;
-        tag.style.background = f.state ? '#f6f6f8' : '#e40e64';
-        tag.style.color = f.state ? '#5c5c66' : '#fff';
-        const a = li.querySelector('a'); 
-        if(a) a.textContent = '[검수용 합성 공고] ' + f.name;
-        const stamp = mobile ? li.firstElementChild.lastElementChild : li.lastElementChild;
-        stamp.textContent = li.dataset.deadline ? (mobile ? '마감 ' : '') + li.dataset.deadline : (f.kind === 'unknown' ? '[내용 필요]' : f.name);
-        cards.append(li);
-      }
-      const note = document.createElement('p');
-      note.className = 'preview-strip';
-      note.textContent = '마감일 필터 검수용 합성 데이터 · 실제 공고가 아닙니다.';
-      cards.before(note);
-    }
-  }
   const squash = text => text.toLowerCase().replace(/\s+/g, '');
   function queryMatches(row) {
     if (!query) return true;
@@ -183,7 +156,7 @@
   const sortKeys = {
     '최신순': r => page === 'jobs' ? 0 : -num(r,'posted',0),
     '마감일 빠른순': deadlineRank,
-    '가격 낮은순': r => [r.dataset.deal === '임대' ? 1 : 0, num(r,'amount',Infinity), num(r,'rent',0)],
+    '가격 낮은순': r => [{'임대':1,'전세':2}[r.dataset.deal] || 0, num(r,'amount',Infinity), num(r,'rent',0)],
     '면적 넓은순': r => -num(r,'size',0),
     '인기순': r => -num(r,'views',0),
     '많이 본 순': r => -num(r,'views',0),
@@ -224,6 +197,9 @@
     }
     bar.querySelectorAll('[data-filter="author"]').forEach(b => { b.hidden = group !== 'author'; });
   }
+  // 한 글이 여러 단추에 걸리는 경우: 값이 '|'로 이어져 있거나(여러 직분), 두 가지를 함께 하는 말이다.
+  const ALSO = {'현장과 온라인':['현장','온라인'], '매매·임대 둘 다':['매매','임대']};
+  const matches = (row, k, v) => (row.dataset[k] || '').split('|').some(x => x === v || ALSO[x]?.includes(v));
   // 검색, 조건, 정렬을 거친 목록에서 지금 볼 만큼만 보여 준다.
   function renderFilters() {
     for (const view of views) {
@@ -250,7 +226,7 @@
         k === 'period' && page === 'events' ? periodMatches(row,v) :
         k === 'status' && page === 'jobs' && v === '마감 임박' ? (
           ['모집 중','마감 임박'].includes(row.dataset.status) && days(row) >= 0 && days(row) <= 3
-        ) : row.dataset[k] === v));
+        ) : k === 'tag' ? row.dataset.tags?.split('|').includes(v) : matches(row, k, v)));
       const pages = Math.max(1, Math.ceil(found.length/pageSize));
       listPage = Math.min(Math.max(1, listPage), pages);
       const shown = new Set(found.slice(compact ? 0 : (listPage-1)*pageSize, listPage*pageSize));
@@ -263,6 +239,12 @@
       const total = view.querySelector('[data-list-count]');
       if (total) total.textContent = String(found.length);
       const narrowed = Boolean(active.length || query || pickedDay);
+      // 해시태그로 들어왔을 때: 위쪽 큰 기사 자리를 접고 그 말이 붙은 기사만 보여 준다.
+      if (page === 'news') {
+        const on = Boolean(choices.tag);
+        view.querySelectorAll('.editorial-headline').forEach(a => { (a.closest('section') || a).hidden = on; });
+        view.querySelectorAll('[data-tag-head]').forEach(x => { x.hidden = !on; x.querySelector('b').textContent = '#' + (choices.tag || ''); x.querySelector('span').textContent = '기사 ' + found.length + '건'; });
+      }
       view.querySelectorAll('[data-period-range]').forEach(range => {
         range.hidden = choices.period !== '기간 직접 선택';
         range.querySelector('[data-period="from"]').value = periodFrom;
@@ -338,10 +320,10 @@
     }
     if (t.dataset.state === 'news-source') {
       e.preventDefault();
-      show(t,'언론사 원문','원문 주소: [내용 필요]. 이 검수본에서는 새 창을 열지 않습니다.');
+      show(t,'언론사 원문','견본 기사라 이어진 원문이 없습니다. 실제 기사에서는 언론사 화면이 새 창으로 열립니다.');
     }
-    if (t.matches('a[data-state="social"]')) { e.preventDefault(); if (!preview.open) show(t,t.dataset.provider+' 로그인','실제 소셜 로그인·회원가입은 이 검수본에 연결되어 있지 않습니다.'); }
-    if (t.matches('a[data-state="inquiry"]')) { e.preventDefault(); if (!preview.open) show(t,'홈페이지 제작·개편 문의','문의 접수는 이 검수본에 연결되어 있지 않습니다.'); }
+    if (t.matches('a[data-state="social"]')) { e.preventDefault(); if (!preview.open) show(t,t.dataset.provider+' 로그인','로그인은 곧 열립니다. 글을 올리고 보는 일은 지금도 로그인 없이 할 수 있습니다.'); }
+    if (t.matches('a[data-state="inquiry"]')) { e.preventDefault(); if (!preview.open) show(t,'홈페이지 제작·개편 문의','02-6462-0200으로 전화 주시면 바로 안내해 드립니다.'); }
   });
   document.addEventListener('change', e => {
     const t=e.target;
@@ -408,8 +390,10 @@
     // 상세 화면의 테마와 필진 이름에서 들어오면 그 조건으로 연다.
     const theme = p.get('theme'), author = p.get('author');
     const known = (name, value) => value && [...document.querySelectorAll('[data-' + name + ']')].some(row => row.dataset[name] === value);
-    if (saved) restoreList(saved);
+    const tag = p.get('tag');
+    if (saved && (page !== 'news' || (saved.choices.tag || '') === (tag || ''))) restoreList(saved);
     else {
+      if (page === 'news' && known('tags', [...document.querySelectorAll('[data-tags]')].map(r => r.dataset.tags).find(t => t.split('|').includes(tag)))) choices.tag = tag;
       if (page === 'kohelet' && known('theme', theme)) choices.theme = theme;
       if (page === 'kohelet' && known('author', author)) pickGroup('author', author);
       renderFilters();

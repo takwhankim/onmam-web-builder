@@ -6,7 +6,7 @@ body, button, input { font-family: "Onmam Sans", Pretendard, "Apple SD Gothic Ne
 .layout { --gutter: 32px; min-inline-size: 0; overflow-wrap: anywhere; }
 .layout--compact { --gutter: 16px; display: none; }
 .fx { width: min(1280px, calc(100% - 2 * var(--gutter))); }
-@media (min-width:1280px) {
+@media (min-width:1344px) {
   .layout--wide { --gutter: 0px; }
 }
 .layout header { position: relative; }
